@@ -273,12 +273,12 @@ USING (
 
 ---
 
-### Stylists Table
+### Professionals Table
 
 ```sql
--- Policy: Users can view stylists of their shop
-CREATE POLICY "Users can view shop stylists"
-ON stylists FOR SELECT
+-- Policy: Users can view professionals of their shop
+CREATE POLICY "Users can view shop professionals"
+ON professionals FOR SELECT
 USING (
   shopId IN (
     SELECT shopId FROM memberships
@@ -286,9 +286,9 @@ USING (
   )
 );
 
--- Policy: ORG_ADMIN and TEAM_LEADER can manage stylists
-CREATE POLICY "Admins can insert stylists"
-ON stylists FOR INSERT
+-- Policy: ORG_ADMIN and TEAM_LEADER can manage professionals
+CREATE POLICY "Admins can insert professionals"
+ON professionals FOR INSERT
 WITH CHECK (
   shopId IN (
     SELECT shopId FROM memberships
@@ -364,7 +364,7 @@ ALTER TABLE shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE services ENABLE ROW LEVEL SECURITY;
-ALTER TABLE stylists ENABLE ROW LEVEL SECURITY;
+ALTER TABLE professionals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
 ALTER TABLE availabilities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE time_blocks ENABLE ROW LEVEL SECURITY;
@@ -578,12 +578,12 @@ USING (
 );
 
 -- ==========================================
--- STYLISTS TABLE POLICIES
+-- PROFESSIONALS TABLE POLICIES
 -- ==========================================
 
-DROP POLICY IF EXISTS "Users can view shop stylists" ON stylists;
-CREATE POLICY "Users can view shop stylists"
-ON stylists FOR SELECT
+DROP POLICY IF EXISTS "Users can view shop professionals" ON professionals;
+CREATE POLICY "Users can view shop professionals"
+ON professionals FOR SELECT
 USING (
   shopId IN (
     SELECT shopId FROM memberships
@@ -591,9 +591,9 @@ USING (
   )
 );
 
-DROP POLICY IF EXISTS "Admins can insert stylists" ON stylists;
-CREATE POLICY "Admins can insert stylists"
-ON stylists FOR INSERT
+DROP POLICY IF EXISTS "Admins can insert professionals" ON professionals;
+CREATE POLICY "Admins can insert professionals"
+ON professionals FOR INSERT
 WITH CHECK (
   shopId IN (
     SELECT shopId FROM memberships
@@ -602,9 +602,9 @@ WITH CHECK (
   )
 );
 
-DROP POLICY IF EXISTS "Admins can update stylists" ON stylists;
-CREATE POLICY "Admins can update stylists"
-ON stylists FOR UPDATE
+DROP POLICY IF EXISTS "Admins can update professionals" ON professionals;
+CREATE POLICY "Admins can update professionals"
+ON professionals FOR UPDATE
 USING (
   shopId IN (
     SELECT shopId FROM memberships
@@ -613,9 +613,9 @@ USING (
   )
 );
 
-DROP POLICY IF EXISTS "Admins can delete stylists" ON stylists;
-CREATE POLICY "Admins can delete stylists"
-ON stylists FOR DELETE
+DROP POLICY IF EXISTS "Admins can delete professionals" ON professionals;
+CREATE POLICY "Admins can delete professionals"
+ON professionals FOR DELETE
 USING (
   shopId IN (
     SELECT shopId FROM memberships

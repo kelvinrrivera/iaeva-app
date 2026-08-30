@@ -220,9 +220,9 @@ export async function notifyOwnerNewBooking(params: {
   clientName: string;
   serviceName: string;
   startTime: Date;
-  stylistName: string | null;
+  professionalName: string | null;
 }): Promise<void> {
-  const { shopId, appointmentId, clientName, serviceName, startTime, stylistName } = params;
+  const { shopId, appointmentId, clientName, serviceName, startTime, professionalName } = params;
 
   const owner = await getOwnerPhone(shopId);
   if (!owner) return;
@@ -241,9 +241,9 @@ export async function notifyOwnerNewBooking(params: {
       '2': serviceName,
       '3': fecha,
       '4': hora,
-      '5': stylistName ?? 'Sin asignar',
+      '5': professionalName ?? 'Sin asignar',
     },
-    fallbackText: `📅 Nueva reserva: ${clientName} · ${serviceName} · ${fecha} ${hora} · ${stylistName ?? 'Sin asignar'}`,
+    fallbackText: `📅 Nueva reserva: ${clientName} · ${serviceName} · ${fecha} ${hora} · ${professionalName ?? 'Sin asignar'}`,
   });
 
   await logSent(shopId, 'new_booking', appointmentId);
@@ -410,7 +410,7 @@ notifyOwnerNewBooking({
   clientName: appointment.clientName,
   serviceName: appointment.service.name,
   startTime: appointment.startTime,
-  stylistName: appointment.stylist?.name ?? null,
+  professionalName: appointment.professional?.name ?? null,
 }).catch(err => console.error('[OwnerNotify] new_booking failed:', err));
 ```
 
@@ -639,7 +639,7 @@ export async function GET(request: NextRequest) {
               startTime: { gte: dayStart, lte: dayEnd },
             },
             orderBy: { startTime: 'asc' },
-            include: { service: { select: { name: true } }, stylist: { select: { name: true } } },
+            include: { service: { select: { name: true } }, professional: { select: { name: true } } },
           });
 
           if (appointments.length === 0) continue;
@@ -715,7 +715,7 @@ export async function GET(request: NextRequest) {
 - [ ] **Step 2: Check if `date-fns-tz` is available**
 
 ```bash
-grep "date-fns-tz" /Users/kelvin/Desktop/DomiCita/package.json
+grep "date-fns-tz" /Users/kelvin/Desktop/IAEVA/package.json
 ```
 
 If not present, install it:
@@ -790,7 +790,7 @@ git commit -m "ci: add owner-digest cron (every 15 min)"
 - [ ] **Step 1: Find the shop update API endpoint**
 
 ```bash
-grep -rn "ownerNotificationPhone\|shop.*PATCH\|updateShop" /Users/kelvin/Desktop/DomiCita/app/api/settings/ 2>/dev/null | head -10
+grep -rn "ownerNotificationPhone\|shop.*PATCH\|updateShop" /Users/kelvin/Desktop/IAEVA/app/api/settings/ 2>/dev/null | head -10
 ```
 
 If the endpoint doesn't accept `ownerNotificationPhone` yet, find where shop fields are saved (likely `app/api/settings/shop/route.ts` or `app/api/shop/route.ts`) and add it to the `data` object passed to `db.shop.update`:

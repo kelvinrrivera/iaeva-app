@@ -8,7 +8,7 @@
 
 ## Contexto
 
-DomiCita es un SaaS multi-tenant para barberías. Cada barbería conecta su número de WhatsApp Business vía Embedded Signup de Meta para que un chatbot AI responda automáticamente. La implementación actual tiene 5 bugs críticos identificados por auditoría contra la documentación oficial de Meta:
+IAEVA es un SaaS multi-tenant para barberías. Cada barbería conecta su número de WhatsApp Business vía Embedded Signup de Meta para que un chatbot AI responda automáticamente. La implementación actual tiene 5 bugs críticos identificados por auditoría contra la documentación oficial de Meta:
 
 1. Frontend lanza Embedded Signup con `sessionInfoVersion: '2'` (string) y escucha evento `'FINISH'`. Coexistence requiere `sessionInfoVersion: 3` (numérico) y emite `'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'`. Los `metaHints` (waba_id, phone_number_id) llegan vacíos al backend.
 2. Webhook detecta echoes con campos inexistentes (`from_phone_number_id`, `direction === 'outgoing'`). Los echoes reales vienen en `changes[].field === 'smb_message_echoes'` con array `value.message_echoes[]`.
@@ -29,7 +29,7 @@ Caso real: el shop de Elvin (`cmogbjldr000004ld20iamych`) quedó en `status: PEN
 ## No-objetivos
 
 - No vamos a soportar el modo "On-Premise" de WhatsApp (legacy). Solo Cloud API y Coexistence.
-- No vamos a manejar tokens scoped por tenant. Usamos un único System User token global de DomiCita Tech Provider.
+- No vamos a manejar tokens scoped por tenant. Usamos un único System User token global de IAEVA Tech Provider.
 - No vamos a hacer dashboard dedicado de health (`/dashboard/whatsapp/health`). Solo banner contextual cuando algo necesita atención.
 - No vamos a auto-reparar problemas que requieren acción humana (payment, business verification).
 
@@ -52,7 +52,7 @@ Pantalla que pregunta: "¿Quieres mantener WhatsApp Business activo en tu teléf
 ### 1.3 Backend connect
 **Archivo:** `lib/whatsapp/embedded-signup.ts` (refactor completo)
 
-Recibe `{ code, phoneNumberId, wabaId, featureType }`, hace exchange code→token, descubre la WABA con el System User token de DomiCita, suscribe webhooks con `subscribed_fields` explícito, llama `/register` solo si `featureType === 'cloud_api'`, persiste el shop con campos nuevos.
+Recibe `{ code, phoneNumberId, wabaId, featureType }`, hace exchange code→token, descubre la WABA con el System User token de IAEVA, suscribe webhooks con `subscribed_fields` explícito, llama `/register` solo si `featureType === 'cloud_api'`, persiste el shop con campos nuevos.
 
 ### 1.4 Health-check engine
 **Archivo:** `lib/whatsapp/health-check.ts` (nuevo)
@@ -118,7 +118,7 @@ Corre una vez al deployar. Idempotente. Para cada shop existente con `whatsappEn
    a) exchangeCodeForToken(code) → user access token (uso único, descartado)
    b) verifyMetaToken(userToken) → confirma identidad
    c) findWabaWithSystemToken(wabaId, phoneNumberId) usando WHATSAPP_SYSTEM_USER_TOKEN
-      (DomiCita es Tech Provider, ve la WABA aunque el user token no la vea)
+      (IAEVA es Tech Provider, ve la WABA aunque el user token no la vea)
    d) subscribeApp(wabaId) con body:
       POST /{waba}/subscribed_apps
       {
@@ -152,7 +152,7 @@ Corre una vez al deployar. Idempotente. Para cada shop existente con `whatsappEn
      shop.whatsappEnabled = true
      shop.whatsappReadyAt = now
      manda WhatsApp al ownerNotificationPhone:
-       "Tu bot de DomiCita ya está activo y respondiendo. ¡Listo para vender!"
+       "Tu bot de IAEVA ya está activo y respondiendo. ¡Listo para vender!"
 ```
 
 ### 2.2 Cloud API puro path
@@ -231,7 +231,7 @@ if (critical.length > 0):
 if (recoverable.length > 0):
   Auto-reparar silenciosamente
   Re-correr health-check
-  Si recoverable persiste tras reparar → log para admin DomiCita
+  Si recoverable persiste tras reparar → log para admin IAEVA
 
 if (warnings.length > 0 && critical.length === 0):
   ready: true (funciona con limitaciones)
@@ -472,16 +472,16 @@ Documentado en `docs/superpowers/specs/whatsapp-onboarding-runbook.md`:
 ## 7. Variables de entorno requeridas
 
 ```
-WHATSAPP_SYSTEM_USER_TOKEN=...        # Existe. Token global DomiCita Tech Provider.
+WHATSAPP_SYSTEM_USER_TOKEN=...        # Existe. Token global IAEVA Tech Provider.
 META_APP_ID=...                       # Existe.
 FACEBOOK_APP_SECRET=...               # Existe.
 NEXT_PUBLIC_FB_CONFIG_ID=...          # Existe.
-NEXT_PUBLIC_FB_SOLUTION_ID=...        # NUEVO. Solution ID de DomiCita en Meta.
+NEXT_PUBLIC_FB_SOLUTION_ID=...        # NUEVO. Solution ID de IAEVA en Meta.
 WHATSAPP_WEBHOOK_VERIFY_TOKEN=...     # Existe.
 CRON_SECRET=...                       # Existe.
 ```
 
-Verificar `NEXT_PUBLIC_FB_SOLUTION_ID` en Meta Business Manager → Tech Providers → DomiCita.
+Verificar `NEXT_PUBLIC_FB_SOLUTION_ID` en Meta Business Manager → Tech Providers → IAEVA.
 
 ## 8. Configuración Meta App Dashboard
 

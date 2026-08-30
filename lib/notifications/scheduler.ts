@@ -36,7 +36,7 @@ async function getAppointmentsNeedingReminders(hoursBefore: number) {
     include: {
       client: true,
       service: true,
-      stylist: true,
+      professional: true,
       shop: true,
     },
   });

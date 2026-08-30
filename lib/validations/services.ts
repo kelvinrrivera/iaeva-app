@@ -11,9 +11,9 @@ import { z } from 'zod';
  * Shop Type enum (for multi-nicho support)
  */
 export const ShopTypeEnum = z.enum([
-  'BARBERSHOP',
-  'BEAUTY_SALON',
-  'HYBRID',
+  'DENTAL_CLINIC',
+  'AESTHETIC_CENTER',
+  'THERAPY_CENTER',
 ] as const);
 
 export type ShopType = z.infer<typeof ShopTypeEnum>;
@@ -22,12 +22,13 @@ export type ShopType = z.infer<typeof ShopTypeEnum>;
  * Service Type enum (for multi-nicho support)
  */
 export const ServiceTypeEnum = z.enum([
-  'HAIRCUT',
-  'BEARD',
-  'COLOR',
-  'STYLING',
-  'FACIAL',
+  'CONSULTATION',
   'TREATMENT',
+  'CHECKUP',
+  'CLEANING',
+  'PROCEDURE',
+  'SESSION',
+  'OTHER',
 ] as const);
 
 export type ServiceType = z.infer<typeof ServiceTypeEnum>;
@@ -67,6 +68,11 @@ export const createServiceSchema = z.object({
     .default(0)
     .optional(),
 
+  // Prep Instructions (optional)
+  prepInstructions: z.string()
+    .max(500, 'Prep instructions must be less than 500 characters')
+    .optional(),
+
   // Service type (required for multi-nicho)
   serviceType: ServiceTypeEnum,
 
@@ -94,6 +100,11 @@ export const updateServiceSchema = z.object({
   // Description (optional)
   description: z.string()
     .max(500, 'Description must be less than 500 characters')
+    .optional(),
+
+  // Prep Instructions (optional)
+  prepInstructions: z.string()
+    .max(500, 'Prep instructions must be less than 500 characters')
     .optional(),
 
   // Price (optional, must be positive)

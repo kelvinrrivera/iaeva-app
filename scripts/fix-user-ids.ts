@@ -28,17 +28,17 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 // Users from seed that need ID fixing
 const SEEDED_USERS = [
-  { email: 'miguel.barberia@domicitas.do', oldId: 'org-admin-001' },
-  { email: 'ana.belleza@domicitas.do', oldId: 'org-admin-002' },
-  { email: 'ana.estilista@domicitas.do', oldId: 'org-admin-003' },
-  { email: 'carlos.hibrido@domicitas.do', oldId: 'org-admin-004' },
-  { email: 'maria.equipo@domicitas.do', oldId: 'team-leader-001' },
-  { email: 'jose.sucursal@domicitas.do', oldId: 'team-leader-002' },
-  { email: 'rafael.barbero@domicitas.do', oldId: 'prof-001' },
-  { email: 'daniela.estilista@domicitas.do', oldId: 'prof-002' },
-  { email: 'pedro.barbero@domicitas.do', oldId: 'prof-003' },
-  { email: 'sofia.estilista@domicitas.do', oldId: 'prof-004' },
-  { email: 'andres.barbero@domicitas.do', oldId: 'prof-005' },
+  { email: 'miguel.barberia@iaevas.do', oldId: 'org-admin-001' },
+  { email: 'ana.belleza@iaevas.do', oldId: 'org-admin-002' },
+  { email: 'ana.estilista@iaevas.do', oldId: 'org-admin-003' },
+  { email: 'carlos.hibrido@iaevas.do', oldId: 'org-admin-004' },
+  { email: 'maria.equipo@iaevas.do', oldId: 'team-leader-001' },
+  { email: 'jose.sucursal@iaevas.do', oldId: 'team-leader-002' },
+  { email: 'rafael.barbero@iaevas.do', oldId: 'prof-001' },
+  { email: 'daniela.estilista@iaevas.do', oldId: 'prof-002' },
+  { email: 'pedro.barbero@iaevas.do', oldId: 'prof-003' },
+  { email: 'sofia.estilista@iaevas.do', oldId: 'prof-004' },
+  { email: 'andres.barbero@iaevas.do', oldId: 'prof-005' },
 ];
 
 async function main() {

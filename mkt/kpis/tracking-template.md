@@ -209,7 +209,7 @@ __________________________________________________
 
 ### Herramientas
 - **Hoja de cálculo Google Sheets** (gratis, suficiente al principio)
-- **Dashboard admin de DomiCita** (ya construido, mide producto)
+- **Dashboard admin de IAEVA** (ya construido, mide producto)
 - **Meta Business Suite** (analytics IG/FB/WA)
 - **TikTok Analytics**
 - **PostHog o Mixpanel** (gratis hasta cierto volumen, para mes 3+)
@@ -217,7 +217,7 @@ __________________________________________________
 ### Sistema de archivo
 Crea estos files en Google Drive:
 ```
-DomiCita Marketing/
+IAEVA Marketing/
 ├── tracking-diario.gsheet
 ├── tracking-semanal.gsheet
 ├── reviews-mensuales/

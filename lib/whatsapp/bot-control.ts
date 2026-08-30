@@ -176,4 +176,4 @@ export function detectsHumanRequest(text: string): boolean {
 // informal y producían falsos positivos. El LLM agent las maneja:
 //   - Frustración → tool `escalate_to_human` con reason='sentiment'
 //   - Profesional pedido → el LLM detecta del contexto y llama
-//     `present_stylist_picker` o pasa stylistId a `find_available_slots`.
+//     `present_professional_picker` o pasa professionalId a `find_available_slots`.

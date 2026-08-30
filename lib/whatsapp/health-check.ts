@@ -40,7 +40,7 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
     critical.push({
       code: 'TOKEN_INVALID',
       severity: 'critical',
-      message: 'Token del sistema inválido. Contacta a soporte de DomiCita.',
+      message: 'Token del sistema inválido. Contacta a soporte de IAEVA.',
     });
     return { canReceive: false, canSend: false, ready: false, critical, warnings, recoverable };
   }

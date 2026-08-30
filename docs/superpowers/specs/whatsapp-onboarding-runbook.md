@@ -18,7 +18,7 @@
 2. Deploy code to Vercel (merge PR to main).
 3. Run migration script via admin endpoint to backfill existing shops:
    ```bash
-   curl -X POST https://domicita.com/api/admin/migrate-whatsapp \
+   curl -X POST https://iaeva.com/api/admin/migrate-whatsapp \
      -H "Cookie: <SUPER_ADMIN_session_cookie>"
    ```
    Or run locally:
@@ -40,7 +40,7 @@
   - Send a test message from another phone → bot responds
   - Reply manually from your WhatsApp Business app → conversation marks `controlMode: HUMAN`
 - [ ] **New shop, Cloud API flow:**
-  - Complete onboarding → choose "Solo con DomiCita"
+  - Complete onboarding → choose "Solo con IAEVA"
   - Backend calls `/register` and gets 200 OK
   - Shop in DB has `metaPlatformType: 'CLOUD_API'`, `coexistenceMode: false`
   - Send test message → bot responds within 1 minute

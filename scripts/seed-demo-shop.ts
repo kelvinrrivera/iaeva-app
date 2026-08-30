@@ -17,8 +17,8 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 const DEMO_SHOP_ID = 'demo-shop-barberia-elite';
-const DEMO_STYLIST_1_ID = 'demo-stylist-carlos';
-const DEMO_STYLIST_2_ID = 'demo-stylist-rafael';
+const DEMO_PROFESSIONAL_1_ID = 'demo-professional-carlos';
+const DEMO_PROFESSIONAL_2_ID = 'demo-professional-rafael';
 
 async function main() {
   console.log('🎭 Creando negocio de demostración...\n');
@@ -31,7 +31,7 @@ async function main() {
       address: 'Piantini, Calle 15, Santo Domingo',
       whatsappEnabled: true,
       plan: 'PROFESSIONAL' as any,
-      shopType: 'BARBERSHOP' as any,
+      shopType: 'DENTAL_CLINIC' as any,
     },
     create: {
       id: DEMO_SHOP_ID,
@@ -40,7 +40,7 @@ async function main() {
       phoneNumber: '809-555-0101',
       whatsappEnabled: true,
       plan: 'PROFESSIONAL' as any,
-      shopType: 'BARBERSHOP' as any,
+      shopType: 'DENTAL_CLINIC' as any,
       timezone: 'America/Santo_Domingo',
       currency: 'DOP',
       language: 'es',
@@ -73,7 +73,7 @@ async function main() {
         description: svc.description,
         price: svc.price,
         duration: svc.duration,
-        serviceType: 'HAIRCUT' as any,
+        serviceType: 'CONSULTATION' as any,
         shopId: DEMO_SHOP_ID,
         isActive: true,
         isBookable: true,
@@ -83,24 +83,24 @@ async function main() {
   console.log(`✅ Servicios: ${serviceData.length} creados`);
 
   // ── 3. Estilistas ─────────────────────────────────────────────
-  await prisma.stylist.upsert({
-    where: { id: DEMO_STYLIST_1_ID },
+  await prisma.professional.upsert({
+    where: { id: DEMO_PROFESSIONAL_1_ID },
     update: {},
     create: {
-      id: DEMO_STYLIST_1_ID,
+      id: DEMO_PROFESSIONAL_1_ID,
       name: 'Carlos Méndez',
-      email: 'carlos.demo@domicita.do',
+      email: 'carlos.demo@iaeva.do',
       shopId: DEMO_SHOP_ID,
     },
   });
 
-  await prisma.stylist.upsert({
-    where: { id: DEMO_STYLIST_2_ID },
+  await prisma.professional.upsert({
+    where: { id: DEMO_PROFESSIONAL_2_ID },
     update: {},
     create: {
-      id: DEMO_STYLIST_2_ID,
+      id: DEMO_PROFESSIONAL_2_ID,
       name: 'Rafael Torres',
-      email: 'rafael.demo@domicita.do',
+      email: 'rafael.demo@iaeva.do',
       shopId: DEMO_SHOP_ID,
     },
   });
@@ -123,16 +123,16 @@ async function main() {
   console.log(`✅ Horarios configurados (Lun-Dom)`);
 
   // ── 5. Disponibilidad de estilistas ───────────────────────────
-  for (const stylistId of [DEMO_STYLIST_1_ID, DEMO_STYLIST_2_ID]) {
-    await prisma.availability.deleteMany({ where: { stylistId } });
+  for (const professionalId of [DEMO_PROFESSIONAL_1_ID, DEMO_PROFESSIONAL_2_ID]) {
+    await prisma.availability.deleteMany({ where: { professionalId } });
     await prisma.availability.createMany({
       data: [
-        { stylistId, dayOfWeek: 1, startTime: '09:00', endTime: '18:00' },
-        { stylistId, dayOfWeek: 2, startTime: '09:00', endTime: '18:00' },
-        { stylistId, dayOfWeek: 3, startTime: '09:00', endTime: '18:00' },
-        { stylistId, dayOfWeek: 4, startTime: '09:00', endTime: '18:00' },
-        { stylistId, dayOfWeek: 5, startTime: '09:00', endTime: '19:00' },
-        { stylistId, dayOfWeek: 6, startTime: '10:00', endTime: '20:00' },
+        { professionalId, dayOfWeek: 1, startTime: '09:00', endTime: '18:00' },
+        { professionalId, dayOfWeek: 2, startTime: '09:00', endTime: '18:00' },
+        { professionalId, dayOfWeek: 3, startTime: '09:00', endTime: '18:00' },
+        { professionalId, dayOfWeek: 4, startTime: '09:00', endTime: '18:00' },
+        { professionalId, dayOfWeek: 5, startTime: '09:00', endTime: '19:00' },
+        { professionalId, dayOfWeek: 6, startTime: '10:00', endTime: '20:00' },
       ],
     });
   }
@@ -154,7 +154,7 @@ async function main() {
         {
           clientName: 'Juan Pérez',
           clientWhatsApp: '809-555-0201',
-          stylistId: DEMO_STYLIST_1_ID,
+          professionalId: DEMO_PROFESSIONAL_1_ID,
           serviceId: svc1.id,
           shopId: DEMO_SHOP_ID,
           startTime: new Date(today.getTime() + 10 * 3600000),
@@ -164,7 +164,7 @@ async function main() {
         {
           clientName: 'Miguel Santos',
           clientWhatsApp: '809-555-0202',
-          stylistId: DEMO_STYLIST_1_ID,
+          professionalId: DEMO_PROFESSIONAL_1_ID,
           serviceId: svc2.id,
           shopId: DEMO_SHOP_ID,
           startTime: new Date(today.getTime() + 14 * 3600000),
@@ -175,7 +175,7 @@ async function main() {
         {
           clientName: 'Pedro Díaz',
           clientWhatsApp: '809-555-0203',
-          stylistId: DEMO_STYLIST_2_ID,
+          professionalId: DEMO_PROFESSIONAL_2_ID,
           serviceId: svc1.id,
           shopId: DEMO_SHOP_ID,
           startTime: new Date(today.getTime() + 25 * 3600000),

@@ -15,7 +15,7 @@ import { startOfDay, endOfDay, addMinutes } from 'date-fns';
 const createWalkInSchema = z.object({
   clientName:     z.string().min(1, 'Nombre requerido'),
   serviceId:      z.string().optional(),
-  stylistId:      z.string().optional(),
+  professionalId:      z.string().optional(),
   whatsappNumber: z.string().optional(),
   notes:          z.string().optional(),
 });
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       },
       include: {
         service: { select: { name: true, duration: true } },
-        stylist: { select: { id: true } },
+        professional: { select: { id: true } },
       },
       orderBy: { startTime: 'asc' },
     });
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
         shopId: user.shopId,
         arrivedAt: { gte: dayStart },
         status: 'IN_PROGRESS',
-        ...(data.stylistId ? { stylistId: data.stylistId } : {}),
+        ...(data.professionalId ? { professionalId: data.professionalId } : {}),
       },
       data: {
         status: 'DONE',
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
         shopId: user.shopId,
         arrivedAt: { gte: dayStart },
         status: 'WAITING',
-        ...(data.stylistId ? { stylistId: data.stylistId } : {}),
+        ...(data.professionalId ? { professionalId: data.professionalId } : {}),
       },
       orderBy: { position: 'asc' },
     });
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
         shopId:         user.shopId,
         clientName:     data.clientName,
         serviceId:      data.serviceId,
-        stylistId:      data.stylistId,
+        professionalId:      data.professionalId,
         whatsappNumber: data.whatsappNumber,
         notes:          data.notes,
         position:       nextPosition,

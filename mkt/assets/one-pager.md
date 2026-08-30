@@ -25,7 +25,7 @@
 ```
 ┌────────────────────────────────────────────────────┐
 │                                                    │
-│   [LOGO DomiCita] grande arriba-izquierda          │
+│   [LOGO IAEVA] grande arriba-izquierda          │
 │                                                    │
 │                                                    │
 │   TU WHATSAPP                                      │
@@ -50,12 +50,12 @@
 │   Sin tarjeta, sin compromiso                      │
 │                                                    │
 │                                                    │
-│   [QR grande al centro] →  domicita.com            │
+│   [QR grande al centro] →  iaeva.com            │
 │                                                    │
 │                                                    │
 │   📞 +1 829-873-7273                               │
-│   ✉️  hola@domicita.com                            │
-│   🌐 domicita.com                                  │
+│   ✉️  hola@iaeva.com                            │
+│   🌐 iaeva.com                                  │
 │                                                    │
 └────────────────────────────────────────────────────┘
 ```
@@ -100,7 +100,7 @@
 │              [QR codigo grande]                    │
 │           Escanea para empezar gratis              │
 │                                                    │
-│              domicita.com/empezar                  │
+│              iaeva.com/empezar                  │
 │                                                    │
 └────────────────────────────────────────────────────┘
 ```
@@ -112,9 +112,9 @@
 ### Opción 1: DIY con Canva (gratis, 1 hora)
 1. Plantilla "Volante media carta" en Canva
 2. Importa los colores de la marca (`#0E2A47`, `#A61E2E`)
-3. Sube logo DomiCita SVG
+3. Sube logo IAEVA SVG
 4. Copia el texto del documento
-5. Genera QR en `qr-code-generator.com` apuntando a `domicita.com`
+5. Genera QR en `qr-code-generator.com` apuntando a `iaeva.com`
 6. Exporta PDF a alta resolución (300 DPI, CMYK)
 
 ### Opción 2: Diseñador en Fiverr (~$15-25 USD)

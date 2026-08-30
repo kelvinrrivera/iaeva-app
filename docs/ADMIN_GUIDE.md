@@ -41,7 +41,7 @@
 ### Estructura del Proyecto
 
 ```
-domicitas/
+iaevas/
 ├── app/                      # Next.js App Router
 │   ├── (auth)/              # Rutas de autenticación
 │   ├── dashboard/           # Dashboard principal
@@ -72,7 +72,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Database
-DATABASE_URL=postgresql://user:pass@host:5432/domicitas
+DATABASE_URL=postgresql://user:pass@host:5432/iaevas
 
 # Stripe
 STRIPE_SECRET_KEY=sk_test_...
@@ -107,8 +107,8 @@ GOOGLE_GENERATIVE_AI_API_KEY=your-key
 
 ```bash
 # Clone el repositorio
-git clone https://github.com/your-org/domicitas.git
-cd domicitas
+git clone https://github.com/your-org/iaevas.git
+cd iaevas
 
 # Instala dependencias
 pnpm install
@@ -179,7 +179,7 @@ USING (
 - **Acceso**: Su equipo y ubicación asignada
 - **Permisos**: Gestión de citas de su equipo, ver analíticas de su ubicación
 
-#### PROFESSIONAL (Stylist)
+#### PROFESSIONAL (Professional)
 - **Acceso**: Sus citas solamente
 - **Permisos**: Ver/editar sus citas, ver su perfil
 
@@ -273,7 +273,7 @@ const appointmentSchema = z.object({
   clientName: z.string().min(2).max(100),
   clientWhatsApp: z.string().regex(/^\+?\d{10,15}$/),
   serviceId: z.string().cuid(),
-  stylistId: z.string().cuid(),
+  professionalId: z.string().cuid(),
   startTime: z.coerce.date().min(new Date()),
 });
 
@@ -356,7 +356,7 @@ await prisma.analytics.create({
   data: {
     eventType: 'appointment_created',
     shopId,
-    metadata: { serviceId, stylistId },
+    metadata: { serviceId, professionalId },
   },
 });
 ```
@@ -373,7 +373,7 @@ await prisma.analytics.create({
 model Appointment {
   @@index([shopId, startTime])
   @@index([clientId, status])
-  @@index([stylistId, startTime])
+  @@index([professionalId, startTime])
 }
 ```
 
@@ -388,7 +388,7 @@ for (const apt of appointments) {
 
 // ✅ Bien: Include
 const appointments = await prisma.appointment.findMany({
-  include: { service: true, stylist: true },
+  include: { service: true, professional: true },
 });
 ```
 
@@ -649,6 +649,6 @@ pnpm audit fix
 
 ---
 
-**Para soporte técnico**: admin@domicitas.com
+**Para soporte técnico**: admin@iaevas.com
 
-**Documentación adicional**: [docs.domicitas.com](https://docs.domicitas.com)
+**Documentación adicional**: [docs.iaevas.com](https://docs.iaevas.com)

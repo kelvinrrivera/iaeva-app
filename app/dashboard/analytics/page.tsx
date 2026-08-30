@@ -13,7 +13,7 @@ interface AnalyticsData {
   appointmentsCount: number;
   newClients: number;
   topServices: Array<{ name: string; count: number; revenue: number }>;
-  stylistPerformance: Array<{ name: string; appointments: number; revenue: number }>;
+  professionalPerformance: Array<{ name: string; appointments: number; revenue: number }>;
   dailyRevenue: Array<{ date: string; revenue: number }>;
   noShows?: number;
   noShowRate?: number;
@@ -33,7 +33,7 @@ interface AnalyticsData {
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const PIE_COLORS = ['#0E2A47', '#A61E2E', '#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777', '#0891b2'];
+const PIE_CHECKUPS = ['#0E2A47', '#A61E2E', '#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777', '#0891b2'];
 
 /* ── Helpers ── */
 function formatRD(value: number) {
@@ -285,7 +285,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* ── Services + Stylist Row ── */}
+      {/* ── Services + Professional Row ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Top Services — Pie + List */}
         <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100">
@@ -296,7 +296,7 @@ export default function AnalyticsPage() {
                 <PieChart>
                   <Pie data={servicesPieData} dataKey="value" cx="50%" cy="50%" innerRadius={30} outerRadius={60} paddingAngle={2} strokeWidth={0}>
                     {servicesPieData.map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                      <Cell key={i} fill={PIE_CHECKUPS[i % PIE_CHECKUPS.length]} />
                     ))}
                   </Pie>
                   <Tooltip formatter={(v) => formatRD(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 11, fontWeight: 700 }} />
@@ -306,7 +306,7 @@ export default function AnalyticsPage() {
             <div className="flex-1 space-y-2.5 min-w-0">
               {data.topServices.slice(0, 5).map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_CHECKUPS[i % PIE_CHECKUPS.length] }} />
                   <span className="text-xs font-bold text-charcoal truncate flex-1">{s.name}</span>
                   <span className="text-[10px] text-gray-400 font-bold shrink-0">{s.count} · {formatRD(s.revenue)}</span>
                 </div>
@@ -315,29 +315,29 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        {/* Stylist Performance */}
+        {/* Professional Performance */}
         <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100">
           <h3 className="text-sm font-black text-charcoal uppercase tracking-wider mb-4">
             Rendimiento del {t.professional.professionals}
           </h3>
           <div className="space-y-3">
-            {data.stylistPerformance
+            {data.professionalPerformance
               .sort((a, b) => b.revenue - a.revenue)
-              .map((stylist, i) => {
-                const maxRev = Math.max(...data.stylistPerformance.map(s => s.revenue));
-                const pct = maxRev > 0 ? (stylist.revenue / maxRev) * 100 : 0;
-                const avgTicket = stylist.appointments > 0 ? stylist.revenue / stylist.appointments : 0;
+              .map((professional, i) => {
+                const maxRev = Math.max(...data.professionalPerformance.map(s => s.revenue));
+                const pct = maxRev > 0 ? (professional.revenue / maxRev) * 100 : 0;
+                const avgTicket = professional.appointments > 0 ? professional.revenue / professional.appointments : 0;
                 return (
                   <div key={i}>
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary">
-                          {stylist.name.charAt(0).toUpperCase()}
+                          {professional.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="text-xs font-bold text-charcoal">{stylist.name}</span>
+                        <span className="text-xs font-bold text-charcoal">{professional.name}</span>
                       </div>
                       <span className="text-[10px] text-gray-400 font-bold">
-                        {stylist.appointments} citas · {formatRD(stylist.revenue)} · Avg {formatRD(avgTicket)}
+                        {professional.appointments} citas · {formatRD(professional.revenue)} · Avg {formatRD(avgTicket)}
                       </span>
                     </div>
                     <div className="w-full bg-gray-100 rounded-full h-1.5">
@@ -346,7 +346,7 @@ export default function AnalyticsPage() {
                   </div>
                 );
               })}
-            {data.stylistPerformance.length === 0 && (
+            {data.professionalPerformance.length === 0 && (
               <p className="text-xs text-gray-400 text-center py-4">Sin datos de profesionales para este período</p>
             )}
           </div>

@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://domicita.com';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://iaeva.com';
 
     return NextResponse.json({
       connected: !!shop?.googleCalendarSyncEnabled,

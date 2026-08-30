@@ -5,7 +5,7 @@ type CoreMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 import { z } from "zod";
 
 // ── Provider config ─────────────────────────────────────────────────────────
-// DomiCita usa OpenAI por defecto. Gemini queda en el código solo como
+// IAEVA usa OpenAI por defecto. Gemini queda en el código solo como
 // compatibilidad con shops que tengan modelo Gemini explícitamente
 // configurado en BD; nunca se ofrece como opción nueva.
 const AI_PROVIDER = process.env.AI_PROVIDER || "openai";

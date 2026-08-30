@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
             reminderConfig: true,
           },
         },
-        stylist: { select: { name: true } },
+        professional: { select: { name: true } },
         service: { select: { name: true } },
       },
     });
@@ -159,7 +159,7 @@ export async function GET(request: NextRequest) {
           });
 
           const clientName = sanitizeUserText(appt.clientName, 80);
-          const professional = sanitizeUserText(appt.stylist?.name, 80) || 'tu profesional';
+          const professional = sanitizeUserText(appt.professional?.name, 80) || 'tu profesional';
           const shopName = sanitizeUserText(appt.shop.name, 120);
           const serviceName = sanitizeUserText(appt.service?.name, 80) || 'tu cita';
           const fallbackText = cycle.buildMessage(clientName, timeStr, professional, shopName);

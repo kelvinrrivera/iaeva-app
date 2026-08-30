@@ -1,4 +1,4 @@
-# Pitch Deck V1 — DomiCita
+# Pitch Deck V1 — IAEVA
 
 > Para presentar a partners potenciales, inversionistas o cuando quieras formalizar la propuesta. 10 slides, 5-7 min de presentación.
 
@@ -7,7 +7,7 @@
 ### Slide 1 — Portada
 **Visual**: Logo grande + tagline
 ```
-DomiCita
+IAEVA
 Tu recepcionista virtual de WhatsApp.
 Para barberías, salones y unisex en RD.
 ```
@@ -33,7 +33,7 @@ Eso = RD$4,000-30,000 al mes perdidos por negocio.
 ### Slide 4 — La solución
 **Visual**: Screenshot del bot funcionando
 ```
-DomiCita: un asistente IA conectado a tu WhatsApp Business
+IAEVA: un asistente IA conectado a tu WhatsApp Business
 que agenda citas, manda recordatorios y notifica al dueño.
 
 Hecho específicamente para RD — entiende jerga dominicana.
@@ -54,7 +54,7 @@ Hecho específicamente para RD — entiende jerga dominicana.
 ```
 Carlos R. (Barbería Elite, Naco):
 • Antes: 8 citas perdidas/semana
-• Después de 1 mes con DomiCita: 0-1
+• Después de 1 mes con IAEVA: 0-1
 • Recuperó: RD$28,000/mes
 
 María G. (Salón Pétalos, Piantini):
@@ -149,10 +149,10 @@ ASK:
 
 | Slide | Tiempo | Mensaje principal |
 |---|---|---|
-| 1 | 5s | "Soy [X], te muestro DomiCita en 5 min" |
+| 1 | 5s | "Soy [X], te muestro IAEVA en 5 min" |
 | 2 | 30s | Pinta el dolor concreto con cifras |
 | 3 | 30s | Por qué nadie lo ha resuelto bien |
-| 4 | 30s | Qué es DomiCita en 1 frase |
+| 4 | 30s | Qué es IAEVA en 1 frase |
 | 5 | 45s | Demo en vivo (NO video) |
 | 6 | 1 min | Testimonios reales |
 | 7 | 30s | Tamaño del mercado |

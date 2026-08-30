@@ -81,9 +81,9 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     scratch.serviceId = serviceTapMatch[1];
     scratch.serviceConfirmedByClient = true;
   }
-  const stylistTapMatch = message.match(/\[ACCIÓN DEL CLIENTE\][^]*stylistId=([\w-]+)/);
-  if (stylistTapMatch) {
-    scratch.stylistId = stylistTapMatch[1];
+  const professionalTapMatch = message.match(/\[ACCIÓN DEL CLIENTE\][^]*professionalId=([\w-]+)/);
+  if (professionalTapMatch) {
+    scratch.professionalId = professionalTapMatch[1];
   }
 
   // If the client tapped ❌ Cancelar (the cancel-this-booking button), reset

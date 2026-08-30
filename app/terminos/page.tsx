@@ -2,8 +2,8 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Términos y Condiciones | DomiCita',
-  description: 'Términos y condiciones de uso de la plataforma DomiCita.',
+  title: 'Términos y Condiciones | IAEVA',
+  description: 'Términos y condiciones de uso de la plataforma IAEVA.',
 };
 
 export default function TerminosPage() {
@@ -27,7 +27,7 @@ export default function TerminosPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">1. Aceptación de los Términos</h2>
             <p className="text-slate-600 leading-relaxed">
-              Al acceder y utilizar la plataforma <strong>DomiCita</strong> (en adelante &quot;la Plataforma&quot;), operada por
+              Al acceder y utilizar la plataforma <strong>IAEVA</strong> (en adelante &quot;la Plataforma&quot;), operada por
               <strong> Rivera Digital Media S.R.L.</strong> (RNC: 014-0016893-4), con domicilio en Santo Domingo, República Dominicana, aceptas estos Términos y Condiciones en su totalidad. Si no estás de acuerdo,
               no utilices la Plataforma.
             </p>
@@ -36,7 +36,7 @@ export default function TerminosPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">2. Descripción del Servicio</h2>
             <p className="text-slate-600 leading-relaxed">
-              DomiCita es una plataforma SaaS (Software como Servicio) diseñada para la gestión de citas y comunicación
+              IAEVA es una plataforma SaaS (Software como Servicio) diseñada para la gestión de citas y comunicación
               con clientes a través de WhatsApp, dirigida a barberías, salones de belleza y negocios similares en
               República Dominicana. La Plataforma ofrece:
             </p>
@@ -89,7 +89,7 @@ export default function TerminosPage() {
               Ofrecemos un reembolso completo durante los primeros 7 días después de la primera suscripción a un plan
               de pago, siempre que no se hayan utilizado más de 50 mensajes de WhatsApp. Después de este período, no se
               realizarán reembolsos por el período restante de la suscripción. Para solicitar un reembolso, contacta a
-              <a href="mailto:hola@domicita.com" className="text-accent hover:underline"> hola@domicita.com</a>.
+              <a href="mailto:hola@iaeva.com" className="text-accent hover:underline"> hola@iaeva.com</a>.
             </p>
           </section>
 
@@ -187,7 +187,7 @@ export default function TerminosPage() {
               <strong>Rivera Digital Media S.R.L.</strong><br />
               RNC: 014-0016893-4<br />
               Santo Domingo, República Dominicana<br />
-              <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a> · 829-873-7273
+              <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>
 

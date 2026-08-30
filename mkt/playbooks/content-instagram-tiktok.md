@@ -12,7 +12,7 @@ Construir presencia orgánica que **demuestre el valor** del producto y traiga 5
 | Día | Tipo | Tema | Duración |
 |---|---|---|---|
 | Lunes 7 PM | Reel/TikTok | Caso de cliente real | 20-40s |
-| Miércoles 7 PM | Reel/TikTok | Problema sin DomiCita | 15-30s |
+| Miércoles 7 PM | Reel/TikTok | Problema sin IAEVA | 15-30s |
 | Viernes 7 PM | Reel/TikTok | Demo / educativo | 30-60s |
 | Diario | Story | Detrás de cámaras, visitas, números | <15s |
 
@@ -20,7 +20,7 @@ Construir presencia orgánica que **demuestre el valor** del producto y traiga 5
 
 | Día | Contenido |
 |---|---|
-| Lun | **"Cómo nació DomiCita"** — Tu historia personal, 30s. Por qué lo construiste, problema personal o de un amigo. |
+| Lun | **"Cómo nació IAEVA"** — Tu historia personal, 30s. Por qué lo construiste, problema personal o de un amigo. |
 | Mié | **"Esto le pasa a 8 de 10 barberías"** — Reel "POV: estás cortando y el celular suena 5 veces seguidas". Cierre: "Esto deja de pasar." |
 | Vie | **"Mira cómo agenda una cita por ti"** — Screen recording del bot completo, 45s. Con voz tuya explicando. |
 
@@ -44,8 +44,8 @@ Construir presencia orgánica que **demuestre el valor** del producto y traiga 5
 
 | Día | Contenido |
 |---|---|
-| Lun | **"10 barberías ya están en DomiCita"** — Carrusel con sus logos/nombres (con permiso). |
-| Mié | **"El cliente típico de DomiCita"** — Stats reales: ahorra X horas, agenda Y citas extras, pierde Z menos. |
+| Lun | **"10 barberías ya están en IAEVA"** — Carrusel con sus logos/nombres (con permiso). |
+| Mié | **"El cliente típico de IAEVA"** — Stats reales: ahorra X horas, agenda Y citas extras, pierde Z menos. |
 | Vie | **"Programa Trae un Amigo"** — Anuncia el referral program. |
 
 ### Mes 2: Variación
@@ -58,7 +58,7 @@ Mantén el frame Lun/Mié/Vie pero rota temas:
 ### Mes 3: Comunidad + tips
 
 - **Lun**: testimonio o caso de éxito grande
-- **Mié**: tip para barberos/estilistas (no de DomiCita, de valor genuino)
+- **Mié**: tip para barberos/estilistas (no de IAEVA, de valor genuino)
 - **Vie**: feature demo o anuncio
 
 ## 🎬 Formatos que funcionan en RD
@@ -67,7 +67,7 @@ Mantén el frame Lun/Mié/Vie pero rota temas:
 ```
 [0-3s] Hook: "Antes contestaba WhatsApp hasta las 11pm"
 [3-15s] Mostrar el caos (capturas)
-[15-25s] "Después de DomiCita..."
+[15-25s] "Después de IAEVA..."
 [25-35s] Mostrar la calma
 [35-40s] CTA: "Link en bio"
 ```
@@ -77,12 +77,12 @@ Mantén el frame Lun/Mié/Vie pero rota temas:
 [0-2s] "POV: eres barbero un sábado"
 [2-15s] Mostrar día caótico con 5 sonidos de WA
 [15-25s] Cliente: "Por fin contestas?"
-[25-35s] "Esto pasa cuando no tienes DomiCita"
+[25-35s] "Esto pasa cuando no tienes IAEVA"
 ```
 
 ### Formato C — Tutorial
 ```
-[0-3s] "3 cosas que hace DomiCita por ti"
+[0-3s] "3 cosas que hace IAEVA por ti"
 [3-10s] Item 1 con demo en pantalla
 [10-17s] Item 2 con demo
 [17-25s] Item 3 con demo
@@ -140,7 +140,7 @@ Cada vez que no contestas un WhatsApp en menos de 10 minutos, un cliente
 se va con la competencia. Estudio interno con 10 barberías de Naco:
 promedio de 8 clientes/semana perdidos = RD$4,000 perdidos.
 
-DomiCita contesta por ti, agenda solo, recuerda al cliente. $19/mes.
+IAEVA contesta por ti, agenda solo, recuerda al cliente. $19/mes.
 Link en bio para empezar gratis.
 
 #barberíasRD #santodomingo #emprendimientoRD #pyme
@@ -154,7 +154,7 @@ Link en bio para empezar gratis.
 - **5-7 nichados** (<10K): #naco #piantini #emprendedordominicano
 
 ### Hashtag de marca
-- **#DomiCita** y **#DomiCitaApp** — siempre incluir
+- **#IAEVA** y **#IAEVAApp** — siempre incluir
 
 ## 🎯 KPIs por post
 

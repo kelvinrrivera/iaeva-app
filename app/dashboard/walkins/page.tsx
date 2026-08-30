@@ -15,7 +15,7 @@ interface WalkIn {
     id: string;
     clientName: string;
     serviceId?: string;
-    stylistId?: string;
+    professionalId?: string;
     whatsappNumber?: string;
     notes?: string;
     arrivedAt: string;
@@ -32,7 +32,7 @@ interface ScheduledAppointment {
     endTime: string;
     status: string;
     service?: { name: string; duration: number };
-    stylist?: { id: string };
+    professional?: { id: string };
     notes?: string;
 }
 
@@ -42,7 +42,7 @@ interface Service {
     duration: number;
 }
 
-interface Stylist {
+interface Professional {
     id: string;
     name: string;
 }
@@ -74,13 +74,13 @@ export default function WalkInsPage() {
     const [walkIns, setWalkIns] = useState<WalkIn[]>([]);
     const [appointments, setAppointments] = useState<ScheduledAppointment[]>([]);
     const [services, setServices] = useState<Service[]>([]);
-    const [stylists, setStylists] = useState<Stylist[]>([]);
+    const [professionals, setProfessionals] = useState<Professional[]>([]);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const toast = useToast();
     const [form, setForm] = useState({
-        clientName: "", serviceId: "", stylistId: "",
+        clientName: "", serviceId: "", professionalId: "",
         whatsappNumber: "", notes: "",
     });
 
@@ -113,7 +113,7 @@ export default function WalkInsPage() {
                 }
                 if (shopRes.ok) {
                     const shop = await shopRes.json();
-                    setStylists(shop.stylists || []);
+                    setProfessionals(shop.professionals || []);
                 }
             } catch (err) {
                 console.error("Init error:", err);
@@ -136,14 +136,14 @@ export default function WalkInsPage() {
                 body: JSON.stringify({
                     clientName:     form.clientName.trim(),
                     serviceId:      form.serviceId      || undefined,
-                    stylistId:      form.stylistId      || undefined,
+                    professionalId:      form.professionalId      || undefined,
                     whatsappNumber: form.whatsappNumber.trim() || undefined,
                     notes:          form.notes          || undefined,
                 }),
             });
             if (res.ok) {
                 await fetchQueue();
-                setForm({ clientName: "", serviceId: "", stylistId: "", whatsappNumber: "", notes: "" });
+                setForm({ clientName: "", serviceId: "", professionalId: "", whatsappNumber: "", notes: "" });
                 setShowForm(false);
                 toast.success("Cliente agregado a la cola");
             } else {
@@ -239,16 +239,16 @@ export default function WalkInsPage() {
                                 ))}
                             </select>
                         </div>
-                        {stylists.length > 0 && (
+                        {professionals.length > 0 && (
                             <div className="space-y-1">
                                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Profesional</label>
                                 <select
                                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/10 transition-all bg-white"
-                                    value={form.stylistId}
-                                    onChange={e => setForm(f => ({ ...f, stylistId: e.target.value }))}
+                                    value={form.professionalId}
+                                    onChange={e => setForm(f => ({ ...f, professionalId: e.target.value }))}
                                 >
                                     <option value="">Cualquiera</option>
-                                    {stylists.map(s => (
+                                    {professionals.map(s => (
                                         <option key={s.id} value={s.id}>{s.name}</option>
                                     ))}
                                 </select>
@@ -289,7 +289,7 @@ export default function WalkInsPage() {
                             key={w.id}
                             walkIn={w}
                             services={services}
-                            stylists={stylists}
+                            professionals={professionals}
                             onRemove={removeWalkIn}
                             variant="active"
                         />
@@ -314,7 +314,7 @@ export default function WalkInsPage() {
                             walkIn={w}
                             position={idx + 1}
                             services={services}
-                            stylists={stylists}
+                            professionals={professionals}
                             onRemove={removeWalkIn}
                             variant="waiting"
                         />
@@ -330,7 +330,7 @@ export default function WalkInsPage() {
                         label={`Citas Agendadas Hoy (${appointments.length})`}
                     />
                     {appointments.map(appt => (
-                        <AppointmentCard key={appt.id} appointment={appt} stylists={stylists} />
+                        <AppointmentCard key={appt.id} appointment={appt} professionals={professionals} />
                     ))}
                 </div>
             )}
@@ -360,17 +360,17 @@ function EmptyQueue() {
 }
 
 function WalkInCard({
-    walkIn, position, services, stylists, onRemove, variant,
+    walkIn, position, services, professionals, onRemove, variant,
 }: {
     walkIn: WalkIn;
     position?: number;
     services: Service[];
-    stylists: Stylist[];
+    professionals: Professional[];
     onRemove: (id: string) => void;
     variant: "active" | "waiting";
 }) {
     const service = services.find(s => s.id === walkIn.serviceId);
-    const stylist = stylists.find(s => s.id === walkIn.stylistId);
+    const professional = professionals.find(s => s.id === walkIn.professionalId);
     const estimatedLabel = getEstimatedLabel(walkIn.estimatedEnd);
     const isActive = variant === "active";
 
@@ -392,7 +392,7 @@ function WalkInCard({
                 <p className="font-black text-charcoal text-sm">{walkIn.clientName}</p>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     {service && <span className="text-xs text-gray-500 font-medium">{service.name}</span>}
-                    {stylist && <span className="text-xs text-gray-400">· {stylist.name}</span>}
+                    {professional && <span className="text-xs text-gray-400">· {professional.name}</span>}
                     {walkIn.whatsappNumber && (
                         <span className="flex items-center gap-1 text-xs text-green-600">
                             <Phone className="h-3 w-3" />{walkIn.whatsappNumber}
@@ -431,12 +431,12 @@ function WalkInCard({
 }
 
 function AppointmentCard({
-    appointment, stylists,
+    appointment, professionals,
 }: {
     appointment: ScheduledAppointment;
-    stylists: Stylist[];
+    professionals: Professional[];
 }) {
-    const stylist = stylists.find(s => s.id === appointment.stylist?.id);
+    const professional = professionals.find(s => s.id === appointment.professional?.id);
 
     return (
         <div className="bg-white rounded-2xl border border-blue-100 bg-blue-50/10 shadow-sm p-4 flex items-center gap-4">
@@ -450,7 +450,7 @@ function AppointmentCard({
                     {appointment.service && (
                         <span className="text-xs text-gray-500 font-medium">{appointment.service.name}</span>
                     )}
-                    {stylist && <span className="text-xs text-gray-400">· {stylist.name}</span>}
+                    {professional && <span className="text-xs text-gray-400">· {professional.name}</span>}
                     {appointment.clientWhatsApp && (
                         <span className="flex items-center gap-1 text-xs text-green-600">
                             <Phone className="h-3 w-3" />{appointment.clientWhatsApp}

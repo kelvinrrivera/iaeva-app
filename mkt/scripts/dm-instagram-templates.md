@@ -26,7 +26,7 @@ Si responde "lo hago a mano" o "es un caos":
 ```
 Te entiendo, le pasa a casi todos los barberos/estilistas que conozco.
 
-Estoy lanzando DomiCita, un asistente que contesta WhatsApp y agenda las
+Estoy lanzando IAEVA, un asistente que contesta WhatsApp y agenda las
 citas solo. Hecho específicamente para barberías/salones de RD.
 
 ¿Te paso un video de 90 seg de cómo funciona?
@@ -43,7 +43,7 @@ Si responde "todo bien por ahora":
 ```
 Genial! ¿Promedio cuántas reservas al día gestionas? Pregunto porque a partir
 de cierto volumen se vuelve imposible a mano. Si en algún punto necesitas
-ayuda, soy DomiCita — chatbot para WhatsApp hecho en RD.
+ayuda, soy IAEVA — chatbot para WhatsApp hecho en RD.
 ```
 
 ### MSG 3: Demo + cierre suave
@@ -77,7 +77,7 @@ Cualquier duda, aquí estoy.
 [Comparte algo de valor — un tip de marketing, un post tuyo de éxito de cliente]
 
 Hola [nombre], comparto contigo este caso porque me acordé que hablamos.
-Si alguna vez quieres probar DomiCita, mi DM siempre abierto. Saludos!
+Si alguna vez quieres probar IAEVA, mi DM siempre abierto. Saludos!
 ```
 
 Después de eso → archiva el contacto. NO insistas más.
@@ -156,7 +156,7 @@ Hola [@cuenta], me llamó la atención que tienen [X estilistas] todas con
 agenda. ¿Cómo coordinan? Yo imagino que es un dolor cabezal manejar todas
 las reservas en WhatsApp.
 
-Soy fundador de DomiCita, un asistente que agenda solo. Pregunto porque a
+Soy fundador de IAEVA, un asistente que agenda solo. Pregunto porque a
 salones con varias chicas les funciona muy bien.
 ```
 
@@ -173,7 +173,7 @@ Si responden y muestran interés, en lugar del 3er mensaje de texto, manda **voi
 
 ```
 "Hola [nombre], gracias por responder. Te mando este audio porque es más
-fácil que escribir. Mira, lo que hace DomiCita es exactamente lo que tú
+fácil que escribir. Mira, lo que hace IAEVA es exactamente lo que tú
 necesitas: contesta el WhatsApp, agenda la cita, te avisa cuando hay
 reserva nueva. Yo te lo configuro en 15 minutos, te dejo activo gratis
 3 meses para que pruebes. Si te interesa dime y te llamo ya. Saludos."

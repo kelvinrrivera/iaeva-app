@@ -30,7 +30,7 @@
 
 ### V1 con tracking automático (semana 4)
 Añadir al dashboard del cliente:
-- Sección "Refiere amigos" con su **link único** `domicita.com/r/{referralCode}`
+- Sección "Refiere amigos" con su **link único** `iaeva.com/r/{referralCode}`
 - Contador de referidos pendientes / completados
 - Notificación cuando alguien usa su código
 
@@ -65,14 +65,14 @@ Cuando el referido paga el primer mes:
 ```
 Hola [Nombre]! 👋 
 
-Quería contarte algo bueno. Como llevas [X tiempo] con DomiCita y eres uno de
+Quería contarte algo bueno. Como llevas [X tiempo] con IAEVA y eres uno de
 los primeros, te incluí en nuestro programa de referidos.
 
 Funciona así: cada barbería o salón que tú me presentes y se registre, vas a
 recibir 50% de descuento el siguiente mes (puedes acumular hasta tener un mes
 totalmente gratis).
 
-¿Conoces a algún colega que te gustaría que probara DomiCita?
+¿Conoces a algún colega que te gustaría que probara IAEVA?
 ```
 
 **Por qué funciona**:
@@ -91,8 +91,8 @@ Banner persistente: **"🎁 Refiere y gana — 50% off por cada amigo"**
 ### A no clientes (referidos potenciales)
 
 Cuando un referido entra:
-- Landing page especial: `domicita.com/r/[code]`
-- Mensaje: **"[Nombre referidor] te recomendó DomiCita. Empezás con 50% off tu primer mes."**
+- Landing page especial: `iaeva.com/r/[code]`
+- Mensaje: **"[Nombre referidor] te recomendó IAEVA. Empezás con 50% off tu primer mes."**
 - Foto del referidor (con su permiso) y testimonio en 1 línea
 
 Esto **convierte 3-5x más** que un landing genérico.

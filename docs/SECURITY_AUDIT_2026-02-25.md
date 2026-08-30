@@ -1,4 +1,4 @@
-# DomiCita — Auditoría de Seguridad Pre-Producción
+# IAEVA — Auditoría de Seguridad Pre-Producción
 
 **Fecha:** 25 de febrero 2026
 **Alcance:** Full-stack — Next.js 14, Prisma, Supabase, Stripe, WhatsApp/Twilio
@@ -81,7 +81,7 @@ log.info('[Chatbot] Processing', { from: phone.slice(-4), shopId });
 
 - `/api/locations`: Acepta `name`, `address`, `timezone` sin límite de longitud ni validación de formato
 - `/api/team/invitations`: `email` y `role` sin validación — role puede ser cualquier string
-- Ninguno valida ownership de IDs referenciados (serviceId, stylistId)
+- Ninguno valida ownership de IDs referenciados (serviceId, professionalId)
 
 **Remediación:** Agregar schemas Zod en todas las rutas POST/PUT/PATCH:
 ```typescript

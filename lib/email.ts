@@ -5,7 +5,7 @@
 
 import { Resend } from 'resend';
 
-const FROM = 'DomiCita <no-reply@domicita.com>';
+const FROM = 'IAEVA <no-reply@iaeva.com>';
 
 function getResend(): Resend | null {
   const apiKey = process.env.RESEND_API_KEY;
@@ -40,14 +40,14 @@ export async function sendInvitationEmail(params: {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%;">
         <tr>
           <td style="background:#0E2A47;padding:24px 32px;">
-            <h1 style="color:#ffffff;margin:0;font-size:22px;">DomiCita</h1>
+            <h1 style="color:#ffffff;margin:0;font-size:22px;">IAEVA</h1>
           </td>
         </tr>
         <tr>
           <td style="padding:32px;">
             <h2 style="color:#1C1F26;font-size:20px;margin:0 0 16px;">¡Te invitaron a unirte a ${shopName}!</h2>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 12px;">
-              Hola, te han invitado a unirte a <strong>${shopName}</strong> en DomiCita como <strong>${roleLabel}</strong>.
+              Hola, te han invitado a unirte a <strong>${shopName}</strong> en IAEVA como <strong>${roleLabel}</strong>.
             </p>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 24px;">
               Haz clic en el botón de abajo para aceptar la invitación. El enlace expira en 72 horas.
@@ -63,7 +63,7 @@ export async function sendInvitationEmail(params: {
         </tr>
         <tr>
           <td style="background:#f4f4f4;padding:16px 32px;text-align:center;">
-            <p style="color:#aaa;font-size:12px;margin:0;">© ${new Date().getFullYear()} DomiCita · Todos los derechos reservados</p>
+            <p style="color:#aaa;font-size:12px;margin:0;">© ${new Date().getFullYear()} IAEVA · Todos los derechos reservados</p>
           </td>
         </tr>
       </table>
@@ -77,7 +77,7 @@ export async function sendInvitationEmail(params: {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: `Invitación para unirte a ${shopName} en DomiCita`,
+      subject: `Invitación para unirte a ${shopName} en IAEVA`,
       html,
     });
     console.log(`[email] Invitation email sent to ${to}`);
@@ -101,7 +101,7 @@ export async function sendPaymentFailedEmail(params: {
          style="display:inline-block;background:#A61E2E;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
         Actualizar método de pago
       </a>`
-    : `<p style="color:#555;font-size:15px;">Por favor accede a tu cuenta en <a href="https://domicita.com/dashboard" style="color:#A61E2E;">DomiCita</a> para actualizar tu método de pago.</p>`;
+    : `<p style="color:#555;font-size:15px;">Por favor accede a tu cuenta en <a href="https://iaeva.com/dashboard" style="color:#A61E2E;">IAEVA</a> para actualizar tu método de pago.</p>`;
 
   const html = `
 <!DOCTYPE html>
@@ -113,27 +113,27 @@ export async function sendPaymentFailedEmail(params: {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%;">
         <tr>
           <td style="background:#0E2A47;padding:24px 32px;">
-            <h1 style="color:#ffffff;margin:0;font-size:22px;">DomiCita</h1>
+            <h1 style="color:#ffffff;margin:0;font-size:22px;">IAEVA</h1>
           </td>
         </tr>
         <tr>
           <td style="padding:32px;">
             <h2 style="color:#A61E2E;font-size:20px;margin:0 0 16px;">Problema con tu pago</h2>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 12px;">
-              Hubo un problema procesando el pago de la suscripción de <strong>${shopName}</strong> en DomiCita.
+              Hubo un problema procesando el pago de la suscripción de <strong>${shopName}</strong> en IAEVA.
             </p>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 24px;">
               Por favor actualiza tu método de pago para continuar usando el servicio sin interrupciones.
             </p>
             ${actionBlock}
             <p style="color:#999;font-size:12px;margin:24px 0 0;">
-              Si ya resolviste el problema puedes ignorar este correo. Si tienes dudas contáctanos en soporte@domicita.com.
+              Si ya resolviste el problema puedes ignorar este correo. Si tienes dudas contáctanos en soporte@iaeva.com.
             </p>
           </td>
         </tr>
         <tr>
           <td style="background:#f4f4f4;padding:16px 32px;text-align:center;">
-            <p style="color:#aaa;font-size:12px;margin:0;">© ${new Date().getFullYear()} DomiCita · Todos los derechos reservados</p>
+            <p style="color:#aaa;font-size:12px;margin:0;">© ${new Date().getFullYear()} IAEVA · Todos los derechos reservados</p>
           </td>
         </tr>
       </table>
@@ -147,7 +147,7 @@ export async function sendPaymentFailedEmail(params: {
     await resend.emails.send({
       from: FROM,
       to,
-      subject: `Problema con el pago de tu suscripción en DomiCita`,
+      subject: `Problema con el pago de tu suscripción en IAEVA`,
       html,
     });
     console.log(`[email] Payment failed email sent to ${to}`);

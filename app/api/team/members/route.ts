@@ -122,12 +122,12 @@ export async function POST(request: Request) {
                 }
             });
 
-            // Also create a Stylist record so they appear in scheduling
-            const existingStylist = await db.stylist.findFirst({
+            // Also create a Professional record so they appear in scheduling
+            const existingProfessional = await db.professional.findFirst({
                 where: { shopId: membership.shopId, userId: user.id }
             });
-            if (!existingStylist) {
-                await db.stylist.create({
+            if (!existingProfessional) {
+                await db.professional.create({
                     data: {
                         name,
                         shopId: membership.shopId,

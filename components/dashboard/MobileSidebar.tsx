@@ -69,7 +69,7 @@ export default function MobileSidebar({
                             <span className="text-xs font-black">DC</span>
                         </div>
                         <div>
-                            <span className="block text-sm font-bold text-charcoal">DomiCita</span>
+                            <span className="block text-sm font-bold text-charcoal">IAEVA</span>
                             {shopTypeBadge && (
                                 <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                                     {shopTypeBadge}

@@ -6,12 +6,14 @@
  * allowing niche-specific variations.
  *
  * Design Philosophy: "Luxury Tech" - Premium, minimal, professional
- * Inspired by Calendly with Dominican Republic cultural adaptation
+ * Inspired by Calendly, adapted for health & aesthetics businesses
  *
  * Niches supported:
- * - BARBERSHOP: Blue theme
- * - BEAUTY_SALON: Pink theme
- * - HYBRID/UNISEX: Purple theme
+ * - DENTAL_CLINIC: Blue theme
+ * - AESTHETIC_CENTER: Pink theme
+ * - THERAPY_CENTER: Purple theme
+ * - WELLNESS_CENTER: Emerald theme
+ * - OTHER: Slate theme
  */
 
 import type { ShopType } from '@prisma/client';
@@ -103,7 +105,7 @@ export const luxuryEasing = {
 } as const;
 
 // ==========================================
-// COLOR PALETTE BY SHOP TYPE
+// CHECKUP PALETTE BY SHOP TYPE
 // ==========================================
 
 /**
@@ -112,7 +114,7 @@ export const luxuryEasing = {
  */
 export const getColorPalette = (shopType: ShopType) => {
   const palettes = {
-    BARBERSHOP: {
+    DENTAL_CLINIC: {
       primary: {
         50: '#eff6ff',
         100: '#dbeafe',
@@ -127,7 +129,7 @@ export const getColorPalette = (shopType: ShopType) => {
       },
       accent: 'blue',
     },
-    BEAUTY_SALON: {
+    AESTHETIC_CENTER: {
       primary: {
         50: '#fdf2f8',
         100: '#fce7f3',
@@ -142,7 +144,7 @@ export const getColorPalette = (shopType: ShopType) => {
       },
       accent: 'pink',
     },
-    HYBRID: {
+    THERAPY_CENTER: {
       primary: {
         50: '#f5f3ff',
         100: '#ede9fe',
@@ -157,9 +159,39 @@ export const getColorPalette = (shopType: ShopType) => {
       },
       accent: 'purple',
     },
+    WELLNESS_CENTER: {
+      primary: {
+        50: '#ecfdf5',
+        100: '#d1fae5',
+        200: '#a7f3d0',
+        300: '#6ee7b7',
+        400: '#34d399',
+        500: '#10b981',
+        600: '#059669',
+        700: '#047857',
+        800: '#065f46',
+        900: '#064e3b',
+      },
+      accent: 'emerald',
+    },
+    OTHER: {
+      primary: {
+        50: '#f8fafc',
+        100: '#f1f5f9',
+        200: '#e2e8f0',
+        300: '#cbd5e1',
+        400: '#94a3b8',
+        500: '#64748b',
+        600: '#475569',
+        700: '#334155',
+        800: '#1e293b',
+        900: '#0f172a',
+      },
+      accent: 'slate',
+    },
   };
 
-  return palettes[shopType] || palettes.HYBRID;
+  return palettes[shopType] || palettes.THERAPY_CENTER;
 };
 
 /**
@@ -327,12 +359,14 @@ export const breakpoints = {
  */
 export const getShopColorClass = (shopType: ShopType, type: 'bg' | 'text' | 'border' = 'bg') => {
   const colorMap = {
-    BARBERSHOP: { bg: 'bg-blue-600', text: 'text-blue-600', border: 'border-blue-600' },
-    BEAUTY_SALON: { bg: 'bg-pink-500', text: 'text-pink-500', border: 'border-pink-500' },
-    HYBRID: { bg: 'bg-purple-600', text: 'text-purple-600', border: 'border-purple-600' },
+    DENTAL_CLINIC: { bg: 'bg-blue-600', text: 'text-blue-600', border: 'border-blue-600' },
+    AESTHETIC_CENTER: { bg: 'bg-pink-500', text: 'text-pink-500', border: 'border-pink-500' },
+    THERAPY_CENTER: { bg: 'bg-purple-600', text: 'text-purple-600', border: 'border-purple-600' },
+    WELLNESS_CENTER: { bg: 'bg-emerald-600', text: 'text-emerald-600', border: 'border-emerald-600' },
+    OTHER: { bg: 'bg-slate-600', text: 'text-slate-600', border: 'border-slate-600' },
   };
 
-  return colorMap[shopType]?.[type] || colorMap.HYBRID[type];
+  return colorMap[shopType]?.[type] || colorMap.THERAPY_CENTER[type];
 };
 
 /**
@@ -340,12 +374,14 @@ export const getShopColorClass = (shopType: ShopType, type: 'bg' | 'text' | 'bor
  */
 export const getShopGradient = (shopType: ShopType) => {
   const gradientMap = {
-    BARBERSHOP: 'from-blue-600 to-blue-500',
-    BEAUTY_SALON: 'from-pink-500 to-pink-400',
-    HYBRID: 'from-purple-600 to-purple-500',
+    DENTAL_CLINIC: 'from-blue-600 to-blue-500',
+    AESTHETIC_CENTER: 'from-pink-500 to-pink-400',
+    THERAPY_CENTER: 'from-purple-600 to-purple-500',
+    WELLNESS_CENTER: 'from-emerald-600 to-emerald-500',
+    OTHER: 'from-slate-600 to-slate-500',
   };
 
-  return gradientMap[shopType] || gradientMap.HYBRID;
+  return gradientMap[shopType] || gradientMap.THERAPY_CENTER;
 };
 
 /**

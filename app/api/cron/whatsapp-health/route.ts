@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
         if (shop.ownerNotificationPhone) {
           await sendWhatsAppMessage({
             to: shop.ownerNotificationPhone,
-            message: `🎉 Tu bot de DomiCita ya está activo en ${shop.name}. ¡Listo para vender!`,
+            message: `🎉 Tu bot de IAEVA ya está activo en ${shop.name}. ¡Listo para vender!`,
             shopId: shop.id,
           }).catch(() => null);
           notified++;
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
         health.warnings.length > 0;
       if (hasActionable && shop.ownerNotificationPhone) {
         const issues = [...health.critical, ...health.warnings];
-        const message = `⚠️ Tu WhatsApp en DomiCita necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://domicita.com'}/dashboard`;
+        const message = `⚠️ Tu WhatsApp en IAEVA necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://iaeva.com'}/dashboard`;
         await sendWhatsAppMessage({
           to: shop.ownerNotificationPhone,
           message,

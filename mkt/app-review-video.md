@@ -23,7 +23,7 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 
 ### 1. Estado del demo shop (ya validado)
 
-- ✅ Shop: **DomiCita Demo Barbería**
+- ✅ Shop: **IAEVA Demo Barbería**
 - ✅ WhatsApp Business connected: `+1 555 606 9529`
 - ✅ WABA ID: `307196095802320`
 - ✅ Phone Number ID: `479795301874948`
@@ -32,11 +32,11 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 - ✅ Bot AI agent fully working
 - ✅ Voice notes transcription (Deepgram)
 - ✅ Quiet hours configured
-- ✅ Stylist (Carlos Demo) with services
+- ✅ Professional (Carlos Demo) with services
 
 ### 2. Lo que necesitas listo antes de grabar
 
-- [ ] **Pantalla principal**: laptop con Chrome maximizado en `domicita.com`
+- [ ] **Pantalla principal**: laptop con Chrome maximizado en `iaeva.com`
 - [ ] **Segundo dispositivo**: iPhone/Android con WhatsApp normal de un cliente ficticio (puede ser tu propio segundo número)
 - [ ] **OBS o QuickTime** para grabar ventana del navegador + audio del micro
 - [ ] **OBS Screen Recording** de teléfono o **Phone Mirror** (Mac: QuickTime → File → New Movie Recording → fuente iPhone)
@@ -47,11 +47,11 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 
 ### 3. Browser tabs preparados (en este orden)
 
-1. `https://domicita.com` (homepage)
-2. `https://domicita.com/login` (login form listo)
-3. `https://domicita.com/dashboard` (loggeado como demo shop)
-4. `https://domicita.com/dashboard/settings` (tab WhatsApp visible)
-5. `https://domicita.com/dashboard/calendar` (con citas demo)
+1. `https://iaeva.com` (homepage)
+2. `https://iaeva.com/login` (login form listo)
+3. `https://iaeva.com/dashboard` (loggeado como demo shop)
+4. `https://iaeva.com/dashboard/settings` (tab WhatsApp visible)
+5. `https://iaeva.com/dashboard/calendar` (con citas demo)
 6. `https://developers.facebook.com/apps/{tu-app-id}/dashboard` (Meta app dashboard, para mostrar tu app)
 7. `https://business.facebook.com/wa/manage/home` (WhatsApp Business Manager)
 
@@ -72,15 +72,15 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 
 ### **SCENE 1: Intro + App overview** [0:00 - 0:30]
 
-**Visual**: Pantalla con `domicita.com` (homepage) cargada.
+**Visual**: Pantalla con `iaeva.com` (homepage) cargada.
 
 **Voiceover (English)**:
-> "Hi, I'm Kelvin Rivera, founder of DomiCita. This is a video walkthrough of our WhatsApp Business integration for the App Review process.
+> "Hi, I'm Kelvin Rivera, founder of IAEVA. This is a video walkthrough of our WhatsApp Business integration for the App Review process.
 >
-> DomiCita is a SaaS platform that helps barbershops, beauty salons and unisex salons in the Dominican Republic manage their appointments through WhatsApp. We're a Tech Provider that handles WhatsApp Business API on behalf of our customers — the business owners."
+> IAEVA is a SaaS platform that helps barbershops, beauty salons and unisex salons in the Dominican Republic manage their appointments through WhatsApp. We're a Tech Provider that handles WhatsApp Business API on behalf of our customers — the business owners."
 
 **Subtítulos (English)**:
-- "DomiCita — WhatsApp Business Tech Provider for the Dominican Republic"
+- "IAEVA — WhatsApp Business Tech Provider for the Dominican Republic"
 - "Founder: Kelvin Rivera"
 - "Customer segment: barbershops, beauty salons (~70,000 businesses in RD)"
 
@@ -279,15 +279,15 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 
 ### **SCENE 10: Outro** [5:45 - 6:00]
 
-**Visual**: Volver al homepage de domicita.com.
+**Visual**: Volver al homepage de iaeva.com.
 
 **Voiceover**:
-> "Thanks for reviewing DomiCita. Our integration is fully compliant with Meta's Tech Provider model, uses Embedded Signup as documented, and serves a real market with 70,000+ potential business customers in the Dominican Republic. Looking forward to going live."
+> "Thanks for reviewing IAEVA. Our integration is fully compliant with Meta's Tech Provider model, uses Embedded Signup as documented, and serves a real market with 70,000+ potential business customers in the Dominican Republic. Looking forward to going live."
 
 **Subtítulos finales**:
-- "DomiCita Tech Provider — Dominican Republic"
-- "Founder: Kelvin Rivera | hola@domicita.com"
-- "Website: domicita.com"
+- "IAEVA Tech Provider — Dominican Republic"
+- "Founder: Kelvin Rivera | hola@iaeva.com"
+- "Website: iaeva.com"
 
 ---
 
@@ -304,7 +304,7 @@ Esta estrategia tiene **~70-85% de aprobación** en el primer intento cuando se 
 **How will your app use this permission?**
 
 ```
-DomiCita is a Tech Provider serving barbershops, beauty salons and unisex salons in the Dominican Republic. We use `whatsapp_business_management` to:
+IAEVA is a Tech Provider serving barbershops, beauty salons and unisex salons in the Dominican Republic. We use `whatsapp_business_management` to:
 
 1. **Submit and manage message templates** on behalf of business customers.
    - At video timestamp 3:15-3:55 you can see our Template Management UI
@@ -322,7 +322,7 @@ DomiCita is a Tech Provider serving barbershops, beauty salons and unisex salons
    - We use GET /{phone-number-id} for this.
 
 3. **Clean up integrations on disconnect** when a business owner stops
-   using DomiCita.
+   using IAEVA.
    - At video timestamp 5:25-5:45 you can see our Disconnect flow which
      calls DELETE /{waba-id}/subscribed_apps to properly unsubscribe our
      app from the WABA before clearing local data.
@@ -354,7 +354,7 @@ businesses that have explicitly granted us access via Embedded Signup.
 **How will your app use this permission?**
 
 ```
-DomiCita uses `whatsapp_business_messaging` to power conversations between
+IAEVA uses `whatsapp_business_messaging` to power conversations between
 small businesses (barbershops, salons) and their end customers in the
 Dominican Republic. This is the core of our value proposition.
 
@@ -409,7 +409,7 @@ for outbound contact via prior appointments).
 **How will your app use this permission?**
 
 ```
-DomiCita uses `business_management` exclusively as part of Meta's
+IAEVA uses `business_management` exclusively as part of Meta's
 official Embedded Signup flow to allow business owners to grant our
 Tech Provider app access to their WhatsApp Business Account.
 
@@ -446,22 +446,22 @@ needed for the WhatsApp integration.
 ## 📦 Otros documentos requeridos por Meta
 
 ### Privacy Policy (URL pública)
-- URL: `https://domicita.com/privacy`
+- URL: `https://iaeva.com/privacy`
 - Debe estar accesible sin login
 - Si no existe → crearlo ANTES de submitear el review
 
 ### Terms of Service (URL pública)
-- URL: `https://domicita.com/terms`
+- URL: `https://iaeva.com/terms`
 - Debe estar accesible sin login
 
 ### Data Deletion Instructions URL
-- URL: `https://domicita.com/data-deletion`
+- URL: `https://iaeva.com/data-deletion`
 - Página que explica cómo el end user (customer) puede pedir borrar sus datos
 
 ### Privacy Policy URL en App Settings
 - Verificar en `developers.facebook.com/apps/{tu-app}/settings/basic`
-- Privacy Policy URL: `https://domicita.com/privacy`
-- Data Deletion URL: `https://domicita.com/data-deletion`
+- Privacy Policy URL: `https://iaeva.com/privacy`
+- Data Deletion URL: `https://iaeva.com/data-deletion`
 
 ---
 

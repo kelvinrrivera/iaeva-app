@@ -8,6 +8,10 @@ vi.mock('@/lib/database', () => ({
       findFirst: vi.fn(),
       findUnique: vi.fn(),
     },
+    whatsAppConversation: {
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+    },
   },
 }));
 
@@ -182,6 +186,7 @@ describe('Meta WhatsApp Webhook', () => {
         object: 'whatsapp_business_account',
         entry: [{
           changes: [{
+            field: 'messages',
             value: {
               metadata: { display_phone_number: '18091234567' },
               contacts: [{ profile: { name: 'Juan' } }],

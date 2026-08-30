@@ -41,14 +41,14 @@ Output: hoja de cálculo con **nombre, dirección, IG, teléfono, dueño (si sab
 ## 🧥 Cómo te presentas
 
 ### Vestimenta
-- ✅ Camiseta DomiCita o camisa clara con jeans
+- ✅ Camiseta IAEVA o camisa clara con jeans
 - ❌ Traje formal (te ven como cobrador)
 - ❌ Demasiado casual (te ven como cliente más)
 
 ### Lo que llevas
 - 5-10 one-pagers
 - Tarjetas personales con QR
-- 5 stickers DomiCita
+- 5 stickers IAEVA
 - Celular cargado, con app abierta en demo shop
 - Tablet o laptop pequeña si vas a hacer onboarding (mejor laptop)
 
@@ -87,7 +87,7 @@ Ver [scripts/cold-visit-pitch.md](../scripts/cold-visit-pitch.md).
 2. **Pide opinión, no atención**: "¿Te puedo preguntar algo rápido?" en vez de "¿Tienes 5 minutos?"
 3. **Muestra demo PRIMERO, vende DESPUÉS**: "Mira esto, dime si te sirve".
 4. **Reconoce su tiempo**: "Sé que estás ocupado, voy al punto".
-5. **Tu nombre primero, marca después**: te quieren conocer a ti, no a "DomiCita".
+5. **Tu nombre primero, marca después**: te quieren conocer a ti, no a "IAEVA".
 
 ## 📋 Tracking de cada visita
 
@@ -141,7 +141,7 @@ Nota importante: __________________
 | Cortes de cabello "prospección" | $40 USD (2/semana) |
 | One-pagers impresos | $15 USD (200 unidades) |
 | Stickers | $20 USD/mes |
-| Camiseta DomiCita | $25 USD (única vez) |
+| Camiseta IAEVA | $25 USD (única vez) |
 | **TOTAL** | **~$100-130 USD/mes** |
 
 vs Meta Ads para el mismo número de leads calientes: $500+/mes con conversion 2-5%.

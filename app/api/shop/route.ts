@@ -25,7 +25,7 @@ export async function GET(request: Request) {
                     services: {
                         orderBy: { createdAt: "asc" }
                     },
-                    stylists: {
+                    professionals: {
                         orderBy: { createdAt: "asc" }
                     },
                 }

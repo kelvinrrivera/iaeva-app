@@ -57,8 +57,8 @@ export interface ScratchState {
    */
   serviceConfirmedByClient?: boolean;
   dateTime?: string;        // ISO string
-  stylistId?: string;
-  stylistName?: string;
+  professionalId?: string;
+  professionalName?: string;
   lastSlotsOffered?: string[];     // HH:mm[] of slots last shown
   lastSlotsDate?: string;          // yyyy-MM-dd
 }
@@ -129,30 +129,30 @@ function parseShopLocal(dateTimeLocal: string, shopTimezone: string): Date {
 }
 
 /**
- * Resolve the stylist for an operation. If the LLM did NOT pass an explicit
- * stylistId we only auto-pick if there's a single one in the shop — otherwise
- * we force the LLM to ask the client by returning an `error: 'stylist_required'`.
+ * Resolve the professional for an operation. If the LLM did NOT pass an explicit
+ * professionalId we only auto-pick if there's a single one in the shop — otherwise
+ * we force the LLM to ask the client by returning an `error: 'professional_required'`.
  */
-async function resolveStylist(
+async function resolveProfessional(
   shopId: string,
-  stylistId: string | undefined,
-  scratchStylistId: string | undefined,
+  professionalId: string | undefined,
+  scratchProfessionalId: string | undefined,
 ): Promise<
-  | { ok: true; stylist: { id: string; name: string | null } }
-  | { ok: false; error: 'stylist_not_found' | 'stylist_required'; options?: Array<{ id: string; name: string }> }
+  | { ok: true; professional: { id: string; name: string | null } }
+  | { ok: false; error: 'professional_not_found' | 'professional_required'; options?: Array<{ id: string; name: string }> }
 > {
-  const explicitId = stylistId || scratchStylistId;
+  const explicitId = professionalId || scratchProfessionalId;
   if (explicitId) {
-    const stylist = await db.stylist.findFirst({ where: { id: explicitId, shopId } });
-    if (!stylist) return { ok: false, error: 'stylist_not_found' };
-    return { ok: true, stylist: { id: stylist.id, name: stylist.name } };
+    const professional = await db.professional.findFirst({ where: { id: explicitId, shopId } });
+    if (!professional) return { ok: false, error: 'professional_not_found' };
+    return { ok: true, professional: { id: professional.id, name: professional.name } };
   }
-  const all = await db.stylist.findMany({ where: { shopId }, select: { id: true, name: true } });
-  if (all.length === 0) return { ok: false, error: 'stylist_not_found' };
-  if (all.length === 1) return { ok: true, stylist: { id: all[0].id, name: all[0].name } };
+  const all = await db.professional.findMany({ where: { shopId }, select: { id: true, name: true } });
+  if (all.length === 0) return { ok: false, error: 'professional_not_found' };
+  if (all.length === 1) return { ok: true, professional: { id: all[0].id, name: all[0].name } };
   return {
     ok: false,
-    error: 'stylist_required',
+    error: 'professional_required',
     options: all.map(s => ({ id: s.id, name: s.name ?? '' })),
   };
 }
@@ -175,7 +175,7 @@ export function buildTools(ctx: ToolContext) {
         date: z
           .string()
           .describe('Fecha en formato yyyy-MM-dd. Calcúlala basándote en "hoy" del prompt.'),
-        stylistId: z
+        professionalId: z
           .string()
           .optional()
           .describe('ID del profesional si el cliente pidió a alguien específico (opcional si solo hay uno).'),
@@ -184,7 +184,7 @@ export function buildTools(ctx: ToolContext) {
           .optional()
           .describe('Hora aproximada que pidió el cliente, formato HH:mm 24h. Ej: "16:00" si dijo "a las 4 PM" o "a las 4 de la tarde". Si dijo "tarde" usa "14:00", "mañana" usa "10:00", "noche" usa "17:00". Si no pidió hora, omite este campo.'),
       }),
-      execute: async ({ serviceId, date, stylistId, preferredTime }) => {
+      execute: async ({ serviceId, date, professionalId, preferredTime }) => {
         try {
           // HARD GUARD: refuse to search for slots unless the client has actually
           // confirmed a service. This prevents the LLM from inventing a default.
@@ -211,10 +211,10 @@ export function buildTools(ctx: ToolContext) {
             return { ok: false, error: 'date_in_past', message: 'Esa fecha ya pasó. Usa hoy o cualquier día futuro.' };
           }
 
-          const stylistRes = await resolveStylist(ctx.shopId, stylistId, ctx.scratch.stylistId);
-          if (!stylistRes.ok) return stylistRes;
+          const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
+          if (!professionalRes.ok) return professionalRes;
 
-          const slots = await getOptimizedSlots(ctx.shopId, stylistRes.stylist.id, date, service.id);
+          const slots = await getOptimizedSlots(ctx.shopId, professionalRes.professional.id, date, service.id);
 
           // Filter past slots if the date is today — compare in the shop's TZ,
           // not the server's UTC (otherwise night-time in Asia hits "tomorrow" in UTC).
@@ -243,15 +243,15 @@ export function buildTools(ctx: ToolContext) {
           ctx.scratch.serviceName = service.name;
           ctx.scratch.servicePrice = service.price;
           ctx.scratch.serviceDuration = service.duration;
-          ctx.scratch.stylistId = stylistRes.stylist.id;
-          ctx.scratch.stylistName = stylistRes.stylist.name || undefined;
+          ctx.scratch.professionalId = professionalRes.professional.id;
+          ctx.scratch.professionalName = professionalRes.professional.name || undefined;
           ctx.scratch.lastSlotsOffered = filtered.slice(0, 9);
           ctx.scratch.lastSlotsDate = date;
 
           return {
             ok: true,
             service: { id: service.id, name: service.name, price: service.price, duration: service.duration },
-            stylist: { id: stylistRes.stylist.id, name: stylistRes.stylist.name },
+            professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
             date,
             dateLabel: format(parseISO(`${date}T12:00:00`), "EEEE d 'de' MMMM", { locale: es }),
             slots: filtered.slice(0, 9),
@@ -271,9 +271,9 @@ export function buildTools(ctx: ToolContext) {
         'Barre los próximos 7 días buscando el primer día con horarios disponibles para un servicio. Úsalo solo cuando el cliente pide "el próximo hueco" SIN especificar día.',
       inputSchema: z.object({
         serviceId: z.string().describe('ID del servicio (de la lista oficial)'),
-        stylistId: z.string().optional(),
+        professionalId: z.string().optional(),
       }),
-      execute: async ({ serviceId, stylistId }) => {
+      execute: async ({ serviceId, professionalId }) => {
         try {
           if (!ctx.scratch.serviceConfirmedByClient || ctx.scratch.serviceId !== serviceId) {
             return {
@@ -289,8 +289,8 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
-          const stylistRes = await resolveStylist(ctx.shopId, stylistId, ctx.scratch.stylistId);
-          if (!stylistRes.ok) return stylistRes;
+          const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
+          if (!professionalRes.ok) return professionalRes;
 
           const today = new Date();
           // Compare in shop's timezone, not server's UTC
@@ -299,7 +299,7 @@ export function buildTools(ctx: ToolContext) {
           for (let offset = 0; offset < 7; offset++) {
             const d = addDays(today, offset);
             const dateStr = formatYMD(d, ctx.shopTimezone);
-            let slots = await getOptimizedSlots(ctx.shopId, stylistRes.stylist.id, dateStr, service.id);
+            let slots = await getOptimizedSlots(ctx.shopId, professionalRes.professional.id, dateStr, service.id);
             if (dateStr === todayStr) {
               slots = slots.filter(s => s > nowHHMM);
             }
@@ -308,14 +308,14 @@ export function buildTools(ctx: ToolContext) {
               ctx.scratch.serviceName = service.name;
               ctx.scratch.servicePrice = service.price;
               ctx.scratch.serviceDuration = service.duration;
-              ctx.scratch.stylistId = stylistRes.stylist.id;
-              ctx.scratch.stylistName = stylistRes.stylist.name || undefined;
+              ctx.scratch.professionalId = professionalRes.professional.id;
+              ctx.scratch.professionalName = professionalRes.professional.name || undefined;
               ctx.scratch.lastSlotsOffered = slots.slice(0, 9);
               ctx.scratch.lastSlotsDate = dateStr;
               return {
                 ok: true,
                 service: { id: service.id, name: service.name, price: service.price, duration: service.duration },
-                stylist: { id: stylistRes.stylist.id, name: stylistRes.stylist.name },
+                professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
                 firstAvailableDate: dateStr,
                 dateLabel: format(d, "EEEE d 'de' MMMM", { locale: es }),
                 slots: slots.slice(0, 9),
@@ -339,10 +339,10 @@ export function buildTools(ctx: ToolContext) {
       inputSchema: z.object({
         serviceId: z.string(),
         dateTime: z.string().describe('Fecha y hora en ISO 8601 LOCAL del shop: yyyy-MM-ddTHH:mm:ss (sin Z ni offset).'),
-        stylistId: z.string().optional(),
+        professionalId: z.string().optional(),
         clientName: z.string().describe('Nombre del cliente. Si no lo sabes, pregúntalo ANTES de llamar esta tool.'),
       }),
-      execute: async ({ serviceId, dateTime, stylistId, clientName }) => {
+      execute: async ({ serviceId, dateTime, professionalId, clientName }) => {
         try {
           if (!clientName || clientName.trim().toLowerCase() === 'cliente' || clientName.trim().length < 2) {
             return { ok: false, error: 'client_name_required', message: 'Pregúntale al cliente su nombre antes de crear la cita.' };
@@ -361,8 +361,8 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
-          const stylistRes = await resolveStylist(ctx.shopId, stylistId, ctx.scratch.stylistId);
-          if (!stylistRes.ok) return stylistRes;
+          const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
+          if (!professionalRes.ok) return professionalRes;
 
           const start = parseShopLocal(dateTime, ctx.shopTimezone);
           if (isBefore(start, new Date())) {
@@ -393,7 +393,7 @@ export function buildTools(ctx: ToolContext) {
           const conflict = await db.appointment.findFirst({
             where: {
               shopId: ctx.shopId,
-              stylistId: stylistRes.stylist.id,
+              professionalId: professionalRes.professional.id,
               status: { in: ['SCHEDULED', 'CONFIRMED'] },
               startTime: { lt: end },
               endTime: { gt: start },
@@ -425,7 +425,7 @@ export function buildTools(ctx: ToolContext) {
               clientName,
               clientWhatsApp: ctx.phoneNumber,
               serviceId: service.id,
-              stylistId: stylistRes.stylist.id,
+              professionalId: professionalRes.professional.id,
               startTime: start,
               endTime: end,
               status: 'CONFIRMED',
@@ -451,7 +451,7 @@ export function buildTools(ctx: ToolContext) {
             appointmentId: appt.id,
             dateLabel: formatDateTime12h(start, ctx.shopTimezone),
             service: service.name,
-            stylist: stylistRes.stylist.name,
+            professional: professionalRes.professional.name,
           };
         } catch (err: any) {
           return { ok: false, error: 'create_failed', details: err?.message };
@@ -476,7 +476,7 @@ export function buildTools(ctx: ToolContext) {
           },
           orderBy: { startTime: 'asc' },
           take: 5,
-          include: { service: true, stylist: true },
+          include: { service: true, professional: true },
         });
         return {
           ok: true,
@@ -485,7 +485,7 @@ export function buildTools(ctx: ToolContext) {
             dateTime: a.startTime.toISOString(),
             dateLabel: formatDateTime12h(a.startTime, ctx.shopTimezone),
             service: a.service?.name,
-            stylist: a.stylist?.name,
+            professional: a.professional?.name,
             status: a.status,
           })),
         };
@@ -530,21 +530,21 @@ export function buildTools(ctx: ToolContext) {
         try {
           const appt = await db.appointment.findFirst({
             where: { id: appointmentId, shopId: ctx.shopId, clientWhatsApp: ctx.phoneNumber },
-            include: { service: true, stylist: true },
+            include: { service: true, professional: true },
           });
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
           ctx.scratch.serviceId = appt.service?.id;
           ctx.scratch.serviceName = appt.service?.name;
           ctx.scratch.servicePrice = appt.service?.price;
           ctx.scratch.serviceDuration = appt.service?.duration;
-          ctx.scratch.stylistId = appt.stylist?.id;
-          ctx.scratch.stylistName = appt.stylist?.name ?? undefined;
+          ctx.scratch.professionalId = appt.professional?.id;
+          ctx.scratch.professionalName = appt.professional?.name ?? undefined;
           return {
             ok: true,
             oldAppointmentId: appt.id,
             oldDateLabel: formatDateTime12h(appt.startTime, ctx.shopTimezone),
             service: { id: appt.service?.id, name: appt.service?.name },
-            stylist: { id: appt.stylist?.id, name: appt.stylist?.name },
+            professional: { id: appt.professional?.id, name: appt.professional?.name },
             note: 'La cita original todavía existe. Crea la nueva con create_appointment y luego cancel_appointment con este oldAppointmentId.',
           };
         } catch (err: any) {
@@ -672,7 +672,7 @@ export function buildTools(ctx: ToolContext) {
       },
     }),
 
-    present_stylist_picker: tool({
+    present_professional_picker: tool({
       description:
         'Muestra al cliente la lista de profesionales disponibles para que toque uno. Úsalo cuando hay varios profesionales y el cliente no ha dicho con quién prefiere atenderse.',
       inputSchema: z.object({
@@ -682,13 +682,13 @@ export function buildTools(ctx: ToolContext) {
         if (ctx.pendingInteractive) {
           return { ok: false, error: 'already_presented_this_turn' };
         }
-        const stylists = await db.stylist.findMany({
+        const professionals = await db.professional.findMany({
           where: { shopId: ctx.shopId },
           select: { id: true, name: true },
         });
-        if (stylists.length === 0) return { ok: false, error: 'no_stylists' };
-        const rows = stylists.slice(0, 10).map(s => ({
-          id: `stylist:${s.id}`,
+        if (professionals.length === 0) return { ok: false, error: 'no_professionals' };
+        const rows = professionals.slice(0, 10).map(s => ({
+          id: `professional:${s.id}`,
           title: (s.name ?? 'Profesional').slice(0, 24),
         }));
         ctx.pendingInteractive = {
@@ -697,7 +697,7 @@ export function buildTools(ctx: ToolContext) {
           buttonLabel: 'Ver profesionales',
           sections: [{ title: 'Profesionales', rows }],
         };
-        return { ok: true, presented: stylists.length };
+        return { ok: true, presented: professionals.length };
       },
     }),
 

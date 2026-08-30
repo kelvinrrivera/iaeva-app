@@ -27,7 +27,7 @@ Distribución:
 
 ### Setup
 
-1. **Pixel de Meta instalado** en tu landing (`domicita.com`)
+1. **Pixel de Meta instalado** en tu landing (`iaeva.com`)
 2. **Conversion events configurados**:
    - `Lead` = formulario enviado o WhatsApp click
    - `Trial` = registro completado
@@ -60,7 +60,7 @@ NO produzcas creatividad nueva exclusiva para ads. Tarda más y rinde menos.
 
 Setup:
 - WhatsApp del negocio conectado a Meta Business
-- Mensaje pre-llenado: "Hola, vi DomiCita en Instagram. Quiero saber más."
+- Mensaje pre-llenado: "Hola, vi IAEVA en Instagram. Quiero saber más."
 - Cuando entra el mensaje, **tú o tu agente responde en <5 minutos** (eso es lo único que importa)
 
 ### Estructura de campaña
@@ -107,9 +107,9 @@ $50 USD por 14 días. Si CAC sale <$50, sigue. Si no, pausa.
 
 Buscas en Google: "agenda whatsapp barbería rd", "software peluquería dominicana", "chatbot citas santo domingo".
 
-Si DomiCita NO sale en página 1 orgánicamente → Google Ads no funciona todavía (CPC alto, conversiones bajas).
+Si IAEVA NO sale en página 1 orgánicamente → Google Ads no funciona todavía (CPC alto, conversiones bajas).
 
-Si DomiCita SÍ sale en posición 2-5 → Google Ads funciona porque ya tienes intención de búsqueda + landing optimizada.
+Si IAEVA SÍ sale en posición 2-5 → Google Ads funciona porque ya tienes intención de búsqueda + landing optimizada.
 
 ### Setup mínimo
 

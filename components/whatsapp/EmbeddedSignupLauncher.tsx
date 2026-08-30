@@ -121,7 +121,7 @@ export function EmbeddedSignupLauncher({
 
   const defaultLabel = featureType === 'coexistence'
     ? 'Conectar con WhatsApp Business app'
-    : 'Conectar solo con DomiCita';
+    : 'Conectar solo con IAEVA';
 
   return (
     <>

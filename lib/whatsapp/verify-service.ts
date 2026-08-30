@@ -32,7 +32,7 @@ export async function getVerifyServiceSid(): Promise<string | null> {
     try {
         // 3. Try to find an existing service
         const services = await client.verify.v2.services.list({ limit: 20 });
-        const existing = services.find(s => s.friendlyName === 'DomiCita WhatsApp Verification');
+        const existing = services.find(s => s.friendlyName === 'IAEVA WhatsApp Verification');
 
         if (existing) {
             cachedVerifyServiceSid = existing.sid;
@@ -42,7 +42,7 @@ export async function getVerifyServiceSid(): Promise<string | null> {
 
         // 4. Create a new one
         const service = await client.verify.v2.services.create({
-            friendlyName: 'DomiCita WhatsApp Verification',
+            friendlyName: 'IAEVA WhatsApp Verification',
             codeLength: 6,
         });
         cachedVerifyServiceSid = service.sid;

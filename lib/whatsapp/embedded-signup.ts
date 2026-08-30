@@ -38,7 +38,7 @@ export interface ConnectWhatsAppResult {
 /**
  * Connect a WhatsApp number to a shop via Embedded Signup.
  *
- * Authoritative source: System User token (DomiCita Tech Provider).
+ * Authoritative source: System User token (IAEVA Tech Provider).
  * The user code is exchanged once for verification; we never store user tokens.
  */
 export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Promise<ConnectWhatsAppResult> {
@@ -48,14 +48,14 @@ export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Prom
     throw new Error('Missing META_APP_ID or FACEBOOK_APP_SECRET env vars');
   }
   if (!SYSTEM_USER_TOKEN) {
-    throw new Error('Missing WHATSAPP_SYSTEM_USER_TOKEN — DomiCita Tech Provider token required');
+    throw new Error('Missing WHATSAPP_SYSTEM_USER_TOKEN — IAEVA Tech Provider token required');
   }
 
   // 1. Exchange code for user token (verification only — discarded)
   const userToken = await exchangeCodeForToken(code, META_APP_ID, META_APP_SECRET);
   await verifyToken(userToken);
 
-  // 2. Read phone status using System User token (DomiCita TP sees this WABA)
+  // 2. Read phone status using System User token (IAEVA TP sees this WABA)
   const phone = await getPhoneNumberStatus(phoneNumberId, SYSTEM_USER_TOKEN);
 
   // 3. Subscribe webhooks with explicit fields based on featureType

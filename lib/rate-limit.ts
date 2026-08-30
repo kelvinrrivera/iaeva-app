@@ -75,7 +75,7 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
         limiters.set(max, new Ratelimit({
           redis,
           limiter: Ratelimit.slidingWindow(max, "60 s"),
-          prefix: `@domicita/rate-limit/${max}`,
+          prefix: `@iaeva/rate-limit/${max}`,
         }));
       }
       const result = await limiters.get(max)!.limit(key);

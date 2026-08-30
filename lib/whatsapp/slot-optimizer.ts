@@ -1,13 +1,13 @@
 /**
  * Slot optimizer.
  *
- * Returns available slot times (HH:mm) for a given (stylist, date, service),
+ * Returns available slot times (HH:mm) for a given (professional, date, service),
  * sorted by score so the best ones for the BUSINESS appear first.
  *
  * Considers:
- *  - Shop hours + stylist availability (intersection of both windows)
+ *  - Shop hours + professional availability (intersection of both windows)
  *  - Existing appointments + time blocks (vacations, breaks)
- *  - Active walk-ins (block the stylist until their estimated end)
+ *  - Active walk-ins (block the professional until their estimated end)
  *  - Service duration + buffer
  *
  * Scoring (higher score = surfaced first):
@@ -27,7 +27,7 @@ import { db } from '@/lib/database';
 
 export async function getOptimizedSlots(
   shopId: string,
-  stylistId: string,
+  professionalId: string,
   dateStr: string,
   serviceId?: string,
 ): Promise<string[]> {
@@ -39,12 +39,12 @@ export async function getOptimizedSlots(
 
     const [service, availability, shopHours] = await Promise.all([
       db.service.findFirst({ where: { id: serviceId, shopId } }),
-      db.availability.findFirst({ where: { stylistId, dayOfWeek } }),
+      db.availability.findFirst({ where: { professionalId, dayOfWeek } }),
       db.shopAvailability.findFirst({ where: { shopId, dayOfWeek } }),
     ]);
 
     if (!service || !shopHours) return [];
-    // If the stylist has no per-day Availability configured, fall back to
+    // If the professional has no per-day Availability configured, fall back to
     // the shop hours. Without this, fresh shops that only set ShopAvailability
     // would never return slots.
     const effectiveAvailability = availability ?? {
@@ -57,15 +57,15 @@ export async function getOptimizedSlots(
 
     const [appointments, timeBlocks, activeWalkIns] = await Promise.all([
       db.appointment.findMany({
-        where: { stylistId, startTime: { gte: dayStart, lte: dayEnd }, status: { notIn: ['CANCELLED'] } },
+        where: { professionalId, startTime: { gte: dayStart, lte: dayEnd }, status: { notIn: ['CANCELLED'] } },
       }),
       db.timeBlock.findMany({
-        where: { stylistId, startTime: { gte: dayStart, lte: dayEnd } },
+        where: { professionalId, startTime: { gte: dayStart, lte: dayEnd } },
       }),
       db.walkIn.findMany({
         where: {
           shopId,
-          stylistId,
+          professionalId,
           arrivedAt: { gte: dayStart, lte: dayEnd },
           status: { in: ['WAITING', 'IN_PROGRESS'] },
           estimatedEnd: { not: null },

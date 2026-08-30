@@ -8,7 +8,7 @@
  *
  * @example
  * <Button variant="primary" size="md">Click me</Button>
- * <Button variant="shopType" shopType="BARBERSHOP">Shop Colored</Button>
+ * <Button variant="shopType" shopType="DENTAL_CLINIC">Shop Colored</Button>
  */
 
 import React from 'react';

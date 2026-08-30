@@ -49,9 +49,9 @@ function describeInteractiveSelection(id: string, title: string): string {
     const time12 = `${h}:${String(m).padStart(2, '0')} ${period}`;
     return `[ACCIÓN DEL CLIENTE] Eligió el horario ${time12} (${time} en 24h).`;
   }
-  if (id.startsWith('stylist:')) {
-    const stylistId = id.slice('stylist:'.length);
-    return `[ACCIÓN DEL CLIENTE] Eligió al profesional "${cleanTitle}" (stylistId=${stylistId}).`;
+  if (id.startsWith('professional:')) {
+    const professionalId = id.slice('professional:'.length);
+    return `[ACCIÓN DEL CLIENTE] Eligió al profesional "${cleanTitle}" (professionalId=${professionalId}).`;
   }
   if (id === 'confirm:yes') {
     return '[ACCIÓN DEL CLIENTE] Tocó ✅ Confirmar — autoriza crear la cita ahora.';

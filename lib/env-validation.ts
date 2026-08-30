@@ -28,7 +28,7 @@ const REQUIRED_ENV_VARS: EnvVar[] = [
   { name: 'OPENAI_API_KEY',                description: 'OpenAI API key (default LLM provider)', required: true },
   { name: 'GOOGLE_AI_API_KEY',             description: 'Google AI key (opcional, legacy shops)', required: false },
   { name: 'CRON_SECRET',                   description: 'Secret token for cron job endpoints',  required: true },
-  { name: 'NEXT_PUBLIC_APP_URL',           description: 'Public app URL (e.g. https://domicita.com)', required: false },
+  { name: 'NEXT_PUBLIC_APP_URL',           description: 'Public app URL (e.g. https://iaeva.com)', required: false },
 ];
 
 /**
@@ -50,9 +50,9 @@ export function validateEnv(): void {
   if (missing.length > 0) {
     const message = `Missing required environment variables:\n${missing.join('\n')}`;
     if (isProduction) {
-      throw new Error(`[DomiCita] FATAL: ${message}`);
+      throw new Error(`[IAEVA] FATAL: ${message}`);
     } else {
-      console.warn(`[DomiCita] WARNING: ${message}\nSome features will not work correctly.`);
+      console.warn(`[IAEVA] WARNING: ${message}\nSome features will not work correctly.`);
     }
   }
 }

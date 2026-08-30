@@ -96,8 +96,8 @@ export async function POST(request: Request) {
         // --- Step 3: Generate a session for the client ---
         // Fake email for magic link — only set if the user doesn't already have a real email
         const existingEmail = user.email;
-        const fakeEmail = `${phoneDigits}@phone.domicita.app`;
-        const isFakeEmail = !existingEmail || existingEmail.endsWith('@phone.domicita.app');
+        const fakeEmail = `${phoneDigits}@phone.iaeva.app`;
+        const isFakeEmail = !existingEmail || existingEmail.endsWith('@phone.iaeva.app');
 
         if (isFakeEmail) {
             await supabaseAdmin.auth.admin.updateUserById(user.id, {

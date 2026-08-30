@@ -3,7 +3,7 @@
 ## Base URL
 
 ```
-Production: https://api.domicitas.com
+Production: https://api.iaevas.com
 Development: http://localhost:3000/api
 ```
 
@@ -108,7 +108,7 @@ GET /api/shop
 {
   "id": "shop_123",
   "name": "Barbería Central",
-  "shopType": "BARBERSHOP",
+  "shopType": "DENTAL_CLINIC",
   "plan": "PROFESSIONAL",
   "address": "Calle Principal #123",
   "phoneNumber": "+1(809)555-1234",
@@ -163,7 +163,7 @@ GET /api/analytics?period=30d
       "revenue": 75000
     }
   ],
-  "stylistPerformance": [
+  "professionalPerformance": [
     {
       "name": "Juan Pérez",
       "appointments": 80,
@@ -198,7 +198,7 @@ GET /api/services
     "description": "Corte clásico con tijera",
     "price": 500,
     "duration": 30,
-    "serviceType": "HAIRCUT",
+    "serviceType": "CONSULTATION",
     "isActive": true
   }
 ]
@@ -217,7 +217,7 @@ POST /api/services
   "description": "Corte clásico con tijera",
   "price": 500,
   "duration": 30,
-  "serviceType": "HAIRCUT"
+  "serviceType": "CONSULTATION"
 }
 ```
 
@@ -228,7 +228,7 @@ POST /api/services
   "name": "Corte Caballero",
   "price": 500,
   "duration": 30,
-  "serviceType": "HAIRCUT"
+  "serviceType": "CONSULTATION"
 }
 ```
 
@@ -282,7 +282,7 @@ GET /api/appointments?startDate=2025-02-01&endDate=2025-02-28
 - `startDate`: ISO date string
 - `endDate`: ISO date string
 - `status`: Filter by status
-- `stylistId`: Filter by stylist
+- `professionalId`: Filter by professional
 - `locationId`: Filter by location
 
 **Response (200):**
@@ -299,8 +299,8 @@ GET /api/appointments?startDate=2025-02-01&endDate=2025-02-28
       "id": "service_123",
       "name": "Corte Caballero"
     },
-    "stylist": {
-      "id": "stylist_123",
+    "professional": {
+      "id": "professional_123",
       "name": "Juan Pérez"
     }
   }
@@ -319,7 +319,7 @@ POST /api/appointments
   "clientName": "María García",
   "clientWhatsApp": "+1(809)555-5678",
   "serviceId": "service_123",
-  "stylistId": "stylist_123",
+  "professionalId": "professional_123",
   "startTime": "2025-02-15T15:00:00Z"
 }
 ```
@@ -349,7 +349,7 @@ GET /api/appointments/:id
     "name": "Corte Caballero",
     "price": 500
   },
-  "stylist": {
+  "professional": {
     "name": "Juan Pérez"
   },
   "status": "SCHEDULED"
@@ -395,9 +395,9 @@ POST /api/appointments/:id/cancel
 
 ---
 
-### Team (Stylists)
+### Team (Professionals)
 
-#### List Stylists
+#### List Professionals
 
 ```http
 GET /api/team
@@ -407,7 +407,7 @@ GET /api/team
 ```json
 [
   {
-    "id": "stylist_123",
+    "id": "professional_123",
     "name": "Juan Pérez",
     "email": "juan@example.com",
     "shopId": "shop_123",
@@ -416,7 +416,7 @@ GET /api/team
 ]
 ```
 
-#### Create Stylist
+#### Create Professional
 
 ```http
 POST /api/team
@@ -434,12 +434,12 @@ POST /api/team
 **Response (201):**
 ```json
 {
-  "id": "stylist_123",
+  "id": "professional_123",
   "name": "Juan Pérez"
 }
 ```
 
-#### Update Stylist
+#### Update Professional
 
 ```http
 PUT /api/team/:id
@@ -456,12 +456,12 @@ PUT /api/team/:id
 **Response (200):**
 ```json
 {
-  "id": "stylist_123",
+  "id": "professional_123",
   "name": "Juan Pérez Jr."
 }
 ```
 
-#### Delete Stylist
+#### Delete Professional
 
 ```http
 DELETE /api/team/:id
@@ -543,7 +543,7 @@ GET /api/locations
     "address": "Calle Principal #123",
     "phoneNumber": "+1(809)555-1234",
     "_count": {
-      "stylists": 3,
+      "professionals": 3,
       "appointments": 150
     }
   }
@@ -726,8 +726,8 @@ POST /api/billing/checkout
 ```json
 {
   "priceId": "price_123",
-  "successUrl": "https://domicitas.com/billing?success=true",
-  "cancelUrl": "https://domicitas.com/billing?canceled=true"
+  "successUrl": "https://iaevas.com/billing?success=true",
+  "cancelUrl": "https://iaevas.com/billing?canceled=true"
 }
 ```
 
@@ -941,7 +941,7 @@ const event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
 
 ### Sandbox Environment
 
-Usa `https://sandbox-api.domicitas.com` para testing.
+Usa `https://sandbox-api.iaevas.com` para testing.
 
 ### Test Cards
 
@@ -965,6 +965,6 @@ CVC: Any 3 digits
 
 ---
 
-**Para soporte de API**: api@domicitas.com
+**Para soporte de API**: api@iaevas.com
 
-**Documentación adicional**: [docs.domicitas.com](https://docs.domicitas.com)
+**Documentación adicional**: [docs.iaevas.com](https://docs.iaevas.com)

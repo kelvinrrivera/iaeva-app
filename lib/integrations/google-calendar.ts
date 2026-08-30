@@ -88,7 +88,7 @@ export async function pushAppointmentToCalendar(appointmentId: string) {
     where: { id: appointmentId },
     include: {
       service: true,
-      stylist: true,
+      professional: true,
       shop: true,
     },
   });
@@ -207,7 +207,7 @@ export async function deleteAppointmentFromCalendar(appointmentId: string) {
 export async function pullEventsFromCalendar(shopId: string, startDate: Date, endDate: Date) {
   const shop = await prisma.shop.findUnique({
     where: { id: shopId },
-    include: { services: true, stylists: true },
+    include: { services: true, professionals: true },
   });
 
   if (!shop) {
@@ -259,11 +259,11 @@ export async function pullEventsFromCalendar(shopId: string, startDate: Date, en
     const clientName = extractClientName(summary, description);
     const clientWhatsApp = extractPhoneNumber(description);
 
-    // Default service and stylist
+    // Default service and professional
     const defaultService = shop.services[0];
-    const defaultStylist = shop.stylists[0];
+    const defaultProfessional = shop.professionals[0];
 
-    if (!defaultService || !defaultStylist) {
+    if (!defaultService || !defaultProfessional) {
       continue;
     }
 
@@ -288,7 +288,7 @@ export async function pullEventsFromCalendar(shopId: string, startDate: Date, en
           clientName: clientName || 'Cliente de Google Calendar',
           clientWhatsApp: clientWhatsApp || 'N/A',
           serviceId: defaultService.id,
-          stylistId: defaultStylist.id,
+          professionalId: defaultProfessional.id,
           shopId,
           googleCalendarEventId: event.id,
           status: 'SCHEDULED',

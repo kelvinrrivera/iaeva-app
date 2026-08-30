@@ -8,8 +8,8 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Guía de Usuario | DomiCita',
-  description: 'Aprende a usar DomiCita paso a paso — chatbot IA, WhatsApp Business, equipo, analíticas, membresías y más.',
+  title: 'Guía de Usuario | IAEVA',
+  description: 'Aprende a usar IAEVA paso a paso — chatbot IA, WhatsApp Business, equipo, analíticas, membresías y más.',
 };
 
 function StepCard({ number, title, description, icon: Icon }: { number: number; title: string; description: string; icon: React.ElementType }) {
@@ -95,7 +95,7 @@ export default function GuiaPage() {
           </Link>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Guía de Usuario</h1>
           <p className="text-white/60 mt-2 max-w-xl">
-            Todo lo que necesitas para sacar el máximo provecho a DomiCita — desde la primera cita hasta las analíticas avanzadas.
+            Todo lo que necesitas para sacar el máximo provecho a IAEVA — desde la primera cita hasta las analíticas avanzadas.
           </p>
         </div>
       </header>
@@ -128,7 +128,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="inicio" title="Primeros Pasos" icon={Store}>
               <p>
-                Bienvenido a <strong>DomiCita</strong>, el sistema de gestión de citas por WhatsApp pensado para
+                Bienvenido a <strong>IAEVA</strong>, el sistema de gestión de citas por WhatsApp pensado para
                 barberías, salones de belleza y negocios de servicios en República Dominicana.
               </p>
               <p>
@@ -149,7 +149,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="onboarding" title="Configuración inicial (Onboarding)" icon={UserPlus}>
               <p>
-                Cuando creas tu cuenta, DomiCita te guía por un asistente de 5 pasos para dejar tu negocio listo.
+                Cuando creas tu cuenta, IAEVA te guía por un asistente de 5 pasos para dejar tu negocio listo.
                 Puedes pausar y continuar cuando quieras — los datos se guardan automáticamente.
               </p>
               <div className="space-y-3 mt-4">
@@ -172,7 +172,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="whatsapp" title="Conexión con WhatsApp Business" icon={MessageSquare}>
               <p>
-                DomiCita usa la <strong>API oficial de WhatsApp Business Cloud</strong> de Meta. Esto significa
+                IAEVA usa la <strong>API oficial de WhatsApp Business Cloud</strong> de Meta. Esto significa
                 que tu negocio queda 100% verificado y los mensajes llegan directamente a tus clientes sin pasar
                 por intermediarios.
               </p>
@@ -185,11 +185,11 @@ export default function GuiaPage() {
                 <li>Selecciona o crea un <strong>Portfolio comercial</strong> (Business Portfolio).</li>
                 <li>Selecciona o crea una <strong>Cuenta de WhatsApp Business (WABA)</strong>.</li>
                 <li>Verifica tu número con el código que llega por SMS o llamada.</li>
-                <li>Listo — la ventana se cierra y DomiCita guarda la conexión.</li>
+                <li>Listo — la ventana se cierra y IAEVA guarda la conexión.</li>
               </ol>
 
               <Note tone="info">
-                DomiCita usa el <strong>modo Coexistencia de Meta</strong> — puedes seguir usando la app de WhatsApp
+                IAEVA usa el <strong>modo Coexistencia de Meta</strong> — puedes seguir usando la app de WhatsApp
                 Business normal en tu teléfono mientras el chatbot trabaja en paralelo. Los mensajes que tú envíes
                 desde la app no los responde el bot automáticamente.
               </Note>
@@ -242,9 +242,9 @@ export default function GuiaPage() {
                 que tus mensajes lleguen siempre al cliente.
               </p>
 
-              <h3 className="font-semibold text-charcoal mt-4">Cómo funciona en DomiCita</h3>
+              <h3 className="font-semibold text-charcoal mt-4">Cómo funciona en IAEVA</h3>
               <ol className="list-decimal pl-6 space-y-2">
-                <li>Al conectar tu WhatsApp, DomiCita crea automáticamente <strong>plantillas estándar</strong> personalizadas con el nombre de tu negocio.</li>
+                <li>Al conectar tu WhatsApp, IAEVA crea automáticamente <strong>plantillas estándar</strong> personalizadas con el nombre de tu negocio.</li>
                 <li>Las envía a Meta para aprobación. Las plantillas <strong>UTILITY</strong> (recordatorios, confirmaciones, alertas) suelen aprobarse en minutos.</li>
                 <li>Una vez aprobadas, los recordatorios y notificaciones se envían solos.</li>
                 <li>Puedes ver el estado en <strong>Ajustes → WhatsApp → Estado de Notificaciones</strong>.</li>
@@ -267,7 +267,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="chatbot" title="Chatbot IA" icon={Sparkles}>
               <p>
-                El chatbot de DomiCita es la función estrella: tus clientes reservan, cancelan o consultan precios
+                El chatbot de IAEVA es la función estrella: tus clientes reservan, cancelan o consultan precios
                 directamente desde WhatsApp y la conversación es <strong>natural en español dominicano</strong>.
               </p>
 
@@ -299,10 +299,10 @@ export default function GuiaPage() {
                 según tu calendario, walk-ins en cola y citas existentes.
               </Note>
 
-              <h3 className="font-semibold text-charcoal mt-4">Cómo DomiCita llena tu agenda mejor que un humano</h3>
+              <h3 className="font-semibold text-charcoal mt-4">Cómo IAEVA llena tu agenda mejor que un humano</h3>
               <p>
                 Cuando un cliente pregunta "¿qué hora tienes mañana?", la mayoría de los bots te listan los huecos
-                en orden cronológico. DomiCita los <strong>reordena por valor para tu negocio</strong>: ofrece primero
+                en orden cronológico. IAEVA los <strong>reordena por valor para tu negocio</strong>: ofrece primero
                 los horarios que llenan tu día como un Tetris, evitando huecos muertos que casi nunca se venden.
               </p>
 
@@ -313,12 +313,12 @@ export default function GuiaPage() {
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li>Un bot normal ofrece <strong>9:00 primero</strong> (la más temprana).</li>
-                <li>DomiCita ofrece <strong>10:30 primero</strong>: el cliente termina justo cuando empieza tu cita
+                <li>IAEVA ofrece <strong>10:30 primero</strong>: el cliente termina justo cuando empieza tu cita
                   de las 11:00. Cero tiempo muerto.</li>
               </ul>
               <p className="mt-3">
                 Si aceptaras la cita de las 9:00, te quedaría un hueco de 30 minutos entre 10:00 y 11:00 — un hueco
-                "huérfano" que casi nunca se vende. DomiCita lo evita activamente.
+                "huérfano" que casi nunca se vende. IAEVA lo evita activamente.
               </p>
 
               <h4 className="font-semibold text-charcoal mt-4">Qué tiene en cuenta el algoritmo</h4>
@@ -380,7 +380,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="voz" title="Notas de Voz" icon={Mic}>
               <p>
-                Muchos clientes prefieren mandar audios en vez de escribir. DomiCita transcribe automáticamente
+                Muchos clientes prefieren mandar audios en vez de escribir. IAEVA transcribe automáticamente
                 las notas de voz a texto y las procesa con el chatbot — el cliente recibe respuesta como si hubiera escrito.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
@@ -433,7 +433,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="calendar-sync" title="Sincronización Google Calendar" icon={CalendarCheck}>
               <p>
-                Conecta DomiCita con tu Google Calendar para ver todas tus citas en tu aplicación preferida —
+                Conecta IAEVA con tu Google Calendar para ver todas tus citas en tu aplicación preferida —
                 iPhone Calendar, Android Calendar, Outlook o Google Calendar en tu computadora.
               </p>
 
@@ -443,8 +443,8 @@ export default function GuiaPage() {
                 <li>Pulsa <strong>"Conectar con Google"</strong> e inicia sesión con tu cuenta de Google.</li>
                 <li>Elige la dirección de sincronización:
                   <ul className="list-disc pl-6 mt-1 space-y-1">
-                    <li><strong>Solo subir (Push):</strong> las citas de DomiCita aparecen en tu Google Calendar.</li>
-                    <li><strong>Solo bajar (Pull):</strong> los eventos de Google Calendar bloquean tiempo en DomiCita.</li>
+                    <li><strong>Solo subir (Push):</strong> las citas de IAEVA aparecen en tu Google Calendar.</li>
+                    <li><strong>Solo bajar (Pull):</strong> los eventos de Google Calendar bloquean tiempo en IAEVA.</li>
                     <li><strong>Bidireccional:</strong> ambas direcciones al mismo tiempo — la opción más completa.</li>
                   </ul>
                 </li>
@@ -459,14 +459,14 @@ export default function GuiaPage() {
               </p>
 
               <Note tone="info">
-                Las citas nuevas de DomiCita se sincronizan con Google Calendar en tiempo real. Los cambios de
-                Google Calendar hacia DomiCita se procesan cuando llega una nueva reserva.
+                Las citas nuevas de IAEVA se sincronizan con Google Calendar en tiempo real. Los cambios de
+                Google Calendar hacia IAEVA se procesan cuando llega una nueva reserva.
               </Note>
             </FeatureSection>
 
             <FeatureSection id="recordatorios" title="Recordatorios Automáticos" icon={Bell}>
               <p>
-                Los recordatorios automáticos reducen los no-shows hasta un <strong>70%</strong>. DomiCita
+                Los recordatorios automáticos reducen los no-shows hasta un <strong>70%</strong>. IAEVA
                 envía mensajes de WhatsApp a tus clientes antes de cada cita usando las plantillas aprobadas.
               </p>
 
@@ -566,7 +566,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="finanzas" title="Finanzas y Cobros" icon={CreditCard}>
               <p>
-                Lleva el control financiero del día sin salir de DomiCita. Cada cita completada puede registrar
+                Lleva el control financiero del día sin salir de IAEVA. Cada cita completada puede registrar
                 su cobro en segundos.
               </p>
               <h3 className="font-semibold text-charcoal mt-4">Registrar un cobro</h3>
@@ -614,12 +614,12 @@ export default function GuiaPage() {
                 <li>En <strong>Membresías</strong> creas un plan: nombre, número de servicios incluidos, precio y validez (días o sin vencimiento).</li>
                 <li>Opcionalmente eliges qué servicios cubre el bono. Si no eliges ninguno, cubre todos.</li>
                 <li>Cuando un cliente compra el bono, le cobras tú directamente (efectivo, transferencia, app de banco — como prefieras).</li>
-                <li>En DomiCita pulsas <strong>"Asignar bono"</strong>, eliges al cliente y el plan. Queda activo de inmediato.</li>
+                <li>En IAEVA pulsas <strong>"Asignar bono"</strong>, eliges al cliente y el plan. Queda activo de inmediato.</li>
                 <li>Al cobrar una cita de ese cliente, seleccionas <strong>"Membresía"</strong> como método de pago — se descuenta 1 servicio del saldo automáticamente.</li>
               </ol>
 
               <Note tone="info">
-                <strong>DomiCita no procesa el cobro del bono</strong> — solo gestiona el saldo. Cero comisiones
+                <strong>IAEVA no procesa el cobro del bono</strong> — solo gestiona el saldo. Cero comisiones
                 para ti y total flexibilidad. Cuando se acaban los servicios o expira la validez, el bono
                 se marca automáticamente como agotado.
               </Note>
@@ -692,7 +692,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="movil" title="Uso desde el Móvil" icon={Smartphone}>
               <p>
-                DomiCita está diseñado para usarse desde el celular. La mayoría de barberos y estilistas
+                IAEVA está diseñado para usarse desde el celular. La mayoría de barberos y estilistas
                 gestionan sus citas directamente desde su smartphone, entre cliente y cliente.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
@@ -702,7 +702,7 @@ export default function GuiaPage() {
                 <li>Botones grandes para Completar, Cobrar, Cancelar — fáciles de tocar.</li>
               </ul>
               <Note tone="info">
-                <strong>Tip:</strong> agrega DomiCita a la pantalla de inicio de tu celular para acceso rápido.
+                <strong>Tip:</strong> agrega IAEVA a la pantalla de inicio de tu celular para acceso rápido.
                 En Chrome (Android): menú (⋮) → "Agregar a pantalla de inicio". En Safari (iPhone): botón compartir → "Agregar a inicio".
               </Note>
             </FeatureSection>
@@ -715,15 +715,15 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Quién paga los mensajes de WhatsApp?</h3>
-                  <p>Los primeros 1.000 mensajes/mes están incluidos en tu plan de DomiCita. Si superas ese volumen, el coste adicional lo cobra Meta directamente a tu cuenta de WhatsApp Business — DomiCita no añade ningún recargo.</p>
+                  <p>Los primeros 1.000 mensajes/mes están incluidos en tu plan de IAEVA. Si superas ese volumen, el coste adicional lo cobra Meta directamente a tu cuenta de WhatsApp Business — IAEVA no añade ningún recargo.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Qué pasa si Meta rechaza una plantilla?</h3>
-                  <p>Pulsa <strong>"Regenerar"</strong> en Estado de Notificaciones — DomiCita borra la plantilla rechazada y la reescribe con un texto válido. Las UTILITY (recordatorios, confirmaciones) suelen aprobarse al primer intento.</p>
+                  <p>Pulsa <strong>"Regenerar"</strong> en Estado de Notificaciones — IAEVA borra la plantilla rechazada y la reescribe con un texto válido. Las UTILITY (recordatorios, confirmaciones) suelen aprobarse al primer intento.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Puedo usar mi número personal de WhatsApp?</h3>
-                  <p>Sí. Con el modo Coexistencia de Meta puedes usar el mismo número en la app de WhatsApp Business y en DomiCita al mismo tiempo. Los mensajes que respondes tú desde la app no los repite el bot.</p>
+                  <p>Sí. Con el modo Coexistencia de Meta puedes usar el mismo número en la app de WhatsApp Business y en IAEVA al mismo tiempo. Los mensajes que respondes tú desde la app no los repite el bot.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Mis datos están seguros?</h3>
@@ -746,8 +746,8 @@ export default function GuiaPage() {
                   <p>Sí. Desde el perfil del cliente puedes tomar el control manualmente — el bot queda pausado para esa conversación por 24 horas y luego se reactiva automáticamente.</p>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-charcoal mb-1">¿DomiCita funciona si se va la luz o no tengo señal?</h3>
-                  <p>Sí. DomiCita corre en la nube — el chatbot, los recordatorios y las notificaciones siguen funcionando aunque tu teléfono esté apagado o sin señal.</p>
+                  <h3 className="font-semibold text-charcoal mb-1">¿IAEVA funciona si se va la luz o no tengo señal?</h3>
+                  <p>Sí. IAEVA corre en la nube — el chatbot, los recordatorios y las notificaciones siguen funcionando aunque tu teléfono esté apagado o sin señal.</p>
                 </div>
               </div>
             </FeatureSection>
@@ -760,7 +760,7 @@ export default function GuiaPage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <a
-                  href="mailto:hola@domicita.com"
+                  href="mailto:hola@iaeva.com"
                   className="inline-flex items-center justify-center px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-colors"
                 >
                   Enviar correo

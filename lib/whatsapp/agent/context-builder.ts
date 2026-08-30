@@ -19,6 +19,7 @@ export interface BuiltContext {
   shopName: string;
   shopAddress: string | null;
   shopTimezone: string;
+  shopCountry: string;
   personality: string;
   jerga: string;
   modelId: string | null;
@@ -29,10 +30,10 @@ export interface BuiltContext {
   todayDate: string;    // "yyyy-MM-dd"
 
   // Services & operations
-  services: Array<{ id: string; name: string; price: number; duration: number; type: string }>;
+  services: Array<{ id: string; name: string; price: number; duration: number; type: string; prepInstructions: string | null }>;
   hours: Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
   todayHours: { startTime: string; endTime: string } | null;
-  stylists: Array<{ id: string; name: string }>;
+  professionals: Array<{ id: string; name: string }>;
 
   // Client
   clientId: string | null;
@@ -52,7 +53,7 @@ export interface BuiltContext {
     dateTime: string;
     dateLabel: string;
     service: string;
-    stylist: string;
+    professional: string;
   }>;
 
   /**
@@ -83,13 +84,14 @@ export async function buildAgentContext(input: {
 }): Promise<BuiltContext> {
   const { shopId, phoneNumber, fallbackClientName } = input;
 
-  const [shop, services, hours, stylists, client, upcoming, faqs, historyRaw, loyaltyConfig] =
+  const [shop, services, hours, professionals, client, upcoming, faqs, historyRaw, loyaltyConfig] =
     await Promise.all([
       db.shop.findUnique({
         where: { id: shopId },
         select: {
           name: true,
           address: true,
+          country: true,
           timezone: true,
           chatbotPersonality: true,
           chatbotJerga: true,
@@ -99,13 +101,13 @@ export async function buildAgentContext(input: {
       db.service.findMany({
         where: { shopId, isActive: true },
         orderBy: { price: 'asc' },
-        select: { id: true, name: true, price: true, duration: true, serviceType: true },
+        select: { id: true, name: true, price: true, duration: true, serviceType: true, prepInstructions: true },
       }),
       db.shopAvailability.findMany({
         where: { shopId },
         orderBy: { dayOfWeek: 'asc' },
       }),
-      db.stylist.findMany({
+      db.professional.findMany({
         where: { shopId },
         select: { id: true, name: true },
       }),
@@ -127,7 +129,7 @@ export async function buildAgentContext(input: {
         },
         orderBy: { startTime: 'asc' },
         take: 5,
-        include: { service: true, stylist: true },
+        include: { service: true, professional: true },
       }),
       db.fAQ.findMany({
         where: { shopId },
@@ -266,6 +268,7 @@ export async function buildAgentContext(input: {
     shopName: shop?.name ?? 'el negocio',
     shopAddress: shop?.address ?? null,
     shopTimezone: timezone,
+    shopCountry: shop?.country ?? 'DO',
     personality: shop?.chatbotPersonality ?? '',
     jerga: shop?.chatbotJerga ?? '',
     modelId: shop?.chatbotModelId ?? null,
@@ -278,12 +281,13 @@ export async function buildAgentContext(input: {
       price: s.price,
       duration: s.duration,
       type: String(s.serviceType),
+      prepInstructions: s.prepInstructions ?? null,
     })),
     hours: hours.map(h => ({ dayOfWeek: h.dayOfWeek, startTime: h.startTime, endTime: h.endTime })),
     todayHours: todayHoursRecord
       ? { startTime: todayHoursRecord.startTime, endTime: todayHoursRecord.endTime }
       : null,
-    stylists: stylists.map(s => ({ id: s.id, name: s.name })),
+    professionals: professionals.map(s => ({ id: s.id, name: s.name })),
     clientId: client?.id ?? null,
     clientName: client?.name ?? fallbackClientName ?? 'Cliente',
     isReturning: visitCount > 0,
@@ -299,7 +303,7 @@ export async function buildAgentContext(input: {
       dateTime: a.startTime.toISOString(),
       dateLabel: formatDateTime12h(a.startTime, timezone),
       service: a.service?.name ?? '',
-      stylist: a.stylist?.name ?? '',
+      professional: a.professional?.name ?? '',
     })),
     recentlySentReminder,
     faqs,

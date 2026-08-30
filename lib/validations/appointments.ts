@@ -39,9 +39,9 @@ export const createAppointmentSchema = z.object({
   serviceId: z.string()
     .cuid('Invalid service ID format'),
 
-  // Stylist ID (required)
-  stylistId: z.string()
-    .cuid('Invalid stylist ID format'),
+  // Professional ID (required)
+  professionalId: z.string()
+    .cuid('Invalid professional ID format'),
 
   // Start time (required, ISO 8601 format)
   startTime: z.string()
@@ -104,9 +104,9 @@ export const updateAppointmentSchema = z.object({
     .cuid('Invalid service ID format')
     .optional(),
 
-  // Stylist ID (optional)
-  stylistId: z.string()
-    .cuid('Invalid stylist ID format')
+  // Professional ID (optional)
+  professionalId: z.string()
+    .cuid('Invalid professional ID format')
     .optional(),
 
   // Start time (optional, ISO 8601 format)
@@ -170,8 +170,8 @@ export const appointmentQuerySchema = z.object({
   // Filter by status
   status: AppointmentStatusEnum.optional(),
 
-  // Filter by stylist
-  stylistId: z.string().cuid().optional(),
+  // Filter by professional
+  professionalId: z.string().cuid().optional(),
 
   // Filter by client
   clientId: z.string().cuid().optional(),

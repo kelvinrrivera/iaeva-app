@@ -1,4 +1,4 @@
-# Master Plan — Lanzamiento DomiCita en 90 días
+# Master Plan — Lanzamiento IAEVA en 90 días
 
 Este documento es el **paso a paso completo** del lanzamiento. Léelo una vez de principio a fin para entender la lógica, luego úsalo como referencia.
 
@@ -43,19 +43,19 @@ Tener todos los activos listos ANTES de hacer la primera visita. Es como ir a la
 ### Checklist técnico
 
 - [ ] **App Review Meta aprobado** (sin esto solo puedes onboardear 5 shops)
-- [ ] **Demo shop funcional** (DomiCita Demo Barbería) — para mostrar en visitas
+- [ ] **Demo shop funcional** (IAEVA Demo Barbería) — para mostrar en visitas
 - [ ] **Onboarding de 5 minutos** validado con 2 amigos no técnicos
 - [ ] **Plantillas WhatsApp aprobadas** por Meta para producción
 - [ ] **Página `/precios`** clara con planes
 - [ ] **Página `/guia`** completa (ya está)
-- [ ] **Página `/conoce-domicita`** con casos de uso (crear si no existe)
-- [ ] **Email/WhatsApp de soporte** listo: `soporte@domicita.com` y +1 829-xxx-xxxx
+- [ ] **Página `/conoce-iaeva`** con casos de uso (crear si no existe)
+- [ ] **Email/WhatsApp de soporte** listo: `soporte@iaeva.com` y +1 829-xxx-xxxx
 
 ### Checklist marketing
 
-- [ ] **Cuenta Instagram** `@domicita.do` con bio, foto, 5 posts iniciales
-- [ ] **Cuenta TikTok** `@domicita` con 3 videos iniciales
-- [ ] **Cuenta Facebook Business Page** `DomiCita`
+- [ ] **Cuenta Instagram** `@iaeva.do` con bio, foto, 5 posts iniciales
+- [ ] **Cuenta TikTok** `@iaeva` con 3 videos iniciales
+- [ ] **Cuenta Facebook Business Page** `IAEVA`
 - [ ] **Cuenta LinkedIn** personal optimizada (eres tú la cara)
 - [ ] **Linktree/Stan** que dirige a /precios, /guia, /demo
 - [ ] **Lista de 100 barberías/salones objetivo** en hoja de cálculo:
@@ -67,16 +67,16 @@ Tener todos los activos listos ANTES de hacer la primera visita. Es como ir a la
 
 - [ ] **One-pager impreso** (50 unidades, ver [assets/one-pager.md](assets/one-pager.md))
 - [ ] **Tarjetas personales** con QR a tu Linktree
-- [ ] **Stickers DomiCita** para regalar (~$30 USD por 100 unidades en RD)
-- [ ] **Camiseta DomiCita** para visitas (proyecta seriedad)
+- [ ] **Stickers IAEVA** para regalar (~$30 USD por 100 unidades en RD)
+- [ ] **Camiseta IAEVA** para visitas (proyecta seriedad)
 
 ### Activos digitales
 
 - [ ] **Video demo de 90 segundos** (sin música, voz tuya, real)
 - [ ] **3 reels base** para Instagram:
   1. "¿Cuántas veces te has perdido un cliente porque no contestaste el WhatsApp?"
-  2. "Mira cómo DomiCita agenda una cita mientras el dueño corta cabello"
-  3. "Antes y después: 1 semana usando DomiCita"
+  2. "Mira cómo IAEVA agenda una cita mientras el dueño corta cabello"
+  3. "Antes y después: 1 semana usando IAEVA"
 - [ ] **2 screenshots de la app** bien diseñados para usar en DMs
 
 ### Quién hace qué (si trabajas solo)
@@ -112,12 +112,12 @@ Ver [scripts/cold-visit-pitch.md](scripts/cold-visit-pitch.md). Resumen:
 
 1. Entra como cliente normal, espera tu turno
 2. Cuando hables con el dueño/barbero, di:
-   > "Hola, mi nombre es [tu nombre]. Soy de DomiCita, te voy a contar en un minuto algo que te puede ahorrar horas a la semana y ayudarte a no perder clientes. ¿Tienes un momento? Si no, te dejo esto y vuelvo otro día." [le pasas el one-pager]
+   > "Hola, mi nombre es [tu nombre]. Soy de IAEVA, te voy a contar en un minuto algo que te puede ahorrar horas a la semana y ayudarte a no perder clientes. ¿Tienes un momento? Si no, te dejo esto y vuelvo otro día." [le pasas el one-pager]
 3. Si dice sí:
    > "Mira, ¿cuántas veces te ha pasado que un cliente te escribe el WhatsApp tarde en la noche pidiendo cita y cuando le respondes al día siguiente ya se fue a otra barbería?"
 4. Pausa. Deja que responda.
 5. Continúa:
-   > "DomiCita es un asistente que contesta tu WhatsApp 24/7. Agenda la cita por ti, te avisa cuando hay reserva nueva, le manda recordatorios a tus clientes para que no falten. Tú solo cortas cabello."
+   > "IAEVA es un asistente que contesta tu WhatsApp 24/7. Agenda la cita por ti, te avisa cuando hay reserva nueva, le manda recordatorios a tus clientes para que no falten. Tú solo cortas cabello."
 6. Saca el celular, muéstrale el demo del bot funcionando con la barbería demo.
 7. Cierre:
    > "Te quiero hacer una oferta solo a las primeras 10 barberías del país: 3 meses gratis del plan SOLO, sin tarjeta, sin compromiso. Si te gusta, sigues. Si no, sales. ¿Te ayudo a configurarlo ahora mismo?"
@@ -151,7 +151,7 @@ Una pregunta rápida: ¿usas algo para manejar las reservas o lo haces tú a man
 **Si responde:**
 ```
 Te entiendo, yo trabajé con [referencia local] y veíamos lo mismo. 
-Estoy lanzando DomiCita, un asistente que contesta WhatsApp y agenda solo.
+Estoy lanzando IAEVA, un asistente que contesta WhatsApp y agenda solo.
 Te paso un demo de 90 seg si quieres? [link]
 ```
 
@@ -168,7 +168,7 @@ Estoy regalando 3 meses al plan SOLO a las primeras barberías que prueben.
 Cuando un dueño dice "sí", **hazlo en ese momento**. No esperes a mañana.
 
 1. Saca tu laptop o tablet
-2. Crea su shop en DomiCita
+2. Crea su shop en IAEVA
 3. Te dicta nombre, dirección, sus 5 servicios principales
 4. Conecta su WhatsApp Business (5 min)
 5. Le mandas a tu propio número de prueba un mensaje "hola"
@@ -186,7 +186,7 @@ Cada cliente nuevo debe darte:
 
 Plantilla de permiso simple por WhatsApp:
 ```
-Hola [nombre], gracias por ser de los primeros en DomiCita.
+Hola [nombre], gracias por ser de los primeros en IAEVA.
 ¿Me das permiso para usar el video que grabamos y tu testimonio
 en redes sociales? Vamos a etiquetar tu barbería como caso de éxito,
 te trae visibilidad gratis.
@@ -227,7 +227,7 @@ Lanza el programa "Trae un amigo":
 Esto **DOBLA tu tracción** sin gastar un peso adicional. Comunícalo:
 - WhatsApp directo a cada cliente actual
 - Post en IG anunciándolo
-- En el dashboard de DomiCita (banner)
+- En el dashboard de IAEVA (banner)
 
 Ver [playbooks/referrals.md](playbooks/referrals.md) para implementación detallada.
 
@@ -235,8 +235,8 @@ Ver [playbooks/referrals.md](playbooks/referrals.md) para implementación detall
 
 **3 reels/semana**, formato fijo:
 - **Lunes**: "Caso de cliente" (testimonio real)
-- **Miércoles**: "Esto le pasa a tu barbería sin DomiCita" (problema)
-- **Viernes**: "Cómo agenda DomiCita una cita en 30s" (demo)
+- **Miércoles**: "Esto le pasa a tu barbería sin IAEVA" (problema)
+- **Viernes**: "Cómo agenda IAEVA una cita en 30s" (demo)
 
 Ver [playbooks/content-instagram-tiktok.md](playbooks/content-instagram-tiktok.md) para calendario completo de 90 días.
 
@@ -262,7 +262,7 @@ Ver [playbooks/partnerships.md](playbooks/partnerships.md).
 Tu rol en estas comunidades:
 1. **Aporta valor primero** (tips de marketing, fotos, dudas)
 2. NUNCA spammees
-3. Mucho después, cuando ya seas conocido, mencionas DomiCita orgánicamente
+3. Mucho después, cuando ya seas conocido, mencionas IAEVA orgánicamente
 
 Ver [playbooks/community.md](playbooks/community.md).
 
@@ -316,7 +316,7 @@ Si Santo Domingo está saturado (50+ shops):
 NO te disperses hacia provincias rurales todavía. Concentra fuerza en las 3 ciudades top.
 
 ### Lanzamiento ProductHunt (opcional pero recomendado)
-DomiCita en ProductHunt te puede dar:
+IAEVA en ProductHunt te puede dar:
 - 50-200 trials extras de un día
 - Backlinks SEO de alto valor
 - Credibilidad internacional (útil para iaeva más adelante)
@@ -329,17 +329,17 @@ DomiCita en ProductHunt te puede dar:
 
 ### Mes 4-6: Activar Fase 2 del producto
 - Lanzar nail salons + spa facial/cejas (sin cambios técnicos mayores)
-- Marketing dedicado: cuentas IG separadas (`@domicita_nails`, `@domicita_belleza`) o un solo feed con hashtags específicos
+- Marketing dedicado: cuentas IG separadas (`@iaeva_nails`, `@iaeva_belleza`) o un solo feed con hashtags específicos
 - Conseguir 1-2 testimoniales premium en cada nuevo vertical
 - Meta: **150 clientes pagando**
 
 ### Mes 7-9: Refactor multi-brand
 - Comenzar trabajo técnico para separar a iaeva
-- Mientras tanto, marketing DomiCita en modo "growth steady" (no parar)
+- Mientras tanto, marketing IAEVA en modo "growth steady" (no parar)
 - Meta: **300 clientes pagando**
 
-### Mes 10-12: Madurez DomiCita + beta iaeva
-- DomiCita: optimizar churn, mejorar producto basado en feedback
+### Mes 10-12: Madurez IAEVA + beta iaeva
+- IAEVA: optimizar churn, mejorar producto basado en feedback
 - iaeva: beta con 3-5 clínicas piloto (sin marketing público todavía)
 - Meta: **500-600 clientes pagando** entre ambas marcas
 
@@ -361,7 +361,7 @@ Pega estos en tu monitor:
 
 ## 📚 Referencias y siguientes documentos
 
-- [02-positioning.md](02-positioning.md) — Cómo posicionar DomiCita en 10 segundos
+- [02-positioning.md](02-positioning.md) — Cómo posicionar IAEVA en 10 segundos
 - [03-launch-week.md](03-launch-week.md) — Día por día de la semana 1
 - `/playbooks/` — Tácticas específicas detalladas
 - `/scripts/` — Guiones de venta y mensajes

@@ -2,7 +2,7 @@
  * WhatsApp Disconnect API
  *
  * DELETE /api/whatsapp/disconnect
- * 1. Unsubscribes DomiCita app from the WABA on Meta's side
+ * 1. Unsubscribes IAEVA app from the WABA on Meta's side
  * 2. Clears WABA ID, phone number ID, etc. in our DB
  */
 

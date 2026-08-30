@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                 appointments: {
                     include: {
                         service: { select: { id: true, name: true, price: true } },
-                        stylist: { select: { id: true, name: true } },
+                        professional: { select: { id: true, name: true } },
                     },
                     orderBy: { startTime: 'desc' },
                     take: 200,

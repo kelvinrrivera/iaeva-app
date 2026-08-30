@@ -63,17 +63,17 @@ const DOMINICAN_NEIGHBORHOODS: Record<string, string[]> = {
 // ==========================================
 
 const SHOP_NAMES = {
-  BARBERSHOP: [
+  DENTAL_CLINIC: [
     "Barbería El Caballero", "Corte Clase", "La Barbería de Piantini",
     "Estilo Dominicano", "Corte Perfecto SD", "Barbería Santiago Premium",
     "Estilo Capital", "La Barbería del Pueblo", "Corte Moderno"
   ],
-  BEAUTY_SALON: [
+  AESTHETIC_CENTER: [
     "Belleza Premium", "Salón Victoria", "Estilo Glamour",
     "La Belleza de Gabriela", "Salón Piantini", "Belleza Caribe",
     "Estilo Sofía", "Salón Elegante", "Belleza Natural"
   ],
-  HYBRID: [
+  THERAPY_CENTER: [
     "Salón Unisex Elite", "Estilo Unisex", "Unisex Beauty",
     "Salón Mixto", "Unisex Studio", "Belleza Unisex",
     "Salón Completo", "Unisex Style", "Estilo Total"
@@ -85,7 +85,7 @@ const SHOP_NAMES = {
 // ==========================================
 
 const SERVICES = {
-  HAIRCUT: [
+  CONSULTATION: [
     { name: 'Corte Clásico', price: 500, duration: 30 },
     { name: 'Corte Moderno', price: 700, duration: 45 },
     { name: 'Corte Premium', price: 1000, duration: 60 },
@@ -94,27 +94,27 @@ const SERVICES = {
     { name: 'Degradado', price: 600, duration: 40 },
     { name: 'Diseño Especial', price: 1200, duration: 60 }
   ],
-  BEARD: [
+  TREATMENT: [
     { name: 'Recorte de Barba', price: 300, duration: 20 },
     { name: 'Perfilado de Barba', price: 400, duration: 25 },
     { name: 'Barba Hot Towel', price: 600, duration: 30 },
     { name: 'Rasurado Tradicional', price: 500, duration: 30 }
   ],
-  COLOR: [
+  CHECKUP: [
     { name: 'Tinte Completo', price: 2500, duration: 120 },
     { name: 'Mechas', price: 3500, duration: 180 },
     { name: 'Balayage', price: 4000, duration: 210 },
     { name: 'Tinte Raíz', price: 1500, duration: 90 },
     { name: 'Decoloración', price: 2000, duration: 120 }
   ],
-  STYLING: [
+  CLEANING: [
     { name: 'Secado y Peinado', price: 800, duration: 45 },
     { name: 'Alisado', price: 3500, duration: 180 },
     { name: 'Rulos', price: 2500, duration: 150 },
     { name: 'Tratamiento Keratina', price: 4000, duration: 120 },
     { name: 'Botox Capilar', price: 3000, duration: 90 }
   ],
-  FACIAL: [
+  PROCEDURE: [
     { name: 'Limpieza Facial', price: 1500, duration: 60 },
     { name: 'Hidratación Facial', price: 2000, duration: 75 },
     { name: 'Masaje Facial', price: 1200, duration: 45 },
@@ -196,7 +196,7 @@ async function main() {
   await prisma.client.deleteMany();
   await prisma.timeBlock.deleteMany();
   await prisma.availability.deleteMany();
-  await prisma.stylist.deleteMany();
+  await prisma.professional.deleteMany();
   await prisma.service.deleteMany();
   await prisma.shopAvailability.deleteMany();
   await prisma.invitation.deleteMany();
@@ -219,7 +219,7 @@ async function main() {
     superAdmin: await prisma.user.create({
       data: {
         id: 'super-admin-001',
-        email: 'admin@domicitas.do',
+        email: 'admin@iaevas.do',
         name: 'Carlos Rodríguez',
         phoneNumber: getRandomPhoneNumber(),
       }
@@ -230,7 +230,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-001',
-          email: 'miguel.barberia@domicitas.do',
+          email: 'miguel.barberia@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -238,7 +238,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-002',
-          email: 'ana.belleza@domicitas.do',
+          email: 'ana.belleza@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -246,7 +246,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-003',
-          email: 'ana.estilista@domicitas.do',
+          email: 'ana.estilista@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -254,7 +254,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-004',
-          email: 'carlos.hibrido@domicitas.do',
+          email: 'carlos.hibrido@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -266,7 +266,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'team-leader-001',
-          email: 'maria.equipo@domicitas.do',
+          email: 'maria.equipo@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -274,19 +274,19 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'team-leader-002',
-          email: 'jose.sucursal@domicitas.do',
+          email: 'jose.sucursal@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
       }),
     ],
 
-    // PROFESSIONALS (Stylists/Barbers)
+    // PROFESSIONALS (Professionals/Barbers)
     professionals: [
       await prisma.user.create({
         data: {
           id: 'prof-001',
-          email: 'rafael.barbero@domicitas.do',
+          email: 'rafael.barbero@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -294,7 +294,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-002',
-          email: 'daniela.estilista@domicitas.do',
+          email: 'daniela.estilista@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -302,7 +302,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-003',
-          email: 'pedro.barbero@domicitas.do',
+          email: 'pedro.barbero@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -310,7 +310,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-004',
-          email: 'sofia.estilista@domicitas.do',
+          email: 'sofia.estilista@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -318,7 +318,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-005',
-          email: 'andres.barbero@domicitas.do',
+          email: 'andres.barbero@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -354,32 +354,32 @@ async function main() {
   console.log('🏪 Creating shops...');
 
   const shops = [
-    // BARBERSHOP - FREE Plan
+    // DENTAL_CLINIC - FREE Plan
     await prisma.shop.create({
       data: {
         id: 'shop-barber-free',
-        name: getRandomElement(SHOP_NAMES.BARBERSHOP),
+        name: getRandomElement(SHOP_NAMES.DENTAL_CLINIC),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
         whatsappNumber: getRandomWhatsAppNumber(),
-        plan: 'FREE',
-        shopType: 'BARBERSHOP',
+        plan: 'SOLO',
+        shopType: 'DENTAL_CLINIC',
         timezone: 'America/Santo_Domingo',
         currency: 'DOP',
         language: 'es',
       }
     }),
 
-    // BARBERSHOP - PROFESSIONAL Plan
+    // DENTAL_CLINIC - PROFESSIONAL Plan
     await prisma.shop.create({
       data: {
         id: 'shop-barber-pro',
-        name: getRandomElement(SHOP_NAMES.BARBERSHOP),
+        name: getRandomElement(SHOP_NAMES.DENTAL_CLINIC),
         address: generateAddress('Santiago'),
         phoneNumber: getRandomPhoneNumber(),
         whatsappNumber: getRandomWhatsAppNumber(),
-        plan: 'PROFESSIONAL',
-        shopType: 'BARBERSHOP',
+        plan: 'TEAM',
+        shopType: 'DENTAL_CLINIC',
         timezone: 'America/Santo_Domingo',
         currency: 'DOP',
         language: 'es',
@@ -390,16 +390,16 @@ async function main() {
       }
     }),
 
-    // BEAUTY_SALON - PROFESSIONAL Plan
+    // AESTHETIC_CENTER - PROFESSIONAL Plan
     await prisma.shop.create({
       data: {
         id: 'shop-beauty-pro',
-        name: getRandomElement(SHOP_NAMES.BEAUTY_SALON),
+        name: getRandomElement(SHOP_NAMES.AESTHETIC_CENTER),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
         whatsappNumber: getRandomWhatsAppNumber(),
-        plan: 'PROFESSIONAL',
-        shopType: 'BEAUTY_SALON',
+        plan: 'TEAM',
+        shopType: 'AESTHETIC_CENTER',
         timezone: 'America/Santo_Domingo',
         currency: 'DOP',
         language: 'es',
@@ -408,16 +408,16 @@ async function main() {
       }
     }),
 
-    // HYBRID - ENTERPRISE Plan (Multi-location)
+    // THERAPY_CENTER - ENTERPRISE Plan (Multi-location)
     await prisma.shop.create({
       data: {
         id: 'shop-hybrid-enterprise',
-        name: getRandomElement(SHOP_NAMES.HYBRID),
+        name: getRandomElement(SHOP_NAMES.THERAPY_CENTER),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
         whatsappNumber: getRandomWhatsAppNumber(),
-        plan: 'ENTERPRISE',
-        shopType: 'HYBRID',
+        plan: 'BUSINESS',
+        shopType: 'THERAPY_CENTER',
         timezone: 'America/Santo_Domingo',
         currency: 'DOP',
         language: 'es',
@@ -436,7 +436,7 @@ async function main() {
   // ==========================================
   console.log('📍 Creating locations...');
 
-  const enterpriseShop = shops.find(s => s.plan === 'ENTERPRISE')!;
+  const enterpriseShop = shops.find(s => s.plan === 'BUSINESS')!;
   const locations = await Promise.all([
     prisma.location.create({
       data: {
@@ -478,7 +478,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.orgAdmins[0].id,
-      shopId: shops[0].id, // BARBERSHOP FREE
+      shopId: shops[0].id, // DENTAL_CLINIC FREE
       role: 'ORG_ADMIN',
     }
   });
@@ -486,7 +486,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.orgAdmins[1].id,
-      shopId: shops[2].id, // BEAUTY_SALON PRO
+      shopId: shops[2].id, // AESTHETIC_CENTER PRO
       role: 'ORG_ADMIN',
     }
   });
@@ -494,7 +494,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.orgAdmins[2].id,
-      shopId: shops[2].id, // BEAUTY_SALON PRO
+      shopId: shops[2].id, // AESTHETIC_CENTER PRO
       role: 'ORG_ADMIN',
     }
   });
@@ -502,7 +502,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.orgAdmins[3].id,
-      shopId: shops[3].id, // HYBRID ENTERPRISE
+      shopId: shops[3].id, // THERAPY_CENTER ENTERPRISE
       role: 'ORG_ADMIN',
     }
   });
@@ -511,7 +511,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.teamLeaders[0].id,
-      shopId: shops[1].id, // BARBERSHOP PRO
+      shopId: shops[1].id, // DENTAL_CLINIC PRO
       role: 'TEAM_LEADER',
     }
   });
@@ -519,7 +519,7 @@ async function main() {
   await prisma.membership.create({
     data: {
       userId: users.teamLeaders[1].id,
-      shopId: shops[3].id, // HYBRID ENTERPRISE
+      shopId: shops[3].id, // THERAPY_CENTER ENTERPRISE
       role: 'TEAM_LEADER',
     }
   });
@@ -604,14 +604,14 @@ async function main() {
     const serviceTypes: ServiceType[] = [];
 
     switch (shop.shopType) {
-      case 'BARBERSHOP':
-        serviceTypes.push('HAIRCUT', 'BEARD');
+      case 'DENTAL_CLINIC':
+        serviceTypes.push('CONSULTATION', 'TREATMENT');
         break;
-      case 'BEAUTY_SALON':
-        serviceTypes.push('COLOR', 'STYLING', 'FACIAL', 'TREATMENT');
+      case 'AESTHETIC_CENTER':
+        serviceTypes.push('CHECKUP', 'CLEANING', 'PROCEDURE', 'TREATMENT');
         break;
-      case 'HYBRID':
-        serviceTypes.push('HAIRCUT', 'BEARD', 'COLOR', 'STYLING', 'FACIAL', 'TREATMENT');
+      case 'THERAPY_CENTER':
+        serviceTypes.push('CONSULTATION', 'TREATMENT', 'CHECKUP', 'CLEANING', 'PROCEDURE', 'TREATMENT');
         break;
     }
 
@@ -637,13 +637,13 @@ async function main() {
   console.log('✅ Created services for all shops\n');
 
   // ==========================================
-  // 7. CREATE STYLISTS (With User Links)
+  // 7. CREATE PROFESSIONALS (With User Links)
   // ==========================================
-  console.log('✂️  Creating stylists...');
+  console.log('✂️  Creating professionals...');
 
-  const stylists = await Promise.all([
+  const professionals = await Promise.all([
     // Linked to professional users
-    prisma.stylist.create({
+    prisma.professional.create({
       data: {
         name: users.professionals[0].name!,
         email: users.professionals[0].email,
@@ -651,7 +651,7 @@ async function main() {
         shopId: shops[0].id,
       }
     }),
-    prisma.stylist.create({
+    prisma.professional.create({
       data: {
         name: users.professionals[1].name!,
         email: users.professionals[1].email,
@@ -659,7 +659,7 @@ async function main() {
         shopId: shops[2].id,
       }
     }),
-    prisma.stylist.create({
+    prisma.professional.create({
       data: {
         name: users.professionals[2].name!,
         email: users.professionals[2].email,
@@ -668,7 +668,7 @@ async function main() {
         locationId: locations[0].id,
       }
     }),
-    prisma.stylist.create({
+    prisma.professional.create({
       data: {
         name: users.professionals[3].name!,
         email: users.professionals[3].email,
@@ -676,7 +676,7 @@ async function main() {
         shopId: shops[2].id,
       }
     }),
-    prisma.stylist.create({
+    prisma.professional.create({
       data: {
         name: users.professionals[4].name!,
         email: users.professionals[4].email,
@@ -686,12 +686,12 @@ async function main() {
       }
     }),
 
-    // Additional stylists without user accounts
+    // Additional professionals without user accounts
     ...[1, 2, 3, 4, 5].map(i =>
-      prisma.stylist.create({
+      prisma.professional.create({
         data: {
           name: generateFullName(i % 2 === 0 ? 'male' : 'female'),
-          email: generateEmail(`stylist${i}`),
+          email: generateEmail(`professional${i}`),
           shopId: shops[getRandomNumber(0, shops.length - 1)].id,
           locationId: Math.random() > 0.5 ? locations[getRandomNumber(0, 1)].id : undefined,
         }
@@ -699,7 +699,7 @@ async function main() {
     ),
   ]);
 
-  console.log(`✅ Created ${stylists.length} stylists\n`);
+  console.log(`✅ Created ${professionals.length} professionals\n`);
 
   // ==========================================
   // 8. CREATE SHOP AVAILABILITY
@@ -723,24 +723,24 @@ async function main() {
   console.log('✅ Created shop availability\n');
 
   // ==========================================
-  // 9. CREATE STYLIST AVAILABILITY
+  // 9. CREATE PROFESSIONAL AVAILABILITY
   // ==========================================
-  console.log('🕐 Creating stylist availability...');
+  console.log('🕐 Creating professional availability...');
 
-  for (const stylist of stylists) {
+  for (const professional of professionals) {
     await prisma.availability.createMany({
       data: [
-        { stylistId: stylist.id, dayOfWeek: 1, startTime: '09:00', endTime: '18:00' },
-        { stylistId: stylist.id, dayOfWeek: 2, startTime: '09:00', endTime: '18:00' },
-        { stylistId: stylist.id, dayOfWeek: 3, startTime: '09:00', endTime: '18:00' },
-        { stylistId: stylist.id, dayOfWeek: 4, startTime: '09:00', endTime: '18:00' },
-        { stylistId: stylist.id, dayOfWeek: 5, startTime: '09:00', endTime: '19:00' },
-        { stylistId: stylist.id, dayOfWeek: 6, startTime: '10:00', endTime: '20:00' },
+        { professionalId: professional.id, dayOfWeek: 1, startTime: '09:00', endTime: '18:00' },
+        { professionalId: professional.id, dayOfWeek: 2, startTime: '09:00', endTime: '18:00' },
+        { professionalId: professional.id, dayOfWeek: 3, startTime: '09:00', endTime: '18:00' },
+        { professionalId: professional.id, dayOfWeek: 4, startTime: '09:00', endTime: '18:00' },
+        { professionalId: professional.id, dayOfWeek: 5, startTime: '09:00', endTime: '19:00' },
+        { professionalId: professional.id, dayOfWeek: 6, startTime: '10:00', endTime: '20:00' },
       ]
     });
   }
 
-  console.log('✅ Created stylist availability\n');
+  console.log('✅ Created professional availability\n');
 
   // ==========================================
   // 10. CREATE CLIENTS
@@ -767,7 +767,7 @@ async function main() {
   // ==========================================
   console.log('📅 Creating appointments...');
 
-  // Get all services, stylists, and clients
+  // Get all services, professionals, and clients
   const allServices = await prisma.service.findMany();
   const allClients = await prisma.client.findMany({ take: 20 });
 
@@ -778,8 +778,8 @@ async function main() {
   const now = new Date();
 
   for (let i = 0; i < 50; i++) {
-    const stylist = stylists[getRandomNumber(0, stylists.length - 1)];
-    const shopServices = allServices.filter(s => s.shopId === stylist.shopId);
+    const professional = professionals[getRandomNumber(0, professionals.length - 1)];
+    const shopServices = allServices.filter(s => s.shopId === professional.shopId);
     const service = shopServices[getRandomNumber(0, shopServices.length - 1)];
     const client = allClients[getRandomNumber(0, allClients.length - 1)];
 
@@ -801,14 +801,14 @@ async function main() {
     appointments.push({
       clientName: client.name,
       clientWhatsApp: client.phoneNumber,
-      stylistId: stylist.id,
+      professionalId: professional.id,
       serviceId: service.id,
-      shopId: stylist.shopId,
+      shopId: professional.shopId,
       startTime,
       endTime,
       status,
       clientId: client.id,
-      locationId: stylist.locationId,
+      locationId: professional.locationId,
     });
   }
 
@@ -869,7 +869,7 @@ async function main() {
           month: monthStr,
           appointmentsCreated: getRandomNumber(50, 500),
           whatsappMessagesSent: getRandomNumber(100, 1000),
-          professionalsCount: getRandomNumber(1, shop.plan === 'ENTERPRISE' ? 20 : 5),
+          professionalsCount: getRandomNumber(1, shop.plan === 'BUSINESS' ? 20 : 5),
         }
       });
     }
@@ -936,7 +936,7 @@ async function main() {
   console.log(`   👥 Users: ${1 + users.orgAdmins.length + users.teamLeaders.length + users.professionals.length + users.customers.length}`);
   console.log(`   🏪 Shops: ${shops.length} (1 FREE, 2 PROFESSIONAL, 1 ENTERPRISE)`);
   console.log(`   📍 Locations: ${locations.length}`);
-  console.log(`   👤 Stylists: ${stylists.length}`);
+  console.log(`   👤 Professionals: ${professionals.length}`);
   console.log(`   💅 Services: ${allServices.length}`);
   console.log(`   👤 Clients: ${clients.count}`);
   console.log(`   📅 Appointments: ${appointments.length}`);
@@ -948,14 +948,14 @@ async function main() {
   console.log(`   • PROFESSIONAL: ${users.professionals.length}`);
   console.log(`   • CUSTOMER: ${users.customers.length}`);
   console.log('\n🏪 Shop Types:');
-  console.log(`   • BARBERSHOP: ${shops.filter(s => s.shopType === 'BARBERSHOP').length}`);
-  console.log(`   • BEAUTY_SALON: ${shops.filter(s => s.shopType === 'BEAUTY_SALON').length}`);
-  console.log(`   • HYBRID: ${shops.filter(s => s.shopType === 'HYBRID').length}`);
+  console.log(`   • DENTAL_CLINIC: ${shops.filter(s => s.shopType === 'DENTAL_CLINIC').length}`);
+  console.log(`   • AESTHETIC_CENTER: ${shops.filter(s => s.shopType === 'AESTHETIC_CENTER').length}`);
+  console.log(`   • THERAPY_CENTER: ${shops.filter(s => s.shopType === 'THERAPY_CENTER').length}`);
   console.log('\n🔐 Test Credentials:');
-  console.log(`   • Super Admin: admin@domicitas.do`);
-  console.log(`   • Shop Owner (Barber): miguel.barberia@domicitas.do`);
-  console.log(`   • Shop Owner (Beauty): ana.belleza@domicitas.do`);
-  console.log(`   • Professional: rafael.barbero@domicitas.do`);
+  console.log(`   • Super Admin: admin@iaevas.do`);
+  console.log(`   • Shop Owner (Barber): miguel.barberia@iaevas.do`);
+  console.log(`   • Shop Owner (Beauty): ana.belleza@iaevas.do`);
+  console.log(`   • Professional: rafael.barbero@iaevas.do`);
   console.log(`   • Customer: juan.cliente@gmail.com`);
   console.log('\n═══════════════════════════════════════════════════════════\n');
 }

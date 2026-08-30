@@ -70,7 +70,7 @@ ____________________________________________________
 
 ### Metodología
 - 50 DMs versión A: "Vi tu trabajo en X, brutal. Pregunta..."
-- 50 DMs versión B: "Soy [tu nombre] de DomiCita, somos un chatbot..."
+- 50 DMs versión B: "Soy [tu nombre] de IAEVA, somos un chatbot..."
 - Mismo día, mismas cuentas (similares)
 
 ### Resultado

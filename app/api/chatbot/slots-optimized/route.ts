@@ -19,8 +19,8 @@ import { prisma } from "@/lib/db";
 
 interface OptimizedSlot {
     time: string;
-    stylistId: string;
-    stylistName: string;
+    professionalId: string;
+    professionalName: string;
     score: number; // 0-100, higher is better
     reasons: string[];
     hotScore: number; // 0-100, demand level
@@ -44,7 +44,7 @@ interface DayAnalytics {
  * Query params:
  * - date: YYYY-MM-DD
  * - serviceId: ID del servicio
- * - stylistId: (opcional) ID del barbero
+ * - professionalId: (opcional) ID del barbero
  * - preferredTime: (opcional) HH:mm preferencia del cliente
  */
 export async function GET(request: Request) {
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
             const { searchParams } = new URL(request.url);
             const dateStr = searchParams.get("date");
             const serviceId = searchParams.get("serviceId");
-            const stylistId = searchParams.get("stylistId");
+            const professionalId = searchParams.get("professionalId");
             const preferredTime = searchParams.get("preferredTime");
 
             if (!dateStr || !serviceId) {
@@ -103,17 +103,17 @@ export async function GET(request: Request) {
             const totalDuration = service.duration + service.bufferTime;
 
             // 2. Obtener barberos disponibles
-            const stylists = await db.stylist.findMany({
+            const professionals = await db.professional.findMany({
                 where: {
                     shopId,
-                    ...(stylistId ? { id: stylistId } : {})
+                    ...(professionalId ? { id: professionalId } : {})
                 },
                 select: { id: true, name: true, shopId: true }
             });
 
-            if (stylists.length === 0) {
+            if (professionals.length === 0) {
                 return NextResponse.json(
-                    { error: "No stylists available" },
+                    { error: "No professionals available" },
                     { status: 404 }
                 );
             }
@@ -136,10 +136,10 @@ export async function GET(request: Request) {
             let totalOccupancyMinutes = 0;
             let totalAvailableMinutes = 0;
 
-            for (const stylist of stylists) {
+            for (const professional of professionals) {
                 // 4.1 Disponibilidad del barbero
                 const availability = await db.availability.findFirst({
-                    where: { stylistId: stylist.id, dayOfWeek }
+                    where: { professionalId: professional.id, dayOfWeek }
                 });
 
                 if (!availability) continue; // Barbero no trabaja este día
@@ -147,7 +147,7 @@ export async function GET(request: Request) {
                 // 4.2 Citas existentes
                 const appointments = await db.appointment.findMany({
                     where: {
-                        stylistId: stylist.id,
+                        professionalId: professional.id,
                         startTime: { gte: startOfDay(date), lte: endOfDay(date) },
                         status: { not: "CANCELLED" }
                     },
@@ -157,7 +157,7 @@ export async function GET(request: Request) {
                 // 4.3 Bloques de tiempo (descansos, vacaciones)
                 const blocks = await db.timeBlock.findMany({
                     where: {
-                        stylistId: stylist.id,
+                        professionalId: professional.id,
                         startTime: { gte: startOfDay(date), lte: endOfDay(date) }
                     }
                 });
@@ -169,7 +169,7 @@ export async function GET(request: Request) {
                         shopId,
                         arrivedAt: { gte: startOfDay(date), lte: endOfDay(date) },
                         status: { in: ['WAITING', 'IN_PROGRESS'] },
-                        ...(stylist.id ? { stylistId: stylist.id } : {}),
+                        ...(professional.id ? { professionalId: professional.id } : {}),
                     },
                 });
 
@@ -186,16 +186,16 @@ export async function GET(request: Request) {
                 // 4.4 Calcular rango efectivo
                 const [shopStartH, shopStartM] = shopAvailability.startTime.split(":").map(Number);
                 const [shopEndH, shopEndM] = shopAvailability.endTime.split(":").map(Number);
-                const [stylistStartH, stylistStartM] = availability.startTime.split(":").map(Number);
-                const [stylistEndH, stylistEndM] = availability.endTime.split(":").map(Number);
+                const [professionalStartH, professionalStartM] = availability.startTime.split(":").map(Number);
+                const [professionalEndH, professionalEndM] = availability.endTime.split(":").map(Number);
 
                 const effectiveStart = setMinutes(
-                    setHours(startOfDay(date), Math.max(shopStartH, stylistStartH)),
-                    Math.max(shopStartM, stylistStartM)
+                    setHours(startOfDay(date), Math.max(shopStartH, professionalStartH)),
+                    Math.max(shopStartM, professionalStartM)
                 );
                 const effectiveEnd = setMinutes(
-                    setHours(startOfDay(date), Math.min(shopEndH, stylistEndH)),
-                    Math.min(shopEndM, stylistEndM)
+                    setHours(startOfDay(date), Math.min(shopEndH, professionalEndH)),
+                    Math.min(shopEndM, professionalEndM)
                 );
 
                 const workDayMinutes = differenceInMinutes(effectiveEnd, effectiveStart);
@@ -216,7 +216,7 @@ export async function GET(request: Request) {
                     appointments,
                     blocks: allBlocks,
                     serviceDuration: totalDuration,
-                    stylist,
+                    professional,
                     preferredTime,
                     allAppointments: appointments // Para detectar patrones
                 });
@@ -269,7 +269,7 @@ async function findOptimizedSlots(params: {
     appointments: any[];
     blocks: any[];
     serviceDuration: number;
-    stylist: any;
+    professional: any;
     preferredTime: string | null;
     allAppointments: any[];
 }): Promise<OptimizedSlot[]> {
@@ -280,7 +280,7 @@ async function findOptimizedSlots(params: {
         appointments,
         blocks,
         serviceDuration,
-        stylist,
+        professional,
         preferredTime,
         allAppointments
     } = params;
@@ -321,8 +321,8 @@ async function findOptimizedSlots(params: {
 
             slots.push({
                 time: format(currentSlot, "HH:mm"),
-                stylistId: stylist.id,
-                stylistName: stylist.user.name,
+                professionalId: professional.id,
+                professionalName: professional.user.name,
                 score: analysis.score,
                 reasons: analysis.reasons,
                 hotScore: analysis.hotScore,
@@ -467,15 +467,15 @@ function generateDayAnalytics(params: {
     const gaps: Array<{ start: string; end: string; duration: number }> = [];
 
     // Agrupar citas por barbero
-    const appointmentsByStylist = appointments.reduce((acc, apt) => {
-        if (!acc[apt.stylistId]) acc[apt.stylistId] = [];
-        acc[apt.stylistId].push(apt);
+    const appointmentsByProfessional = appointments.reduce((acc, apt) => {
+        if (!acc[apt.professionalId]) acc[apt.professionalId] = [];
+        acc[apt.professionalId].push(apt);
         return acc;
     }, {} as Record<string, any[]>);
 
     // Encontrar gaps por barbero
-    Object.entries(appointmentsByStylist).forEach(([stylistId, stylistAppointments]) => {
-        const sorted = (stylistAppointments as any[]).sort((a, b) =>
+    Object.entries(appointmentsByProfessional).forEach(([professionalId, professionalAppointments]) => {
+        const sorted = (professionalAppointments as any[]).sort((a, b) =>
             new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
         );
 

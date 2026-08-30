@@ -189,7 +189,7 @@ export default function PlansPage() {
 
       {/* WhatsApp messaging note */}
       <p className="text-xs text-gray-400 px-1">
-        ¿Necesitas más de 1,000 mensajes al mes? Contáctanos y te ayudamos a configurarlo sin coste adicional de DomiCita.
+        ¿Necesitas más de 1,000 mensajes al mes? Contáctanos y te ayudamos a configurarlo sin coste adicional de IAEVA.
       </p>
 
       {/* Testimonials */}
@@ -233,7 +233,7 @@ export default function PlansPage() {
         <div className="bg-primary rounded-2xl p-8 text-center text-white space-y-4">
           <h2 className="text-2xl font-black">¿Listo para hacer crecer tu negocio?</h2>
           <p className="text-white/70 font-medium">
-            Únete a cientos de negocios en República Dominicana que ya usan DomiCita.
+            Únete a cientos de negocios en República Dominicana que ya usan IAEVA.
           </p>
           <button
             onClick={() => handleUpgrade('SOLO')}

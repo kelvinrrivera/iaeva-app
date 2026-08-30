@@ -105,9 +105,9 @@ export default function SignupPage() {
                 <div className="relative z-10">
                     <div className="flex items-center gap-2.5">
                         <div className="w-9 h-9 flex items-center justify-center">
-                            <Image src="/logo-icon.svg" alt="DomiCita" width={36} height={36} />
+                            <Image src="/logo-icon.svg" alt="IAEVA" width={36} height={36} />
                         </div>
-                        <span className="text-white font-bold text-lg">DomiCita</span>
+                        <span className="text-white font-bold text-lg">IAEVA</span>
                     </div>
                 </div>
 
@@ -150,9 +150,9 @@ export default function SignupPage() {
                 {/* Mobile logo */}
                 <div className="lg:hidden flex items-center gap-2.5 mb-10">
                     <div className="w-9 h-9 flex items-center justify-center">
-                        <Image src="/logo-icon.svg" alt="DomiCita" width={36} height={36} />
+                        <Image src="/logo-icon.svg" alt="IAEVA" width={36} height={36} />
                     </div>
-                    <span className="text-charcoal font-bold text-lg">DomiCita</span>
+                    <span className="text-charcoal font-bold text-lg">IAEVA</span>
                 </div>
 
                 <div className="w-full max-w-sm">

@@ -23,8 +23,8 @@
 [13-18s] (Tú a cámara)
 > "Y la razón es una sola: no contestas el WhatsApp a tiempo cuando estás cortando."
 
-[18-23s] (Logo DomiCita + screenshot del bot respondiendo)
-> "DomiCita lo arregla. Bot que contesta tu WhatsApp 24/7 y agenda solo."
+[18-23s] (Logo IAEVA + screenshot del bot respondiendo)
+> "IAEVA lo arregla. Bot que contesta tu WhatsApp 24/7 y agenda solo."
 
 [23-25s] (CTA texto en pantalla)
 > "Link en bio. 3 meses gratis para los primeros 10."
@@ -45,7 +45,7 @@
 > "Antes contestaba WhatsApps hasta las 11 de la noche. Aún así perdía clientes."
 
 [8-13s] (Carlos a cámara)
-> "Llegó DomiCita y mi vida cambió. El bot responde por mí cuando estoy cortando."
+> "Llegó IAEVA y mi vida cambió. El bot responde por mí cuando estoy cortando."
 
 [13-20s] (Screenshot del chat del bot agendando una cita)
 > "Le pregunta al cliente qué quiere, le muestra horarios, le agenda la cita y me avisa."
@@ -54,7 +54,7 @@
 > "Recuperé como 30,000 pesos al mes y duermo tranquilo."
 
 [27-32s] (Plano de la barbería completa)
-> "Si tienes barbería en RD, DomiCita es lo que necesitas. De verdad."
+> "Si tienes barbería en RD, IAEVA es lo que necesitas. De verdad."
 
 [32-35s] (CTA texto en pantalla)
 > "Pruébalo gratis 3 meses. Link en bio."
@@ -83,7 +83,7 @@
 [13-17s] (Texto en pantalla con datos)
 > "8 de esos clientes ya se fueron con otra barbería."
 
-[17-20s] (Logo DomiCita + texto)
+[17-20s] (Logo IAEVA + texto)
 > "Esto deja de pasar."
 
 ---
@@ -96,7 +96,7 @@
 ### Script
 
 [0-3s] (Tú a cámara)
-> "Te muestro DomiCita en 45 segundos. Mira."
+> "Te muestro IAEVA en 45 segundos. Mira."
 
 [3-12s] (Screen recording de WhatsApp del lado del cliente)
 > "Un cliente le escribe a la barbería: 'klk dame turno mañana'."
@@ -123,7 +123,7 @@
 ### Script
 
 [0-3s] (Texto en pantalla grande)
-> "ANTES de DomiCita"
+> "ANTES de IAEVA"
 
 [3-10s] (Imágenes/B-roll)
 - Celular con 38 WhatsApp sin leer
@@ -131,16 +131,16 @@
 - Cliente molesto en el WhatsApp: "Hola? Cuanto??? Hola????"
 
 [10-13s] (Transición + texto)
-> "DESPUÉS de DomiCita"
+> "DESPUÉS de IAEVA"
 
 [13-25s] (Imágenes/B-roll)
 - WhatsApp con todos los mensajes respondidos por el bot
 - Carlos relajado cortando
 - Cliente feliz con su cita confirmada
-- Dashboard de DomiCita mostrando 47 citas esta semana
+- Dashboard de IAEVA mostrando 47 citas esta semana
 
 [25-30s] (Texto + logo)
-> "Lo que te ahorra DomiCita: tu tiempo + tu paciencia + tus clientes."
+> "Lo que te ahorra IAEVA: tu tiempo + tu paciencia + tus clientes."
 
 ---
 
@@ -162,8 +162,8 @@
 [9-15s] (Tú a cámara)
 > "78% de tus prospectos. Idos. Sin avisarte."
 
-[15-20s] (Logo DomiCita aparece)
-> "DomiCita responde en menos de 5 segundos. 24/7."
+[15-20s] (Logo IAEVA aparece)
+> "IAEVA responde en menos de 5 segundos. 24/7."
 
 [20-22s] (CTA texto)
 > "Link en bio."
@@ -187,7 +187,7 @@
 > "El promedio en RD es 1 de cada 5 citas se pierden por olvido."
 
 [15-22s] (Screenshots de mensajes automáticos)
-> "DomiCita manda recordatorios automáticos 24 horas, 2 horas, 1 hora antes de la cita. Sin que tú hagas nada."
+> "IAEVA manda recordatorios automáticos 24 horas, 2 horas, 1 hora antes de la cita. Sin que tú hagas nada."
 
 [22-26s] (Datos en pantalla)
 > "Resultado: 70% menos no-shows."
@@ -205,7 +205,7 @@
 ### Script
 
 [0-3s] (Tú a cámara, sonriendo)
-> "DomiCita entiende cómo habla tu cliente. Mira."
+> "IAEVA entiende cómo habla tu cliente. Mira."
 
 [3-8s] (Screenshot del chat)
 - Cliente: "Klk bro, tan disponible pa un fade?"
@@ -235,7 +235,7 @@
 > "Doble booking todas las semanas. Olvidos. Clientes molestos."
 
 [10-18s] (María a cámara)
-> "Con DomiCita cada estilista tiene su agenda automática. El bot sabe quién está libre cuándo."
+> "Con IAEVA cada estilista tiene su agenda automática. El bot sabe quién está libre cuándo."
 
 [18-25s] (Screenshot del dashboard con 4 calendarios separados)
 > "Yo veo todo desde un solo lugar. Mi negocio funciona sin que yo esté."
@@ -264,7 +264,7 @@
 - "Lunes a sábado"
 
 [8-12s] (Más texto)
-> "DomiCita cuesta..."
+> "IAEVA cuesta..."
 
 [12-17s] (Cifras animadas)
 - "$19 USD al mes (RD$1,100)"
@@ -272,7 +272,7 @@
 - "365 días"
 
 [17-22s] (Tú a cámara)
-> "DomiCita no reemplaza a tu recepcionista. Pero si no tienes, hace su trabajo."
+> "IAEVA no reemplaza a tu recepcionista. Pero si no tienes, hace su trabajo."
 
 [22-25s] (CTA)
 > "3 meses gratis. Link en bio."

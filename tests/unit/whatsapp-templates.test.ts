@@ -10,21 +10,21 @@ import {
 
 describe('whatsapp templates', () => {
   describe('getTemplateName', () => {
-    it('combines shopType and baseName correctly for BARBERSHOP', () => {
-      expect(getTemplateName('appointment_confirmed', 'BARBERSHOP')).toBe(
-        'barbershop_appointment_confirmed'
+    it('combines shopType and baseName correctly for DENTAL_CLINIC', () => {
+      expect(getTemplateName('appointment_confirmed', 'DENTAL_CLINIC')).toBe(
+        'dental_clinic_appointment_confirmed'
       );
     });
 
-    it('combines shopType and baseName correctly for BEAUTY_SALON', () => {
-      expect(getTemplateName('appointment_reminder', 'BEAUTY_SALON')).toBe(
-        'beauty_salon_appointment_reminder'
+    it('combines shopType and baseName correctly for AESTHETIC_CENTER', () => {
+      expect(getTemplateName('appointment_reminder', 'AESTHETIC_CENTER')).toBe(
+        'aesthetic_center_appointment_reminder'
       );
     });
 
-    it('combines shopType and baseName correctly for HYBRID', () => {
-      expect(getTemplateName('new_booking', 'HYBRID')).toBe(
-        'hybrid_new_booking'
+    it('combines shopType and baseName correctly for THERAPY_CENTER', () => {
+      expect(getTemplateName('new_booking', 'THERAPY_CENTER')).toBe(
+        'therapy_center_new_booking'
       );
     });
   });
@@ -54,7 +54,7 @@ describe('whatsapp templates', () => {
     it('builds appointment confirmed message with params', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.APPOINTMENT_CONFIRMED,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         baseParams
       );
       expect(msg).toContain('Juan');
@@ -69,7 +69,7 @@ describe('whatsapp templates', () => {
     it('builds appointment reminder message', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.APPOINTMENT_REMINDER,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         baseParams
       );
       expect(msg).toContain('Recordatorio');
@@ -80,7 +80,7 @@ describe('whatsapp templates', () => {
     it('builds new booking notification', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.NEW_BOOKING,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         { ...baseParams, clientPhone: '+18091234567' }
       );
       expect(msg).toContain('Nueva Cita');
@@ -90,7 +90,7 @@ describe('whatsapp templates', () => {
     it('builds cancellation notice', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.CANCELLATION_NOTICE,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         baseParams
       );
       expect(msg).toContain('Cancelada');
@@ -100,7 +100,7 @@ describe('whatsapp templates', () => {
     it('builds welcome message', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.WELCOME_MESSAGE,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         baseParams
       );
       expect(msg).toContain('Bienvenido');
@@ -110,20 +110,20 @@ describe('whatsapp templates', () => {
     it('returns fallback for unknown template type', () => {
       const msg = buildTemplateMessage(
         'nonexistent_template' as any,
-        'BARBERSHOP',
+        'DENTAL_CLINIC',
         baseParams
       );
       expect(msg).toBe('Mensaje no disponible');
     });
 
-    it('uses correct terminology for BEAUTY_SALON', () => {
+    it('uses correct terminology for AESTHETIC_CENTER', () => {
       const msg = buildTemplateMessage(
         TEMPLATE_NAMES.APPOINTMENT_CONFIRMED,
-        'BEAUTY_SALON',
+        'AESTHETIC_CENTER',
         baseParams
       );
-      // Beauty salon uses "el estilista" instead of "el barbero"
-      expect(msg).toContain('el estilista');
+      // Aesthetic center refers to staff as "el especialista"
+      expect(msg).toContain('el especialista');
     });
   });
 

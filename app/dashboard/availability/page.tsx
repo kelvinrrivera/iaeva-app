@@ -36,9 +36,9 @@ export default function AvailabilityPage() {
         date: format(new Date(), "yyyy-MM-dd"),
         startTime: "12:00",
         endTime: "13:00",
-        stylistId: "" // Loaded from shop on mount
+        professionalId: "" // Loaded from shop on mount
     });
-    const [stylistReady, setStylistReady] = useState(false);
+    const [professionalReady, setProfessionalReady] = useState(false);
 
     const [weeklySchedules, setWeeklySchedules] = useState<any[]>(
         [0, 1, 2, 3, 4, 5, 6].map(day => ({
@@ -52,9 +52,9 @@ export default function AvailabilityPage() {
     const [saveSuccess, setSaveSuccess] = useState(false);
 
     const fetchBlocks = async () => {
-        if (!formData.stylistId) return;
+        if (!formData.professionalId) return;
         try {
-            const res = await fetch(`/api/availability/blocks?stylistId=${formData.stylistId}`);
+            const res = await fetch(`/api/availability/blocks?professionalId=${formData.professionalId}`);
             const data = await res.json();
             if (Array.isArray(data)) {
                 setBlocks(data);
@@ -67,9 +67,9 @@ export default function AvailabilityPage() {
     };
 
     const fetchSettings = async () => {
-        if (!formData.stylistId) return;
+        if (!formData.professionalId) return;
         try {
-            const res = await fetch(`/api/availability/settings?stylistId=${formData.stylistId}`);
+            const res = await fetch(`/api/availability/settings?professionalId=${formData.professionalId}`);
             const data = await res.json();
             if (Array.isArray(data) && data.length > 0) {
                 const newSchedules = [0, 1, 2, 3, 4, 5, 6].map(day => {
@@ -89,26 +89,26 @@ export default function AvailabilityPage() {
         setLoading(false);
     };
 
-    // Step 1: load the real stylist ID from the shop
+    // Step 1: load the real professional ID from the shop
     useEffect(() => {
         fetch('/api/shop')
             .then(r => r.json())
             .then(shop => {
-                const firstStylist = shop?.stylists?.[0];
-                if (firstStylist?.id) {
-                    setFormData(prev => ({ ...prev, stylistId: firstStylist.id }));
+                const firstProfessional = shop?.professionals?.[0];
+                if (firstProfessional?.id) {
+                    setFormData(prev => ({ ...prev, professionalId: firstProfessional.id }));
                 }
-                setStylistReady(true);
+                setProfessionalReady(true);
             })
-            .catch(() => setStylistReady(true));
+            .catch(() => setProfessionalReady(true));
     }, []);
 
-    // Step 2: fetch blocks & settings only once we have a real stylistId
+    // Step 2: fetch blocks & settings only once we have a real professionalId
     useEffect(() => {
-        if (stylistReady) {
+        if (professionalReady) {
             loadAll();
         }
-    }, [stylistReady]);
+    }, [professionalReady]);
 
     const handleSaveSettings = async () => {
         setSavingSettings(true);
@@ -117,7 +117,7 @@ export default function AvailabilityPage() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    stylistId: formData.stylistId,
+                    professionalId: formData.professionalId,
                     schedules: weeklySchedules
                 })
             });
@@ -193,7 +193,7 @@ export default function AvailabilityPage() {
         }
     };
 
-    if (stylistReady && !formData.stylistId) {
+    if (professionalReady && !formData.professionalId) {
         return (
             <div className="flex flex-col h-[60vh] items-center justify-center gap-4 text-center">
                 <AlertCircle className="h-10 w-10 text-gray-300" />

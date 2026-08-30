@@ -72,7 +72,7 @@ interface Appointment {
     paidAmount: number | null;
     paymentMethod: string | null;
     service: { id: string; name: string; price: number } | null;
-    stylist: { id: string; name: string } | null;
+    professional: { id: string; name: string } | null;
 }
 
 interface ChatMessage {
@@ -421,7 +421,7 @@ export default function ClientDetailPage() {
                                                 <tr key={a.id} className="hover:bg-gray-50/50">
                                                     <td className="px-2 py-3 text-xs text-gray-600 whitespace-nowrap">{fmtDateTime(a.startTime)}</td>
                                                     <td className="px-2 py-3 text-sm text-charcoal">{a.service?.name || '—'}</td>
-                                                    <td className="px-2 py-3 text-xs text-gray-500">{a.stylist?.name || '—'}</td>
+                                                    <td className="px-2 py-3 text-xs text-gray-500">{a.professional?.name || '—'}</td>
                                                     <td className="px-2 py-3">
                                                         <span className={`inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${status.color}`}>{status.label}</span>
                                                     </td>
@@ -850,7 +850,7 @@ function AssignModal({ clientId, clientLabel, plans, onClose, onAssigned }: {
                     </div>
                     <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-lg p-3">
                         <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                        <p className="text-xs text-amber-800">DomiCita solo gestiona el saldo del bono — el cobro lo gestionas tú.</p>
+                        <p className="text-xs text-amber-800">IAEVA solo gestiona el saldo del bono — el cobro lo gestionas tú.</p>
                     </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">

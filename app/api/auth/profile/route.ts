@@ -162,7 +162,7 @@ export async function POST(request: Request) {
                     }
                 });
 
-                await db.stylist.create({
+                await db.professional.create({
                     data: {
                         name: dbUser.name || "Owner",
                         email: dbUser.email || null,

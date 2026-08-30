@@ -2,8 +2,8 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Política de Cookies | DomiCita',
-  description: 'Información sobre las cookies que utiliza la plataforma DomiCita.',
+  title: 'Política de Cookies | IAEVA',
+  description: 'Información sobre las cookies que utiliza la plataforma IAEVA.',
 };
 
 export default function CookiesPage() {
@@ -104,7 +104,7 @@ export default function CookiesPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">4. Cookies que NO Utilizamos</h2>
             <p className="text-slate-600 leading-relaxed">
-              DomiCita <strong>no utiliza</strong> cookies de publicidad, cookies de tracking de terceros para marketing,
+              IAEVA <strong>no utiliza</strong> cookies de publicidad, cookies de tracking de terceros para marketing,
               ni cookies de redes sociales para rastreo. No compartimos información de cookies con redes publicitarias.
             </p>
           </section>
@@ -156,7 +156,7 @@ export default function CookiesPage() {
               <strong>Rivera Digital Media S.R.L.</strong><br />
               RNC: 014-0016893-4<br />
               Santo Domingo, República Dominicana<br />
-              <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a> · 829-873-7273
+              <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>
 

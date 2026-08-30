@@ -29,7 +29,7 @@ interface NicheOption {
 
 const NICHE_OPTIONS: NicheOption[] = [
   {
-    value: 'BARBERSHOP',
+    value: 'DENTAL_CLINIC',
     label: 'Barbería',
     description: 'Cortes masculinos, perfiles de barba y cuidado para hombres',
     icon: BarberIcon,
@@ -38,7 +38,7 @@ const NICHE_OPTIONS: NicheOption[] = [
     borderColor: 'border-blue-200 hover:border-blue-400',
   },
   {
-    value: 'BEAUTY_SALON',
+    value: 'AESTHETIC_CENTER',
     label: 'Salón de Belleza',
     description: 'Cortes, tintes, tratamientos y styling para mujeres',
     icon: BeautyIcon,
@@ -47,7 +47,7 @@ const NICHE_OPTIONS: NicheOption[] = [
     borderColor: 'border-pink-200 hover:border-pink-400',
   },
   {
-    value: 'HYBRID',
+    value: 'THERAPY_CENTER',
     label: 'Salón Unisex',
     description: 'Negocio completo que atiende a mujeres y hombres',
     icon: HybridIcon,

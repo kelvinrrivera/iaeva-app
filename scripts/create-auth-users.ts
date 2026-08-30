@@ -38,7 +38,7 @@ const TEMP_PASSWORD = process.env.SEED_PASSWORD;
 const users = [
   // SUPER_ADMIN
   {
-    email: 'admin@domicitas.do',
+    email: 'admin@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -49,7 +49,7 @@ const users = [
 
   // ORG_ADMINS
   {
-    email: 'miguel.barberia@domicitas.do',
+    email: 'miguel.barberia@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -59,7 +59,7 @@ const users = [
     }
   },
   {
-    email: 'ana.belleza@domicitas.do',
+    email: 'ana.belleza@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -69,7 +69,7 @@ const users = [
     }
   },
   {
-    email: 'luis.uñas@domicitas.do',
+    email: 'luis.uñas@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -79,7 +79,7 @@ const users = [
     }
   },
   {
-    email: 'carlos.hibrido@domicitas.do',
+    email: 'carlos.hibrido@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -91,7 +91,7 @@ const users = [
 
   // TEAM_LEADERS
   {
-    email: 'maria.equipo@domicitas.do',
+    email: 'maria.equipo@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -101,7 +101,7 @@ const users = [
     }
   },
   {
-    email: 'jose.sucursal@domicitas.do',
+    email: 'jose.sucursal@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -113,7 +113,7 @@ const users = [
 
   // PROFESSIONALS
   {
-    email: 'rafael.barbero@domicitas.do',
+    email: 'rafael.barbero@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -123,7 +123,7 @@ const users = [
     }
   },
   {
-    email: 'daniela.estilista@domicitas.do',
+    email: 'daniela.estilista@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -133,7 +133,7 @@ const users = [
     }
   },
   {
-    email: 'pedro.barbero@domicitas.do',
+    email: 'pedro.barbero@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -143,7 +143,7 @@ const users = [
     }
   },
   {
-    email: 'sofia.manicura@domicitas.do',
+    email: 'sofia.manicura@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
@@ -153,7 +153,7 @@ const users = [
     }
   },
   {
-    email: 'andres.barbero@domicitas.do',
+    email: 'andres.barbero@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {

@@ -16,18 +16,18 @@ import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
 
 function getShopIcon(shopType?: string) {
     switch (shopType) {
-        case "BARBERSHOP": return BarberIcon;
-        case "BEAUTY_SALON": return BeautyIcon;
-        case "HYBRID": return HybridIcon;
+        case "DENTAL_CLINIC": return BarberIcon;
+        case "AESTHETIC_CENTER": return BeautyIcon;
+        case "THERAPY_CENTER": return HybridIcon;
         default: return BarberIcon;
     }
 }
 
 function getShopTypeBadge(shopType?: string): string {
     switch (shopType) {
-        case "BARBERSHOP": return "Barbería";
-        case "BEAUTY_SALON": return "Belleza";
-        case "HYBRID": return "Unisex";
+        case "DENTAL_CLINIC": return "Barbería";
+        case "AESTHETIC_CENTER": return "Belleza";
+        case "THERAPY_CENTER": return "Unisex";
         default: return "Negocio";
     }
 }
@@ -48,7 +48,7 @@ export default async function DashboardLayout({
         redirect('/onboarding');
     }
 
-    const shopType = shop?.shopType || "BARBERSHOP";
+    const shopType = shop?.shopType || "DENTAL_CLINIC";
     const plan = shop?.plan || "TEAM";
 
     const terminology = getTerminology(shopType as any);
@@ -67,7 +67,6 @@ export default async function DashboardLayout({
         { name: "Servicios", iconName: "Scissors", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
         { name: "Clientes", iconName: "Users", href: "/dashboard/clients", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
         { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "TEAM" as const },
-        { name: "Cola del Día", iconName: "ListOrdered", href: "/dashboard/walkins", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Membresías", iconName: "Ticket", href: "/dashboard/memberships", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "TEAM" as const },
         { name: "Finanzas", iconName: "DollarSign", href: "/dashboard/finance", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
         { name: "Chatbot", iconName: "MessageSquare", href: "/dashboard/chatbot", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
@@ -95,10 +94,10 @@ export default async function DashboardLayout({
                     {/* Logo */}
                     <div className="px-5 py-5 flex items-center gap-3 border-b border-gray-100">
                         <div className="w-8 h-8 shrink-0">
-                            <Image src="/logo-icon.svg" alt="DomiCita" width={32} height={32} />
+                            <Image src="/logo-icon.svg" alt="IAEVA" width={32} height={32} />
                         </div>
                         <div className="min-w-0">
-                            <span className="block text-sm font-bold text-charcoal leading-tight">DomiCita</span>
+                            <span className="block text-sm font-bold text-charcoal leading-tight">IAEVA</span>
                             <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                                 {getShopTypeBadge(shopType)}
                             </span>

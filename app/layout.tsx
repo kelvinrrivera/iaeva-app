@@ -17,8 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "DomiCita - Tu WhatsApp se convierte en tu recepcionista para barberías, salones de belleza y unisex en RD",
-    template: "%s | DomiCita"
+    default: "IAEVA - Tu WhatsApp se convierte en tu recepcionista para barberías, salones de belleza y unisex en RD",
+    template: "%s | IAEVA"
   },
   description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para barberías, salones de belleza y unisex. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
   keywords: [
@@ -43,9 +43,9 @@ export const metadata: Metadata = {
     "agendar citas whatsapp",
     "agenda online salon unisex"
   ],
-  authors: [{ name: "DomiCita", url: "https://domicitas.do" }],
-  creator: "DomiCita",
-  publisher: "DomiCita",
+  authors: [{ name: "IAEVA", url: "https://iaevas.do" }],
+  creator: "IAEVA",
+  publisher: "IAEVA",
   robots: {
     index: true,
     follow: true,
@@ -60,30 +60,30 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_DO",
-    url: "https://domicitas.do",
-    title: "DomiCita - Tu WhatsApp se convierte en tu recepcionista 24/7",
+    url: "https://iaevas.do",
+    title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
     description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
-    siteName: "DomiCita",
+    siteName: "IAEVA",
     images: [
       {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "DomiCita - Chatbot de WhatsApp para barberías y salones en RD"
+        alt: "IAEVA - Chatbot de WhatsApp para barberías y salones en RD"
       }
     ]
   },
   twitter: {
     card: "summary_large_image",
-    title: "DomiCita - Tu WhatsApp se convierte en tu recepcionista 24/7",
+    title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
     description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana. 14 días gratis sin tarjeta.",
     images: ["/twitter-image.jpg"],
-    creator: "@domicitard",
+    creator: "@iaevard",
   },
   alternates: {
-    canonical: "https://domicitas.do",
+    canonical: "https://iaevas.do",
   },
-  metadataBase: new URL("https://domicitas.do"),
+  metadataBase: new URL("https://iaevas.do"),
   icons: {
     icon: [
       { url: '/logo-icon.svg', type: 'image/svg+xml' },

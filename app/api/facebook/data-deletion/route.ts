@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
     // Return the confirmation URL Meta requires
     const confirmationCode = crypto.randomBytes(8).toString('hex');
-    const statusUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://domicita.com'}/api/facebook/data-deletion/status?code=${confirmationCode}&id=${facebookUserId}`;
+    const statusUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://iaeva.com'}/api/facebook/data-deletion/status?code=${confirmationCode}&id=${facebookUserId}`;
 
     return NextResponse.json({
         url: statusUrl,

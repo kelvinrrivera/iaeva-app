@@ -7,7 +7,7 @@
  * Multi-nicho support: Templates adapt terminology based on shop type.
  *
  * Template Naming Convention: {shop_type}_{template_name}_{language}
- * Example: BARBERSHOP_APPOINTMENT_CONFIRMED_es
+ * Example: DENTAL_CLINIC_APPOINTMENT_CONFIRMED_es
  */
 
 import type { ShopType } from '@prisma/client';
@@ -39,8 +39,8 @@ export const TEMPLATE_NAMES = {
  * @returns Full template name
  *
  * @example
- * getTemplateName('appointment_confirmed', 'BARBERSHOP')
- * // Returns: 'barbershop_appointment_confirmed'
+ * getTemplateName('appointment_confirmed', 'DENTAL_CLINIC')
+ * // Returns: 'dental_clinic_appointment_confirmed'
  */
 export function getTemplateName(baseName: string, shopType: ShopType): string {
   return `${shopType.toLowerCase()}_${baseName}`;
@@ -81,7 +81,7 @@ Hola ${params.clientName}! Te recordamos que tienes una cita mañana.
 
 📅 Fecha: ${params.date}
 ⏰ Hora: ${params.time}
-💇 Servicio: ${params.serviceName}
+📋 Servicio: ${params.serviceName}
 
 📍 ${params.shopName}
 
@@ -93,7 +93,7 @@ Tienes una nueva solicitud de cita:
 
 👤 Cliente: ${params.clientName}
 📱 Teléfono: ${params.clientPhone}
-💇 Servicio: ${params.serviceName}
+📋 Servicio: ${params.serviceName}
 📅 Fecha: ${params.date}
 ⏰ Hora: ${params.time}`,
 
@@ -112,7 +112,7 @@ Hola ${params.clientName}! Tu cita ha sido reagendada.
 
 📅 Nueva fecha: ${params.newDate}
 ⏰ Nueva hora: ${params.newTime}
-💇 Servicio: ${params.serviceName}
+📋 Servicio: ${params.serviceName}
 
 📍 ${params.shopName}`,
 
@@ -209,61 +209,35 @@ export function getNewBookingParams(bookingData: {
  * Reference: https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates
  */
 export const TEMPLATES_FOR_APPROVAL: Record<ShopType, WhatsAppTemplate[]> = {
-  BARBERSHOP: [
-    {
-      name: 'barbershop_appointment_confirmed',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'barbershop_appointment_reminder',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'barbershop_new_booking',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'barbershop_cancellation_notice',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
+  DENTAL_CLINIC: [
+    { name: 'dental_clinic_appointment_confirmed', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'dental_clinic_appointment_reminder', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'dental_clinic_new_booking', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'dental_clinic_cancellation_notice', category: 'UTILITY', allowCategoryChange: false },
   ],
-  BEAUTY_SALON: [
-    {
-      name: 'beauty_salon_appointment_confirmed',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'beauty_salon_appointment_reminder',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'beauty_salon_new_booking',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
+  AESTHETIC_CENTER: [
+    { name: 'aesthetic_center_appointment_confirmed', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'aesthetic_center_appointment_reminder', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'aesthetic_center_new_booking', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'aesthetic_center_cancellation_notice', category: 'UTILITY', allowCategoryChange: false },
   ],
-  HYBRID: [
-    {
-      name: 'hybrid_appointment_confirmed',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'hybrid_appointment_reminder',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
-    {
-      name: 'hybrid_new_booking',
-      category: 'UTILITY',
-      allowCategoryChange: false,
-    },
+  THERAPY_CENTER: [
+    { name: 'therapy_center_appointment_confirmed', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'therapy_center_appointment_reminder', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'therapy_center_new_booking', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'therapy_center_cancellation_notice', category: 'UTILITY', allowCategoryChange: false },
+  ],
+  WELLNESS_CENTER: [
+    { name: 'wellness_center_appointment_confirmed', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'wellness_center_appointment_reminder', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'wellness_center_new_booking', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'wellness_center_cancellation_notice', category: 'UTILITY', allowCategoryChange: false },
+  ],
+  OTHER: [
+    { name: 'other_appointment_confirmed', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'other_appointment_reminder', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'other_new_booking', category: 'UTILITY', allowCategoryChange: false },
+    { name: 'other_cancellation_notice', category: 'UTILITY', allowCategoryChange: false },
   ],
 };
 

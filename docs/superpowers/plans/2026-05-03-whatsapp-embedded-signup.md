@@ -55,7 +55,7 @@
 
 - [ ] **Step 1.1: Read current Shop model**
 
-Run: `grep -n "model Shop" /Users/kelvin/Desktop/DomiCita/prisma/schema.prisma`
+Run: `grep -n "model Shop" /Users/kelvin/Desktop/IAEVA/prisma/schema.prisma`
 
 Confirm the location of the `Shop` model in the schema file before editing.
 
@@ -77,16 +77,16 @@ In `prisma/schema.prisma`, locate the `Shop` model and add these fields right af
 
 Run:
 ```bash
-DIRECT_URL="$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/DomiCita/.env | cut -d'"' -f2)" \
-  DATABASE_URL="$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/DomiCita/.env | cut -d'"' -f2)" \
-  npx prisma db push --schema=/Users/kelvin/Desktop/DomiCita/prisma/schema.prisma
+DIRECT_URL="$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/IAEVA/.env | cut -d'"' -f2)" \
+  DATABASE_URL="$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/IAEVA/.env | cut -d'"' -f2)" \
+  npx prisma db push --schema=/Users/kelvin/Desktop/IAEVA/prisma/schema.prisma
 ```
 
 Expected: "Your database is now in sync with your Prisma schema."
 
 - [ ] **Step 1.4: Regenerate Prisma client**
 
-Run: `npx prisma generate --schema=/Users/kelvin/Desktop/DomiCita/prisma/schema.prisma`
+Run: `npx prisma generate --schema=/Users/kelvin/Desktop/IAEVA/prisma/schema.prisma`
 
 Expected: "Generated Prisma Client"
 
@@ -94,7 +94,7 @@ Expected: "Generated Prisma Client"
 
 Run:
 ```bash
-DIRECT_URL=$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/DomiCita/.env | cut -d'"' -f2) && \
+DIRECT_URL=$(grep '^DIRECT_URL=' /Users/kelvin/Desktop/IAEVA/.env | cut -d'"' -f2) && \
 psql "$DIRECT_URL" -c "SELECT column_name FROM information_schema.columns WHERE table_name='Shop' AND column_name IN ('metaPlatformType','coexistenceMode','metaSubscribedFields','whatsappReadyAt','whatsappLastHealthCheckAt','needsReconnect') ORDER BY column_name;"
 ```
 
@@ -103,7 +103,7 @@ Expected: 6 rows returned with the new column names.
 - [ ] **Step 1.6: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add prisma/schema.prisma
 git commit -m "feat(schema): add WhatsApp Embedded Signup state tracking fields"
 ```
@@ -206,7 +206,7 @@ describe('meta-graph', () => {
 
 - [ ] **Step 2.2: Run tests to verify they fail**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-meta-graph.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-meta-graph.test.ts`
 
 Expected: FAIL — `Cannot find module '@/lib/whatsapp/meta-graph'`
 
@@ -390,14 +390,14 @@ export async function verifyToken(token: string): Promise<{ id: string }> {
 
 - [ ] **Step 2.4: Run tests to verify they pass**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-meta-graph.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-meta-graph.test.ts`
 
 Expected: PASS — all 5+ tests green.
 
 - [ ] **Step 2.5: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add lib/whatsapp/meta-graph.ts tests/unit/whatsapp-meta-graph.test.ts
 git commit -m "feat(whatsapp): centralized Meta Graph API client with typed errors"
 ```
@@ -520,7 +520,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'DomiCita' },
+        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'IAEVA' },
         subscribed_fields: ['messages', 'message_template_status_update'],
       },
     ]);
@@ -546,7 +546,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'DomiCita' },
+        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'IAEVA' },
         subscribed_fields: ['messages', 'smb_message_echoes'],
       },
     ]);
@@ -574,7 +574,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'DomiCita' },
+        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'IAEVA' },
         subscribed_fields: ['messages', 'message_template_status_update'],
       },
     ]);
@@ -619,7 +619,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'DomiCita' },
+        whatsapp_business_api_data: { id: process.env.META_APP_ID || '1599970834652215', name: 'IAEVA' },
         subscribed_fields: ['messages'],   // missing smb_message_echoes
       },
     ]);
@@ -649,7 +649,7 @@ describe('runHealthCheck', () => {
 
 - [ ] **Step 3.3: Run tests to verify they fail**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-health-check.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-health-check.test.ts`
 
 Expected: FAIL — `Cannot find module '@/lib/whatsapp/health-check'`
 
@@ -700,7 +700,7 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
     critical.push({
       code: 'TOKEN_INVALID',
       severity: 'critical',
-      message: 'Token del sistema inválido. Contacta a soporte de DomiCita.',
+      message: 'Token del sistema inválido. Contacta a soporte de IAEVA.',
     });
     return { canReceive: false, canSend: false, ready: false, critical, warnings, recoverable };
   }
@@ -813,14 +813,14 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
 
 - [ ] **Step 3.5: Run tests to verify they pass**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-health-check.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-health-check.test.ts`
 
 Expected: PASS — all 7 tests green.
 
 - [ ] **Step 3.6: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add lib/whatsapp/health-types.ts lib/whatsapp/health-check.ts tests/unit/whatsapp-health-check.test.ts
 git commit -m "feat(whatsapp): health-check engine with critical/warning/recoverable classification"
 ```
@@ -881,14 +881,14 @@ export async function autoRepair(shopId: string, issues: Issue[]): Promise<Issue
 
 - [ ] **Step 4.2: Verify it compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck lib/whatsapp/auto-repair.ts 2>&1 | head -20`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck lib/whatsapp/auto-repair.ts 2>&1 | head -20`
 
 Expected: No TypeScript errors output.
 
 - [ ] **Step 4.3: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add lib/whatsapp/auto-repair.ts
 git commit -m "feat(whatsapp): silent auto-repair for lost subscriptions and incomplete fields"
 ```
@@ -1007,7 +1007,7 @@ describe('connectWhatsAppToShop', () => {
 
 - [ ] **Step 5.2: Run tests to verify they fail**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-embedded-signup.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-embedded-signup.test.ts`
 
 Expected: FAIL — function signature doesn't match yet.
 
@@ -1056,7 +1056,7 @@ export interface ConnectWhatsAppResult {
 /**
  * Connect a WhatsApp number to a shop via Embedded Signup.
  *
- * Authoritative source: System User token (DomiCita Tech Provider).
+ * Authoritative source: System User token (IAEVA Tech Provider).
  * The user code is exchanged once for verification; we never store user tokens.
  */
 export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Promise<ConnectWhatsAppResult> {
@@ -1066,14 +1066,14 @@ export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Prom
     throw new Error('Missing META_APP_ID or FACEBOOK_APP_SECRET env vars');
   }
   if (!SYSTEM_USER_TOKEN) {
-    throw new Error('Missing WHATSAPP_SYSTEM_USER_TOKEN — DomiCita Tech Provider token required');
+    throw new Error('Missing WHATSAPP_SYSTEM_USER_TOKEN — IAEVA Tech Provider token required');
   }
 
   // 1. Exchange code for user token (verification only — discarded)
   const userToken = await exchangeCodeForToken(code, META_APP_ID, META_APP_SECRET);
   await verifyToken(userToken);
 
-  // 2. Read phone status using System User token (DomiCita TP sees this WABA)
+  // 2. Read phone status using System User token (IAEVA TP sees this WABA)
   const phone = await getPhoneNumberStatus(phoneNumberId, SYSTEM_USER_TOKEN);
 
   // 3. Subscribe webhooks with explicit fields based on featureType
@@ -1210,14 +1210,14 @@ export async function POST(request: Request) {
 
 - [ ] **Step 5.5: Run tests to verify they pass**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-embedded-signup.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-embedded-signup.test.ts`
 
 Expected: PASS — all 5 tests green.
 
 - [ ] **Step 5.6: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add lib/whatsapp/embedded-signup.ts app/api/whatsapp/embedded-signup/route.ts tests/unit/whatsapp-embedded-signup.test.ts
 git commit -m "feat(whatsapp): refactor Embedded Signup to use System User token + featureType-based subscriptions"
 ```
@@ -1421,7 +1421,7 @@ describe('webhook POST', () => {
 
 - [ ] **Step 6.2: Run tests to verify they fail**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-webhook.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-webhook.test.ts`
 
 Expected: FAIL — current webhook doesn't handle `smb_message_echoes` field correctly.
 
@@ -1500,14 +1500,14 @@ Remove the now-obsolete echo detection block (lines 121-145 in current file) inc
 
 - [ ] **Step 6.4: Run tests to verify they pass**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run tests/unit/whatsapp-webhook.test.ts`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run tests/unit/whatsapp-webhook.test.ts`
 
 Expected: PASS — all 6 tests green.
 
 - [ ] **Step 6.5: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/api/whatsapp/webhook/route.ts tests/unit/whatsapp-webhook.test.ts
 git commit -m "fix(whatsapp): correctly detect smb_message_echoes via change.field"
 ```
@@ -1649,7 +1649,7 @@ export function EmbeddedSignupLauncher({
 
   const defaultLabel = featureType === 'coexistence'
     ? 'Conectar con WhatsApp Business app'
-    : 'Conectar solo con DomiCita';
+    : 'Conectar solo con IAEVA';
 
   return (
     <>
@@ -1669,14 +1669,14 @@ export function EmbeddedSignupLauncher({
 
 - [ ] **Step 7.2: Verify it compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep -i "components/whatsapp/EmbeddedSignupLauncher" | head -5`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep -i "components/whatsapp/EmbeddedSignupLauncher" | head -5`
 
 Expected: No TypeScript errors output for this file.
 
 - [ ] **Step 7.3: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add components/whatsapp/EmbeddedSignupLauncher.tsx
 git commit -m "feat(whatsapp): EmbeddedSignupLauncher with sessionInfoVersion 3 and dual finish events"
 ```
@@ -1778,7 +1778,7 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
         <>
           {mode === null && (
             <div className="space-y-3">
-              <p className="text-sm font-semibold text-charcoal">¿Cómo quieres usar WhatsApp con DomiCita?</p>
+              <p className="text-sm font-semibold text-charcoal">¿Cómo quieres usar WhatsApp con IAEVA?</p>
 
               <button
                 type="button"
@@ -1797,7 +1797,7 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
                 onClick={() => setMode('cloud_api')}
                 className="w-full p-4 border-2 border-gray-200 rounded-xl text-left hover:border-gray-400 hover:bg-gray-50 transition"
               >
-                <p className="text-sm font-bold text-charcoal mb-1">Solo con DomiCita</p>
+                <p className="text-sm font-bold text-charcoal mb-1">Solo con IAEVA</p>
                 <p className="text-xs text-gray-600">
                   El bot maneja TODO. Pierdes el acceso al WhatsApp Business app del teléfono para este número.
                 </p>
@@ -1844,20 +1844,20 @@ In `app/onboarding/page.tsx`, locate the existing imports section (top of file).
 import { EmbeddedSignupLauncher } from '@/components/whatsapp/EmbeddedSignupLauncher';
 ```
 
-Run: `grep -n "FacebookSDKScript\|EmbeddedSignupLauncher" /Users/kelvin/Desktop/DomiCita/app/onboarding/page.tsx | head -5`
+Run: `grep -n "FacebookSDKScript\|EmbeddedSignupLauncher" /Users/kelvin/Desktop/IAEVA/app/onboarding/page.tsx | head -5`
 
 Expected: confirms the import was added.
 
 - [ ] **Step 8.3: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/onboarding/page.tsx" | head -10`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/onboarding/page.tsx" | head -10`
 
 Expected: No errors output for this file.
 
 - [ ] **Step 8.4: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/onboarding/page.tsx
 git commit -m "feat(onboarding): WhatsApp step lets barber choose Coexistence vs Cloud API"
 ```
@@ -1934,7 +1934,7 @@ In `app/dashboard/settings/page.tsx`, locate the current "Conectar WhatsApp" but
       onClick={() => setWhatsappMode('cloud_api')}
       className="w-full p-3 border-2 border-gray-200 rounded-lg text-left hover:border-gray-400 transition"
     >
-      <p className="text-sm font-bold">Solo con DomiCita</p>
+      <p className="text-sm font-bold">Solo con IAEVA</p>
       <p className="text-xs text-gray-600 mt-0.5">El bot maneja todo. Activación inmediata.</p>
     </button>
   </div>
@@ -1968,14 +1968,14 @@ import { EmbeddedSignupLauncher } from '@/components/whatsapp/EmbeddedSignupLaun
 
 - [ ] **Step 9.4: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/dashboard/settings/page.tsx" | head -10`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/dashboard/settings/page.tsx" | head -10`
 
 Expected: No errors output for this file.
 
 - [ ] **Step 9.5: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/dashboard/settings/page.tsx
 git commit -m "feat(settings): WhatsApp tab uses EmbeddedSignupLauncher with mode selection"
 ```
@@ -2036,14 +2036,14 @@ export async function POST(request: Request) {
 
 - [ ] **Step 10.2: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep "register-phone" | head -5`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep "register-phone" | head -5`
 
 Expected: No errors.
 
 - [ ] **Step 10.3: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/api/whatsapp/register-phone/route.ts
 git commit -m "fix(whatsapp): block /register-phone in Coexistence mode (always fails 2388001)"
 ```
@@ -2248,14 +2248,14 @@ export async function POST(request: Request) {
 
 - [ ] **Step 11.3: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep -E "(migrate-whatsapp|migrate-whatsapp-connections)" | head -10`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep -E "(migrate-whatsapp|migrate-whatsapp-connections)" | head -10`
 
 Expected: No errors.
 
 - [ ] **Step 11.4: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add scripts/migrate-whatsapp-connections.ts app/api/admin/migrate-whatsapp/route.ts
 git commit -m "feat(whatsapp): idempotent migration script + SUPER_ADMIN endpoint"
 ```
@@ -2345,7 +2345,7 @@ export async function GET(request: NextRequest) {
         if (shop.ownerNotificationPhone) {
           await sendWhatsAppMessage({
             to: shop.ownerNotificationPhone,
-            message: `🎉 Tu bot de DomiCita ya está activo en ${shop.name}. ¡Listo para vender!`,
+            message: `🎉 Tu bot de IAEVA ya está activo en ${shop.name}. ¡Listo para vender!`,
             shopId: shop.id,
           }).catch(() => null);
           notified++;
@@ -2372,7 +2372,7 @@ export async function GET(request: NextRequest) {
         const lastNotifiedKey = `notified:${shop.id}`;
         // Simple in-memory dedup by checking last update was recent enough
         const issues = [...health.critical, ...health.warnings];
-        const message = `⚠️ Tu WhatsApp en DomiCita necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://domicita.com'}/dashboard`;
+        const message = `⚠️ Tu WhatsApp en IAEVA necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://iaeva.com'}/dashboard`;
         await sendWhatsAppMessage({
           to: shop.ownerNotificationPhone,
           message,
@@ -2421,14 +2421,14 @@ jobs:
 
 - [ ] **Step 12.3: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep "cron/whatsapp-health" | head -5`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep "cron/whatsapp-health" | head -5`
 
 Expected: No errors.
 
 - [ ] **Step 12.4: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/api/cron/whatsapp-health/route.ts .github/workflows/cron-whatsapp-health.yml
 git commit -m "feat(whatsapp): hourly health-check cron with auto-repair and owner notifications"
 ```
@@ -2442,13 +2442,13 @@ git commit -m "feat(whatsapp): hourly health-check cron with auto-repair and own
 
 - [ ] **Step 13.1: Locate the dashboard layout**
 
-Run: `find /Users/kelvin/Desktop/DomiCita/app/dashboard -maxdepth 2 -name "layout.tsx" | head -3`
+Run: `find /Users/kelvin/Desktop/IAEVA/app/dashboard -maxdepth 2 -name "layout.tsx" | head -3`
 
 Expected: returns `app/dashboard/layout.tsx`.
 
 - [ ] **Step 13.2: Read the current layout**
 
-Run: `wc -l /Users/kelvin/Desktop/DomiCita/app/dashboard/layout.tsx`
+Run: `wc -l /Users/kelvin/Desktop/IAEVA/app/dashboard/layout.tsx`
 
 Open it with the Read tool to understand its structure (Server Component, where shop data is loaded).
 
@@ -2478,14 +2478,14 @@ Then, in the JSX, add this banner ABOVE the main content (before the page render
 
 - [ ] **Step 13.4: Verify TypeScript compiles**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/dashboard/layout.tsx" | head -5`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | grep "app/dashboard/layout.tsx" | head -5`
 
 Expected: No errors.
 
 - [ ] **Step 13.5: Commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add app/dashboard/layout.tsx
 git commit -m "feat(dashboard): red banner when shop has needsReconnect=true"
 ```
@@ -2501,30 +2501,30 @@ git commit -m "feat(dashboard): red banner when shop has needsReconnect=true"
 
 - [ ] **Step 14.1: Run all tests**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && pnpm test:run`
+Run: `cd /Users/kelvin/Desktop/IAEVA && pnpm test:run`
 
 Expected: All tests PASS. If any fail, fix before proceeding.
 
 - [ ] **Step 14.2: Full TypeScript check**
 
-Run: `cd /Users/kelvin/Desktop/DomiCita && npx tsc --noEmit --skipLibCheck 2>&1 | tail -30`
+Run: `cd /Users/kelvin/Desktop/IAEVA && npx tsc --noEmit --skipLibCheck 2>&1 | tail -30`
 
 Expected: No errors output (or only pre-existing unrelated errors).
 
 - [ ] **Step 14.3: Document required env vars**
 
-Open `/Users/kelvin/Desktop/DomiCita/.env.example` (create if missing). Add:
+Open `/Users/kelvin/Desktop/IAEVA/.env.example` (create if missing). Add:
 
 ```
 # WhatsApp Embedded Signup (Tech Provider model)
-WHATSAPP_SYSTEM_USER_TOKEN=     # System User token for DomiCita Tech Provider (never expires)
+WHATSAPP_SYSTEM_USER_TOKEN=     # System User token for IAEVA Tech Provider (never expires)
 META_APP_ID=                    # Facebook App ID
 FACEBOOK_APP_SECRET=            # Facebook App Secret (for code exchange + webhook HMAC)
 NEXT_PUBLIC_FB_CONFIG_ID=       # Embedded Signup config ID from Meta
 NEXT_PUBLIC_FB_SOLUTION_ID=     # NEW: Tech Provider Solution ID (optional but recommended)
 WHATSAPP_WEBHOOK_VERIFY_TOKEN=  # Verify token for webhook GET handshake
 CRON_SECRET=                    # Shared secret for cron endpoints
-APP_URL=                        # https://domicita.com (used in health-check notifications)
+APP_URL=                        # https://iaeva.com (used in health-check notifications)
 ```
 
 - [ ] **Step 14.4: Create deploy runbook**
@@ -2547,7 +2547,7 @@ Create `docs/superpowers/specs/whatsapp-onboarding-runbook.md`:
 2. Deploy code to Vercel
 3. Run migration script via admin endpoint:
    ```bash
-   curl -X POST https://domicita.com/api/admin/migrate-whatsapp \
+   curl -X POST https://iaeva.com/api/admin/migrate-whatsapp \
      -H "Authorization: Bearer <session_cookie>"
    ```
 4. Inspect output: confirm shops classified as healthy / withWarnings / flaggedForReconnect
@@ -2581,7 +2581,7 @@ UPDATE "Shop" SET "whatsappLastHealthCheckAt" = NULL WHERE id = '<shopId>';
 - [ ] **Step 14.5: Final commit**
 
 ```bash
-cd /Users/kelvin/Desktop/DomiCita
+cd /Users/kelvin/Desktop/IAEVA
 git add .env.example docs/superpowers/specs/whatsapp-onboarding-runbook.md
 git commit -m "docs(whatsapp): deploy runbook + env vars documented"
 ```

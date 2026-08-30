@@ -8,7 +8,7 @@ interface CreateOptimizedAppointmentRequest {
     serviceId: string;
     date: string;
     time: string;
-    stylistId: string;
+    professionalId: string;
     clientName: string;
     clientWhatsApp: string;
     notes?: string;
@@ -25,9 +25,9 @@ export async function POST(request: Request) {
             const data: CreateOptimizedAppointmentRequest = await request.json();
 
             // Validar campos requeridos
-            const { serviceId, date, time, stylistId, clientName, clientWhatsApp } = data;
+            const { serviceId, date, time, professionalId, clientName, clientWhatsApp } = data;
 
-            if (!serviceId || !date || !time || !stylistId || !clientName || !clientWhatsApp) {
+            if (!serviceId || !date || !time || !professionalId || !clientName || !clientWhatsApp) {
                 return NextResponse.json(
                     { error: "Missing required fields" },
                     { status: 400 }
@@ -58,16 +58,16 @@ export async function POST(request: Request) {
             }
 
             // 2. Obtener barbero
-            const stylist = await db.stylist.findFirst({
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: stylistId,
+                    id: professionalId,
                     shopId
                 }
             });
 
-            if (!stylist) {
+            if (!professional) {
                 return NextResponse.json(
-                    { error: "Stylist not found" },
+                    { error: "Professional not found" },
                     { status: 404 }
                 );
             }
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
             // 4. Verificar disponibilidad
             const existingAppointment = await db.appointment.findFirst({
                 where: {
-                    stylistId,
+                    professionalId,
                     status: { not: 'CANCELLED' },
                     OR: [
                         {
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
                     clientName,
                     clientWhatsApp,
                     serviceId,
-                    stylistId,
+                    professionalId,
                     startTime,
                     endTime,
                     clientId: client.id,
@@ -150,7 +150,7 @@ export async function POST(request: Request) {
                 include: {
                     service: true,
                     client: true,
-                    stylist: true
+                    professional: true
                 }
             });
 

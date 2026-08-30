@@ -1,12 +1,12 @@
-# Positioning — Cómo posicionar DomiCita en 10 segundos
+# Positioning — Cómo posicionar IAEVA en 10 segundos
 
-> Si no puedes terminar la frase "DomiCita es..." en 10 segundos y que el otro entienda inmediatamente, no estás listo para vender.
+> Si no puedes terminar la frase "IAEVA es..." en 10 segundos y que el otro entienda inmediatamente, no estás listo para vender.
 
 ---
 
 ## 🎯 La promesa central
 
-> **"DomiCita es el recepcionista virtual de tu WhatsApp que agenda citas, manda recordatorios y te ahorra horas a la semana — para barberías, salones de belleza y unisex en República Dominicana."**
+> **"IAEVA es el recepcionista virtual de tu WhatsApp que agenda citas, manda recordatorios y te ahorra horas a la semana — para barberías, salones de belleza y unisex en República Dominicana."**
 
 Cada palabra está pensada:
 - **"recepcionista virtual"** — metáfora que el dueño entiende sin explicar tecnología
@@ -34,7 +34,7 @@ Cada palabra está pensada:
 - Vive del día, $30-50K RD/mes
 - Usa WhatsApp todo el día, Instagram a veces
 - **Dolor**: pierde clientes cuando está cortando y no contesta. Olvida citas. No tiene control de quién viene mañana.
-- **Cómo venderle**: "Mientras tú cortas, DomiCita contesta. Cero clientes perdidos."
+- **Cómo venderle**: "Mientras tú cortas, IAEVA contesta. Cero clientes perdidos."
 - **Plan**: SOLO ($19/mes)
 
 ### Perfil 2: "María dueña de salón con equipo" (30% del mercado)
@@ -58,27 +58,27 @@ Cada palabra está pensada:
 ## 🎯 Mensajes por contexto
 
 ### Para Instagram/TikTok (15-30s)
-> "¿Te pasa que cuando estás cortando, no puedes contestar el WhatsApp y se te van los clientes? DomiCita es un asistente que contesta por ti 24/7 y te agenda las citas. Funciona en español dominicano. Es gratis para empezar."
+> "¿Te pasa que cuando estás cortando, no puedes contestar el WhatsApp y se te van los clientes? IAEVA es un asistente que contesta por ti 24/7 y te agenda las citas. Funciona en español dominicano. Es gratis para empezar."
 
 ### Para LinkedIn
-> "DomiCita ayuda a las 8,000+ barberías y 15,000 salones de belleza de República Dominicana a recuperar las 15 horas semanales que pierden contestando WhatsApp y gestionando agendas a mano. Multi-tenant, multi-sucursal, en español dominicano nativo."
+> "IAEVA ayuda a las 8,000+ barberías y 15,000 salones de belleza de República Dominicana a recuperar las 15 horas semanales que pierden contestando WhatsApp y gestionando agendas a mano. Multi-tenant, multi-sucursal, en español dominicano nativo."
 
 ### Para visita en frío (60s)
 Ver [scripts/cold-visit-pitch.md](scripts/cold-visit-pitch.md).
 
 ### Para WhatsApp directo (10s)
-> "Hola [nombre], soy [tu nombre] de DomiCita. Tenemos un asistente que contesta tu WhatsApp y agenda citas solo, hecho para barberías de RD. ¿Te paso un demo de 90 segundos?"
+> "Hola [nombre], soy [tu nombre] de IAEVA. Tenemos un asistente que contesta tu WhatsApp y agenda citas solo, hecho para barberías de RD. ¿Te paso un demo de 90 segundos?"
 
 ### Para email
 > **Asunto**: 15 horas a la semana que ahora dedicas a contestar WhatsApp
 >
-> **Cuerpo**: Hola [nombre], según los dueños de barberías que ya usan DomiCita, esa es la cantidad de tiempo que dedican a contestar mensajes y gestionar citas — tiempo que ahora se ahorran. ¿Tienes 10 minutos esta semana para un demo en vivo?
+> **Cuerpo**: Hola [nombre], según los dueños de barberías que ya usan IAEVA, esa es la cantidad de tiempo que dedican a contestar mensajes y gestionar citas — tiempo que ahora se ahorran. ¿Tienes 10 minutos esta semana para un demo en vivo?
 
 ## 🆚 Vs competencia (cuando salga el tema)
 
 Si alguien menciona Calendly, Fresha, Square Appointments, Vagaro:
 
-> "Esos son productos hechos para el mercado de USA. **No entienden cómo habla tu cliente dominicano**, no funcionan bien con WhatsApp (que es donde está tu negocio de verdad), y son 3 veces más caros. DomiCita es **hecho aquí, para aquí**."
+> "Esos son productos hechos para el mercado de USA. **No entienden cómo habla tu cliente dominicano**, no funcionan bien con WhatsApp (que es donde está tu negocio de verdad), y son 3 veces más caros. IAEVA es **hecho aquí, para aquí**."
 
 Si menciona competidores locales (todavía no hay grandes):
 > "Bueno, somos diferentes en X. Pero la mejor prueba es probarnos 3 meses gratis. Si te gusta más el otro, sigues con ellos. ¿Te interesa probar?"
@@ -109,16 +109,16 @@ Antes de cualquier comunicación, pásala por este filtro:
 ## 🔥 Mensajes de "ataque" — listos para usar
 
 ### En historia/IG
-> "¿Cuántas citas perdiste este mes porque no contestaste a tiempo el WhatsApp? Yo perdía 5-8 a la semana antes de usar DomiCita. — Carlos, Barbería Elite, Santo Domingo"
+> "¿Cuántas citas perdiste este mes porque no contestaste a tiempo el WhatsApp? Yo perdía 5-8 a la semana antes de usar IAEVA. — Carlos, Barbería Elite, Santo Domingo"
 
 ### En reel
-> "POV: Estás haciendo un fade y el celular suena. Llamada perdida. WhatsApp sin contestar. Cliente se fue con la competencia. **Esto deja de pasar con DomiCita**."
+> "POV: Estás haciendo un fade y el celular suena. Llamada perdida. WhatsApp sin contestar. Cliente se fue con la competencia. **Esto deja de pasar con IAEVA**."
 
 ### En historia de testimonio
-> "Antes contestaba mensajes hasta las 11pm. Ahora DomiCita responde por mí y yo descanso. Te lo recomiendo. — [Dueño], [Salón]"
+> "Antes contestaba mensajes hasta las 11pm. Ahora IAEVA responde por mí y yo descanso. Te lo recomiendo. — [Dueño], [Salón]"
 
 ### En post de problema/solución
-> "Una barbería pierde en promedio **8-15 clientes al mes** porque no contesta a tiempo. A $500 RD por servicio = $4,000-$7,500 RD perdidos. DomiCita cuesta $19 USD/mes. Tú decides."
+> "Una barbería pierde en promedio **8-15 clientes al mes** porque no contesta a tiempo. A $500 RD por servicio = $4,000-$7,500 RD perdidos. IAEVA cuesta $19 USD/mes. Tú decides."
 
 ---
 

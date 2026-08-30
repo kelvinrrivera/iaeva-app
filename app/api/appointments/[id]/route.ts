@@ -130,7 +130,7 @@ export async function PATCH(
                 include: {
                     service: true,
                     client: true,
-                    stylist: true,
+                    professional: true,
                 }
             });
 

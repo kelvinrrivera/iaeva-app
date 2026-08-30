@@ -8,7 +8,7 @@
 - [ ] Demo shop funciona end-to-end (probado con un amigo)
 - [ ] Lista de 25 barberías/salones con dirección + IG/teléfono
 - [ ] 50 one-pagers impresos
-- [ ] Camiseta DomiCita lavada y planchada
+- [ ] Camiseta IAEVA lavada y planchada
 - [ ] 30 stickers
 - [ ] Celular cargado, batería extra
 - [ ] Hoja de cálculo abierta para tracking del día
@@ -30,7 +30,7 @@
 
 ### 1:00 - 2:00 PM · Almuerzo + tracking
 - Anota en hoja: visitadas, contactos hechos, demos dados, sí/no, próximo paso
-- Aprovecha para postear en IG: "Hoy visitando barberías en Naco — buscando los primeros 10 que prueben DomiCita gratis"
+- Aprovecha para postear en IG: "Hoy visitando barberías en Naco — buscando los primeros 10 que prueben IAEVA gratis"
 
 ### 2:30 - 5:30 PM · Bloque 2 (3-4 barberías más)
 - Repite
@@ -41,7 +41,7 @@
 - Tracking final del día
 
 ### 7:00 - 9:00 PM · Familia/descanso
-- No tocas el celular para DomiCita
+- No tocas el celular para IAEVA
 - Si dejaste un onboarding pendiente, lo cierras AHORA en 20 min
 
 ### Meta del lunes
@@ -55,7 +55,7 @@
 
 ### 9:00 AM
 - **PRIMERA TAREA**: contactas a quien hizo onboarding ayer:
-  > "Hola [nombre], buen día. ¿Cómo te fue con DomiCita ayer? ¿Algún cliente lo usó? Estoy aquí para cualquier cosa."
+  > "Hola [nombre], buen día. ¿Cómo te fue con IAEVA ayer? ¿Algún cliente lo usó? Estoy aquí para cualquier cosa."
 
 ### Resto del día
 - Repite la rutina del lunes con otras 5-8 barberías
@@ -105,7 +105,7 @@
 #### 9:00 - 11:00 AM
 - Llama (no WhatsApp) a los que dijeron "déjame pensarlo" del lunes/martes
 - Guion corto:
-  > "Hola [nombre], te llamo de DomiCita. Después de hablar contigo el lunes me quedó la duda — ¿te interesa que pasemos los próximos 3 meses gratis o prefieres ver más detalle primero?"
+  > "Hola [nombre], te llamo de IAEVA. Después de hablar contigo el lunes me quedó la duda — ¿te interesa que pasemos los próximos 3 meses gratis o prefieres ver más detalle primero?"
 
 #### 11:00 - 1:00 PM · Visitas (3-4 más)
 
@@ -131,7 +131,7 @@
 
 #### 9:00 - 12:00 PM · Empuje final
 - Visitas a los pendientes más calientes
-- Pitch directo: "Hoy es viernes, ¿quieres que entre el fin de semana y cierre con DomiCita el lunes?"
+- Pitch directo: "Hoy es viernes, ¿quieres que entre el fin de semana y cierre con IAEVA el lunes?"
 
 #### 12:00 - 2:00 PM · Almuerzo + análisis
 - Compila números de la semana
@@ -144,7 +144,7 @@
 
 #### 5:00 - 7:00 PM · Contenido del fin de semana
 - Programa posts para sábado/domingo
-- Reel del "balance de la semana" (ej: "Esta semana DomiCita le ahorró X horas a 7 barberías")
+- Reel del "balance de la semana" (ej: "Esta semana IAEVA le ahorró X horas a 7 barberías")
 
 ### Meta del viernes
 - Total semana: 25-30 visitas

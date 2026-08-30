@@ -20,7 +20,7 @@ import type { ShopType } from '@prisma/client';
 import { connectWhatsAppToShop } from '@/lib/whatsapp/embedded-signup';
 
 function tempEmail(): string {
-  return `temp_${randomBytes(8).toString('hex')}@domicita.internal`;
+  return `temp_${randomBytes(8).toString('hex')}@iaeva.internal`;
 }
 
 function tempId(): string {
@@ -31,7 +31,7 @@ function tempId(): string {
  * Validation schema for onboarding completion
  */
 const completeOnboardingSchema = z.object({
-  shopType: z.enum(['BARBERSHOP', 'BEAUTY_SALON', 'HYBRID']),
+  shopType: z.enum(['DENTAL_CLINIC', 'AESTHETIC_CENTER', 'THERAPY_CENTER']),
   shopName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   shopPhone: z.string().optional(),
   shopAddress: z.string().min(5, 'La dirección es requerida'),

@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import type { Shop, Service, Stylist, ShopAvailability } from '@prisma/client';
+import type { Shop, Service, Professional, ShopAvailability } from '@prisma/client';
 import { getGeminiResponse, DEFAULT_MODEL } from '@/lib/gemini';
 import { prisma } from '@/lib/db';
 import { checkRateLimit, extractIP } from '@/lib/rate-limit';
@@ -20,7 +20,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 interface DemoShopData {
   shop: Shop;
   services: Service[];
-  stylists: Stylist[];
+  professionals: Professional[];
   shopHours: ShopAvailability[];
 }
 
@@ -62,14 +62,14 @@ export async function POST(request: NextRequest) {
   // Load demo shop data from cache or DB
   const now = Date.now();
   if (!demoCache || now > demoCache.expiresAt) {
-    const [shop, services, stylists, shopHours] = await Promise.all([
+    const [shop, services, professionals, shopHours] = await Promise.all([
       prisma.shop.findUnique({ where: { id: DEMO_SHOP_ID } }),
       prisma.service.findMany({ where: { shopId: DEMO_SHOP_ID, isActive: true } }),
-      prisma.stylist.findMany({ where: { shopId: DEMO_SHOP_ID } }),
+      prisma.professional.findMany({ where: { shopId: DEMO_SHOP_ID } }),
       prisma.shopAvailability.findMany({ where: { shopId: DEMO_SHOP_ID } }),
     ]);
     if (shop) {
-      demoCache = { data: { shop, services, stylists, shopHours }, expiresAt: now + CACHE_TTL_MS };
+      demoCache = { data: { shop, services, professionals, shopHours }, expiresAt: now + CACHE_TTL_MS };
     }
   }
 
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { shop, services, stylists, shopHours } = demoCache.data;
+  const { shop, services, professionals, shopHours } = demoCache.data;
 
   const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const horariosTexto = shopHours
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     .map(s => `- ${s.name}: RD$${s.price} (${s.duration} min)${s.description ? ' — ' + s.description : ''}`)
     .join('\n');
 
-  const estilistasTexto = stylists.map(s => s.name).join(', ');
+  const estilistasTexto = professionals.map(s => s.name).join(', ');
 
   // Obtener fecha/hora actual en RD
   const ahoraRD = new Date().toLocaleString('es-DO', {

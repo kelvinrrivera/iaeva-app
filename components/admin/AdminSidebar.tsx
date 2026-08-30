@@ -38,7 +38,7 @@ export default function AdminSidebar() {
             DC
           </div>
           <div>
-            <p className="text-sm font-bold leading-tight">DomiCita</p>
+            <p className="text-sm font-bold leading-tight">IAEVA</p>
             <p className="text-[10px] uppercase tracking-wider text-fuchsia-300">Owner Console</p>
           </div>
         </div>

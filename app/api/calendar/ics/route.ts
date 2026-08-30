@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       data: { icsToken: token },
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://domicita.com';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://iaeva.com';
     const feedUrl = `${baseUrl}/api/calendar/feed/${token}`;
 
     return NextResponse.json({ token, feedUrl });

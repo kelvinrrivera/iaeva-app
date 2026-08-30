@@ -6,10 +6,10 @@ export async function GET(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
         try {
             const { searchParams } = new URL(request.url);
-            const stylistId = searchParams.get("stylistId");
+            const professionalId = searchParams.get("professionalId");
 
-            if (!stylistId) {
-                return NextResponse.json({ error: "stylistId is required" }, { status: 400 });
+            if (!professionalId) {
+                return NextResponse.json({ error: "professionalId is required" }, { status: 400 });
             }
 
             const shopId = authUser.shopId;
@@ -22,19 +22,19 @@ export async function GET(request: Request) {
             }
 
             // 🔒 SECURITY: Verificar que el barbero pertenezca al shop del usuario
-            const stylist = await db.stylist.findFirst({
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: stylistId,
+                    id: professionalId,
                     shopId
                 }
             });
 
-            if (!stylist) {
-                return NextResponse.json({ error: "Stylist not found" }, { status: 404 });
+            if (!professional) {
+                return NextResponse.json({ error: "Professional not found" }, { status: 404 });
             }
 
             const blocks = await db.timeBlock.findMany({
-                where: { stylistId },
+                where: { professionalId },
                 orderBy: { startTime: "asc" }
             });
 
@@ -60,15 +60,15 @@ export async function POST(request: Request) {
             }
 
             // 🔒 SECURITY: Verificar que el barbero pertenezca al shop del usuario
-            const stylist = await db.stylist.findFirst({
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: data.stylistId,
+                    id: data.professionalId,
                     shopId
                 }
             });
 
-            if (!stylist) {
-                return NextResponse.json({ error: "Stylist not found in your shop" }, { status: 404 });
+            if (!professional) {
+                return NextResponse.json({ error: "Professional not found in your shop" }, { status: 404 });
             }
 
             const block = await db.timeBlock.create({
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
                     type: (data.type || "BREAK").toUpperCase(),
                     startTime: new Date(data.startTime),
                     endTime: new Date(data.endTime),
-                    stylistId: data.stylistId
+                    professionalId: data.professionalId
                 }
             });
 
@@ -112,11 +112,11 @@ export async function DELETE(request: Request) {
             const block = await db.timeBlock.findUnique({
                 where: { id },
                 include: {
-                    stylist: true
+                    professional: true
                 }
             });
 
-            if (!block || block.stylist.shopId !== shopId) {
+            if (!block || block.professional.shopId !== shopId) {
                 return NextResponse.json({ error: "Time block not found" }, { status: 404 });
             }
 

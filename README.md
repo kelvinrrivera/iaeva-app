@@ -30,7 +30,7 @@ Este repo es un fork **totalmente independiente** de Domicita. Nunca debe tocar:
 - Cuenta Stripe de Domicita
 - Número WhatsApp de Domicita
 - Repo git de Domicita
-- DNS de domicita.com
+- DNS de iaeva.com
 
 Ver `docs/OPERATIONS.md` para verificaciones obligatorias antes de cualquier `git push`, migration o cambio de webhook.
 

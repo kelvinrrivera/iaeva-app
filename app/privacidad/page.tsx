@@ -3,8 +3,8 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidad | DomiCita',
-  description: 'Política de privacidad de DomiCita — cómo recopilamos, usamos y protegemos tu información personal.',
+  title: 'Política de Privacidad | IAEVA',
+  description: 'Política de privacidad de IAEVA — cómo recopilamos, usamos y protegemos tu información personal.',
 };
 
 export default function PrivacidadPage() {
@@ -30,10 +30,10 @@ export default function PrivacidadPage() {
             <p className="text-slate-600 leading-relaxed">
               <strong>Rivera Digital Media S.R.L.</strong> (en adelante &quot;la Empresa&quot;), con RNC 014-0016893-4, domiciliada en
               Santo Domingo, República Dominicana, es la entidad responsable del tratamiento de los datos personales
-              recopilados a través de la plataforma <strong>DomiCita</strong> (en adelante &quot;la Plataforma&quot;).
+              recopilados a través de la plataforma <strong>IAEVA</strong> (en adelante &quot;la Plataforma&quot;).
             </p>
             <p className="text-slate-600 leading-relaxed">
-              Correo electrónico de contacto: <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a><br />
+              Correo electrónico de contacto: <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a><br />
               Teléfono: <a href="tel:+18298737273" className="text-accent hover:underline">829-873-7273</a>
             </p>
           </section>
@@ -95,7 +95,7 @@ export default function PrivacidadPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">6. Integración con WhatsApp Business (Meta Platforms)</h2>
             <p className="text-slate-600 leading-relaxed mb-3">
-              DomiCita es un Proveedor Tecnológico (Tech Provider) oficial de Meta Platforms para WhatsApp Business API.
+              IAEVA es un Proveedor Tecnológico (Tech Provider) oficial de Meta Platforms para WhatsApp Business API.
               Cuando un negocio conecta su cuenta de WhatsApp Business a través de Embedded Signup, solicitamos los
               siguientes permisos de Meta:
             </p>
@@ -147,19 +147,19 @@ export default function PrivacidadPage() {
             <p className="text-slate-600 leading-relaxed">
               Si conectaste tu cuenta de WhatsApp Business mediante Facebook Login y deseas que eliminemos los datos
               asociados a tu cuenta de Facebook, Meta proporciona un mecanismo automático. Puedes solicitar la
-              eliminación desde la configuración de tu cuenta de Facebook (Apps and Websites → DomiCita → Remove).
+              eliminación desde la configuración de tu cuenta de Facebook (Apps and Websites → IAEVA → Remove).
               Meta enviará una notificación a nuestro sistema y procesaremos la eliminación dentro de 30 días.
             </p>
             <p className="text-slate-600 leading-relaxed mt-2">
               Endpoint de eliminación de datos (uso técnico de Meta):
               {' '}
               <a href="/api/facebook/data-deletion" className="text-accent hover:underline font-mono text-sm">
-                https://domicita.com/api/facebook/data-deletion
+                https://iaeva.com/api/facebook/data-deletion
               </a>
             </p>
             <p className="text-slate-600 leading-relaxed mt-2">
               Adicionalmente, puedes escribirnos directamente a{' '}
-              <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a>{' '}
+              <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a>{' '}
               solicitando la eliminación de cualquier dato personal, y responderemos en un plazo máximo de 15 días hábiles.
             </p>
           </section>
@@ -177,7 +177,7 @@ export default function PrivacidadPage() {
               <li><strong>Portabilidad:</strong> recibir tus datos en un formato estructurado.</li>
             </ul>
             <p className="text-slate-600 leading-relaxed mt-3">
-              Para ejercer estos derechos, contacta a <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a>.
+              Para ejercer estos derechos, contacta a <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a>.
               Responderemos en un plazo máximo de 15 días hábiles.
             </p>
           </section>
@@ -204,7 +204,7 @@ export default function PrivacidadPage() {
               <strong>Rivera Digital Media S.R.L.</strong><br />
               RNC: 014-0016893-4<br />
               Santo Domingo, República Dominicana<br />
-              <a href="mailto:hola@domicita.com" className="text-accent hover:underline">hola@domicita.com</a> · 829-873-7273
+              <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>
 

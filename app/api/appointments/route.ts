@@ -54,8 +54,8 @@ export async function GET(request: Request) {
                 where.status = queryValidation.data.status;
             }
 
-            if (queryValidation.data.stylistId) {
-                where.stylistId = queryValidation.data.stylistId;
+            if (queryValidation.data.professionalId) {
+                where.professionalId = queryValidation.data.professionalId;
             }
 
             if (queryValidation.data.clientId) {
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
                 include: {
                     service: true,
                     client: true,
-                    stylist: true,
+                    professional: true,
                 },
                 orderBy: {
                     startTime: "asc"
@@ -130,17 +130,17 @@ export async function POST(request: Request) {
                 );
             }
 
-            // Verify stylist belongs to user's shop
-            const stylist = await db.stylist.findFirst({
+            // Verify professional belongs to user's shop
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: appointmentData.stylistId,
-                    shopId, // 🔒 SECURITY: Stylist must belong to user's shop
+                    id: appointmentData.professionalId,
+                    shopId, // 🔒 SECURITY: Professional must belong to user's shop
                 }
             });
 
-            if (!stylist) {
+            if (!professional) {
                 return NextResponse.json(
-                    { error: "Stylist not found" },
+                    { error: "Professional not found" },
                     { status: 404 }
                 );
             }
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
                     clientName: appointmentData.clientName,
                     clientWhatsApp: appointmentData.clientWhatsApp,
                     serviceId: appointmentData.serviceId,
-                    stylistId: appointmentData.stylistId,
+                    professionalId: appointmentData.professionalId,
                     startTime: new Date(appointmentData.startTime),
                     endTime: new Date(appointmentData.endTime),
                     clientId: client.id,
@@ -180,7 +180,7 @@ export async function POST(request: Request) {
                 include: {
                     service: true,
                     client: true,
-                    stylist: true,
+                    professional: true,
                 }
             });
 
@@ -209,7 +209,7 @@ export async function POST(request: Request) {
                 clientName: appointment.clientName,
                 serviceName: appointment.service.name,
                 date: appointment.startTime,
-                professionalName: appointment.stylist.name,
+                professionalName: appointment.professional.name,
             }).catch((err) => console.error("Owner new booking notify error:", err));
 
             return NextResponse.json(appointment, { status: 201 });

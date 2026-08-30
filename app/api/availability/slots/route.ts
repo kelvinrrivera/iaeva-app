@@ -21,14 +21,14 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const dateStr = searchParams.get("date"); // YYYY-MM-DD
         const serviceId = searchParams.get("serviceId");
-        const stylistId = searchParams.get("stylistId") || "cmlmx6k5i0000un2glxt5hsg2"; // Default for demo
+        const professionalId = searchParams.get("professionalId") || "cmlmx6k5i0000un2glxt5hsg2"; // Default for demo
 
-        console.log("DEBUG: Slots Request:", { dateStr, serviceId, stylistId });
+        console.log("DEBUG: Slots Request:", { dateStr, serviceId, professionalId });
 
         if (!dateStr || !serviceId) {
             return NextResponse.json({
                 error: "Missing required params",
-                received: { dateStr, serviceId, stylistId }
+                received: { dateStr, serviceId, professionalId }
             }, { status: 400 });
         }
 
@@ -41,9 +41,9 @@ export async function GET(request: Request) {
         });
         if (!service) return NextResponse.json({ error: "Service not found" }, { status: 404 });
 
-        // 2. Get Stylist availability for this day of week
+        // 2. Get Professional availability for this day of week
         const availability = await db.availability.findFirst({
-            where: { stylistId, dayOfWeek }
+            where: { professionalId, dayOfWeek }
         });
         if (!availability) return NextResponse.json([]); // Not working this day
 
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
         // 3. Get existing Appointments for this day
         const appointments = await db.appointment.findMany({
             where: {
-                stylistId,
+                professionalId,
                 startTime: { gte: startOfDay(date), lte: endOfDay(date) },
                 status: { not: "CANCELLED" }
             }
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
         // 4. Get Time Blocks (Breaks/Vacations) for this day
         const blocks = await db.timeBlock.findMany({
             where: {
-                stylistId,
+                professionalId,
                 startTime: { gte: startOfDay(date), lte: endOfDay(date) }
             }
         });
@@ -78,16 +78,16 @@ export async function GET(request: Request) {
         const [shopStartH, shopStartM] = shopAvailability.startTime.split(":").map(Number);
         const [shopEndH, shopEndM] = shopAvailability.endTime.split(":").map(Number);
 
-        const [stylistStartH, stylistStartM] = availability.startTime.split(":").map(Number);
-        const [stylistEndH, stylistEndM] = availability.endTime.split(":").map(Number);
+        const [professionalStartH, professionalStartM] = availability.startTime.split(":").map(Number);
+        const [professionalEndH, professionalEndM] = availability.endTime.split(":").map(Number);
 
         // Effective Start (Intersection)
-        const effectiveStartH = Math.max(shopStartH, stylistStartH);
-        const effectiveStartM = Math.max(shopStartM, stylistStartM);
+        const effectiveStartH = Math.max(shopStartH, professionalStartH);
+        const effectiveStartM = Math.max(shopStartM, professionalStartM);
 
         // Effective End (Intersection)
-        const effectiveEndH = Math.min(shopEndH, stylistEndH);
-        const effectiveEndM = Math.min(shopEndM, stylistEndM);
+        const effectiveEndH = Math.min(shopEndH, professionalEndH);
+        const effectiveEndM = Math.min(shopEndM, professionalEndM);
 
         let currentSlot = setMinutes(setHours(startOfDay(date), effectiveStartH), effectiveStartM);
         const dayEnd = setMinutes(setHours(startOfDay(date), effectiveEndH), effectiveEndM);

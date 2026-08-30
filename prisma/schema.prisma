@@ -16,7 +16,7 @@ enum Role {
   SUPER_ADMIN     // SaaS Owner
   ORG_ADMIN       // Shop Owner
   TEAM_LEADER     // Manager of a specific team/branch
-  PROFESSIONAL    // Staff member (Stylist)
+  PROFESSIONAL    // Staff member (Professional)
   CUSTOMER        // Registered client
 }
 
@@ -25,21 +25,21 @@ enum Role {
 // ==========================================
 
 enum ShopType {
-  BARBERSHOP      // Solo barbería
-  BEAUTY_SALON    // Solo salón de belleza
-  HYBRID          // Mixto (barbería + belleza)
+  DENTAL_CLINIC
+  AESTHETIC_CENTER
+  THERAPY_CENTER
+  WELLNESS_CENTER
+  OTHER
 }
 
 enum ServiceType {
-  // Barbería
-  HAIRCUT
-  BEARD
-  // Belleza
-  COLOR
-  STYLING
-  FACIAL
-  // Tratamientos capilares
+  CONSULTATION
   TREATMENT
+  CHECKUP
+  CLEANING
+  PROCEDURE
+  SESSION
+  OTHER
 }
 
 enum AppointmentStatus {
@@ -126,7 +126,7 @@ model Shop {
   ownerNotificationPhone String?                // Personal number for owner notifications (E.164 format)
 
   plan                   Plan                   @default(TEAM)
-  shopType               ShopType               @default(BARBERSHOP)
+  shopType               ShopType               @default(DENTAL_CLINIC)
   description            String?
   email                  String?
   logoUrl                String?
@@ -170,7 +170,7 @@ model Shop {
 
   faq                    FAQ[]
   services               Service[]
-  stylists               Stylist[]
+  professionals               Professional[]
   hours                  ShopAvailability[]
   memberships            Membership[]
   teams                  Team[]
@@ -231,7 +231,7 @@ model ShopAvailability {
   shop      Shop     @relation(fields: [shopId], references: [id])
 }
 
-model Stylist {
+model Professional {
   id           String         @id @default(cuid())
   name         String
   email        String?        @unique
@@ -255,6 +255,7 @@ model Service {
   price        Float
   duration     Int          // in minutes
   bufferTime   Int          @default(0)
+  prepInstructions String?  // Health/Aesthetic prep instructions (e.g. "Fast for 8 hours")
   serviceType  ServiceType
   shopId       String
 
@@ -279,17 +280,17 @@ model TimeBlock {
   type      String   
   startTime DateTime
   endTime   DateTime
-  stylistId String
+  professionalId String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  stylist   Stylist  @relation(fields: [stylistId], references: [id])
+  professional   Professional  @relation(fields: [professionalId], references: [id])
 }
 
 model Appointment {
   id                  String             @id @default(cuid())
   clientName          String
   clientWhatsApp      String
-  stylistId           String
+  professionalId           String
   serviceId           String
   shopId              String             // 🔒 SECURITY: Tenant isolation
   locationId          String?            // Optional location
@@ -320,7 +321,7 @@ model Appointment {
   clientId       String?
   client         Client?            @relation(fields: [clientId], references: [id])
   service        Service            @relation(fields: [serviceId], references: [id])
-  stylist        Stylist            @relation(fields: [stylistId], references: [id])
+  professional        Professional            @relation(fields: [professionalId], references: [id])
   shop           Shop               @relation(fields: [shopId], references: [id])
   location       Location?          @relation(fields: [locationId], references: [id])
   appointmentServices AppointmentService[]
@@ -328,7 +329,7 @@ model Appointment {
   @@index([shopId, startTime])
   @@index([shopId, status, startTime])
   @@index([clientId, status])
-  @@index([stylistId, startTime])
+  @@index([professionalId, startTime])
   @@index([locationId])
   @@index([paidAt])
 }
@@ -377,13 +378,13 @@ model ChatHistory {
 
 model Availability {
   id        String   @id @default(cuid())
-  stylistId String
+  professionalId String
   dayOfWeek Int
   startTime String
   endTime   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  stylist   Stylist  @relation(fields: [stylistId], references: [id])
+  professional   Professional  @relation(fields: [professionalId], references: [id])
 }
 
 model FAQ {
@@ -428,7 +429,7 @@ model Location {
   updatedAt       DateTime     @updatedAt
 
   shop            Shop         @relation(fields: [shopId], references: [id])
-  stylists        Stylist[]
+  professionals        Professional[]
   appointments    Appointment[]
 
   @@index([shopId])
@@ -596,7 +597,7 @@ model WalkIn {
   shopId         String
   clientName     String
   serviceId      String?
-  stylistId      String?
+  professionalId      String?
   whatsappNumber String?   // Para notificación automática 15 min antes
   arrivedAt      DateTime  @default(now())
   servedAt       DateTime?
@@ -686,7 +687,7 @@ model OtpCode {
 // ==========================================
 // MEMBERSHIPS / PACKS (prepaid bundles)
 // Shop-defined plans that grant N services to a client.
-// DomiCita doesn't process the payment — the shop collects offline
+// IAEVA doesn't process the payment — the shop collects offline
 // (cash, transfer, their own Stripe) and we just track the balance.
 // ==========================================
 

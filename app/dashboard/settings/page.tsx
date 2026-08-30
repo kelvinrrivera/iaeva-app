@@ -830,7 +830,7 @@ export default function SettingsPage() {
                                         disabled={verifyingPhone}
                                         className="w-full p-4 border-2 border-gray-200 rounded-xl text-left hover:border-gray-400 hover:bg-gray-50 transition disabled:opacity-50"
                                     >
-                                        <p className="text-sm font-bold">Solo con DomiCita</p>
+                                        <p className="text-sm font-bold">Solo con IAEVA</p>
                                         <p className="text-xs text-gray-600 mt-0.5">El bot maneja todo. Activación inmediata.</p>
                                     </button>
                                 </div>
@@ -1227,7 +1227,7 @@ function TemplateStatusCard({ shopId }: { shopId?: string }) {
                     <button
                         onClick={reseed}
                         disabled={syncing}
-                        title="Elimina plantillas en borrador, pendientes o rechazadas (en Meta y en DomiCita) y las recrea con el contenido actual"
+                        title="Elimina plantillas en borrador, pendientes o rechazadas (en Meta y en IAEVA) y las recrea con el contenido actual"
                         className="text-xs font-semibold text-gray-400 hover:text-charcoal px-2.5 py-2 rounded-lg transition-colors disabled:opacity-50"
                     >
                         Regenerar

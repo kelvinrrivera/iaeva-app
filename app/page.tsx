@@ -37,7 +37,7 @@ import {
 const faqs = [
   {
     question: "¿Cómo funciona exactamente?",
-    answer: "Conectamos tu WhatsApp Business con DomiCita. Cuando un cliente escribe, el asistente responde de forma natural, entiende el lenguaje dominicano y agenda la cita en tu calendario en tiempo real. Tú recibes una notificación en tu celular y listo — el cliente está agendado sin que hayas movido un dedo."
+    answer: "Conectamos tu WhatsApp Business con IAEVA. Cuando un cliente escribe, el asistente responde de forma natural, entiende el lenguaje dominicano y agenda la cita en tu calendario en tiempo real. Tú recibes una notificación en tu celular y listo — el cliente está agendado sin que hayas movido un dedo."
   },
   {
     question: "¿Qué pasa si el cliente quiere hablar con una persona?",
@@ -49,11 +49,11 @@ const faqs = [
   },
   {
     question: "¿Tengo que tener el teléfono encendido siempre?",
-    answer: "No. DomiCita corre en la nube — el chatbot sigue respondiendo aunque tu teléfono esté apagado, sin señal o en otro país. Los recordatorios también se envían solos. Tú solo abres la app cuando quieres revisar las citas."
+    answer: "No. IAEVA corre en la nube — el chatbot sigue respondiendo aunque tu teléfono esté apagado, sin señal o en otro país. Los recordatorios también se envían solos. Tú solo abres la app cuando quieres revisar las citas."
   },
   {
     question: "¿Cómo funciona el sistema de membresías?",
-    answer: "Creas un bono — por ejemplo '5 cortes por RD$2,000'. El cliente te paga directamente (efectivo, transferencia, como prefieras — DomiCita no toca el dinero). En el sistema le asignas el bono y cada vez que viene, descontamos 1 servicio automáticamente. Tú ves el saldo de cada cliente en tiempo real."
+    answer: "Creas un bono — por ejemplo '5 cortes por RD$2,000'. El cliente te paga directamente (efectivo, transferencia, como prefieras — IAEVA no toca el dinero). En el sistema le asignas el bono y cada vez que viene, descontamos 1 servicio automáticamente. Tú ves el saldo de cada cliente en tiempo real."
   },
   {
     question: "¿Puedo usarlo si tengo varios profesionales?",
@@ -81,7 +81,7 @@ const powerFeatures = [
     icon: LayoutGrid,
     tag: 'Optimización de agenda',
     title: 'Llena tu día como Tetris',
-    description: 'DomiCita no solo te dice qué horarios están libres — calcula cuáles llenan mejor tu día. Cuando un cliente pregunta "¿cuándo tienes?", el bot ofrece primero los horarios que se pegan a tus citas existentes y evita huecos muertos de 15 a 45 minutos (los que casi nunca se venden). Resultado: más sillas ocupadas con el mismo equipo.',
+    description: 'IAEVA no solo te dice qué horarios están libres — calcula cuáles llenan mejor tu día. Cuando un cliente pregunta "¿cuándo tienes?", el bot ofrece primero los horarios que se pegan a tus citas existentes y evita huecos muertos de 15 a 45 minutos (los que casi nunca se venden). Resultado: más sillas ocupadas con el mismo equipo.',
     highlights: ['Prioriza slots pegados a citas existentes para llenar bloques completos', 'Evita huecos huérfanos de 5-45 min que casi nunca se venden', 'Premia primera y última cita del día para arrancar y cerrar limpio', 'Hasta 20% más sillas ocupadas sin trabajar más horas'],
   },
   {
@@ -102,7 +102,7 @@ const powerFeatures = [
     icon: Mic,
     tag: 'Notas de Voz',
     title: 'Hablan como hablan — audios y todo',
-    description: 'Tus clientes mandan audios en WhatsApp y DomiCita los transcribe automáticamente en español dominicano. El bot entiende el audio como si fuera texto y responde igual.',
+    description: 'Tus clientes mandan audios en WhatsApp y IAEVA los transcribe automáticamente en español dominicano. El bot entiende el audio como si fuera texto y responde igual.',
     highlights: ['Transcripción instantánea de audios de WhatsApp', 'Español dominicano: entiende acento y jerga local', 'Hasta 5 minutos de audio por mensaje'],
   },
   {
@@ -136,13 +136,13 @@ const powerFeatures = [
 ];
 
 const niches = [
-  { id: 'BARBERSHOP' as const, name: 'Barbería', icon: BarberIcon, description: 'Fades, cortes, barba y grooming masculino', stats: 'Hecho para barberos', popular: true },
-  { id: 'BEAUTY_SALON' as const, name: 'Salón de belleza', icon: Sparkles, description: 'Cortes, tintes, tratamientos y styling', stats: 'Pensado para estilistas', popular: false },
-  { id: 'HYBRID' as const, name: 'Salón unisex', icon: HybridIcon, description: 'Atendemos hombres, mujeres y niños', stats: 'Negocio mixto sin complicaciones', popular: false },
+  { id: 'DENTAL_CLINIC' as const, name: 'Barbería', icon: BarberIcon, description: 'Fades, cortes, barba y grooming masculino', stats: 'Hecho para barberos', popular: true },
+  { id: 'AESTHETIC_CENTER' as const, name: 'Salón de belleza', icon: Sparkles, description: 'Cortes, tintes, tratamientos y styling', stats: 'Pensado para estilistas', popular: false },
+  { id: 'THERAPY_CENTER' as const, name: 'Salón unisex', icon: HybridIcon, description: 'Atendemos hombres, mujeres y niños', stats: 'Negocio mixto sin complicaciones', popular: false },
 ];
 
 const benefits = [
-  { icon: TrendingUp, title: '+35% más citas', description: 'Los negocios que usan DomiCita reportan un 35% más de reservas porque los clientes agendan cuando quieren — a las 11PM, un domingo, en cualquier momento.' },
+  { icon: TrendingUp, title: '+35% más citas', description: 'Los negocios que usan IAEVA reportan un 35% más de reservas porque los clientes agendan cuando quieren — a las 11PM, un domingo, en cualquier momento.' },
   { icon: Clock, title: '15 horas libres a la semana', description: 'Deja de responder WhatsApps mientras atiendes. El bot maneja todo — citas, preguntas de precios, confirmaciones — 24/7 sin que tú muevas un dedo.' },
   { icon: Users, title: 'Hasta 70% menos no-shows', description: 'Recordatorios automáticos a las 24h, 6h, 2h y 1h antes. Los clientes confirman o cancelan — tu agenda nunca tiene sorpresas de último minuto.' },
   { icon: Zap, title: 'Operando hoy mismo', description: 'Onboarding en 5 pasos, menos de 5 minutos. Si tienes WhatsApp Business, el setup es un clic. Esa misma noche el bot ya está tomando reservas.' }
@@ -150,7 +150,7 @@ const benefits = [
 
 const testimonials = [
   { name: "Carlos Rodríguez", role: "Barbero / Dueño", business: "Barbería Elite", location: "Santo Domingo", content: "Antes perdía clientes porque no contestaba el WhatsApp cortando. Ahora el bot agenda solo y yo me concentro en los fades. Los clientes me dicen que es facilísimo.", rating: 5, initial: "C", photo: "/images/testimonial-carlos.webp" },
-  { name: "Luis Méndez", role: "Propietario", business: "The Cut RD", location: "Punta Cana", content: "Tengo 3 barberos y la cola era un desastre — gente esperando sin saber cuánto faltaba. Con DomiCita les llega el aviso por WhatsApp y nadie se va. Llenamos más sillas.", rating: 5, initial: "L", photo: "/images/testimonial-luis.webp" },
+  { name: "Luis Méndez", role: "Propietario", business: "The Cut RD", location: "Punta Cana", content: "Tengo 3 barberos y la cola era un desastre — gente esperando sin saber cuánto faltaba. Con IAEVA les llega el aviso por WhatsApp y nadie se va. Llenamos más sillas.", rating: 5, initial: "L", photo: "/images/testimonial-luis.webp" },
   { name: "María González", role: "Fundadora", business: "Belleza Total", location: "Santiago", content: "Me levanto y ya tengo citas confirmadas de la noche anterior. Es como tener una recepcionista disponible las 24 horas, sin el costo ni los dolores de cabeza.", rating: 5, initial: "M", photo: "/images/testimonial-maria.webp" }
 ];
 
@@ -171,7 +171,7 @@ function FooterContact() {
     // Decoded at runtime — bots that don't execute JS won't see real values
     // Defer to microtask to avoid setState-in-effect lint warning.
     queueMicrotask(() => {
-      const e = ['hola', 'domicita.com'].join('@');
+      const e = ['hola', 'iaeva.com'].join('@');
       const p = ['829', '873', '7273'].join('-');
       setContact({ email: e, phone: p, tel: '+1' + p.replace(/-/g, '') });
     });
@@ -223,13 +223,13 @@ export default function Home() {
           <Link className="flex items-center gap-2 group" href="/">
             <Image
               src="/logo-icon.svg"
-              alt="DomiCita logo"
+              alt="IAEVA logo"
               width={32}
               height={32}
               className="transition-transform duration-200 group-hover:scale-105"
               priority
             />
-            <span className="text-base font-bold tracking-tight text-charcoal">DomiCita</span>
+            <span className="text-base font-bold tracking-tight text-charcoal">IAEVA</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6">
@@ -370,7 +370,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-8">
               <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-charcoal mb-2">¿Qué tipo de negocio tienes?</h2>
-              <p className="text-sm text-gray-500">DomiCita se adapta a tu nicho. Elige el tuyo y empieza en menos de 5 minutos.</p>
+              <p className="text-sm text-gray-500">IAEVA se adapta a tu nicho. Elige el tuyo y empieza en menos de 5 minutos.</p>
             </div>
             <div className="grid md:grid-cols-3 gap-4 max-w-3xl mx-auto">
               {niches.map((niche) => {
@@ -461,7 +461,7 @@ export default function Home() {
                   <span className="text-xs font-semibold text-primary tracking-wide uppercase">Lo que puedes esperar</span>
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-charcoal mb-3">
-                  Por qué los negocios en RD eligen DomiCita
+                  Por qué los negocios en RD eligen IAEVA
                 </h2>
                 <p className="text-base text-gray-500 mb-8 leading-relaxed">
                   Como tener un asistente en tu negocio las 24 horas — nunca falla, nunca se ausenta y siempre representa bien tu marca.
@@ -521,7 +521,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-10">
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-charcoal mb-2">Experiencias que transforman negocios</h2>
-              <p className="text-base text-gray-500">Así es como DomiCita cambia el día a día de barberías, salones y unisex en RD</p>
+              <p className="text-base text-gray-500">Así es como IAEVA cambia el día a día de barberías, salones y unisex en RD</p>
             </div>
             <div className="grid md:grid-cols-3 gap-5">
               {testimonials.map((t) => (
@@ -615,8 +615,8 @@ export default function Home() {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div className="md:col-span-1">
               <div className="flex items-center gap-2 mb-4">
-                <Image src="/logo-icon.svg" alt="DomiCita" width={28} height={28} />
-                <span className="text-base font-bold">DomiCita</span>
+                <Image src="/logo-icon.svg" alt="IAEVA" width={28} height={28} />
+                <span className="text-base font-bold">IAEVA</span>
               </div>
               <p className="text-white/40 text-sm leading-relaxed mb-3">Sistema de gestión de citas por WhatsApp para barberías, salones de belleza y unisex en República Dominicana.</p>
               <span className="text-white/30 text-sm">Hecho en RD 🇩🇴</span>
@@ -650,7 +650,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "DomiCita",
+        "name": "IAEVA",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },

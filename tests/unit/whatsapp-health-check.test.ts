@@ -53,7 +53,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: META_APP_ID, name: 'DomiCita' },
+        whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
         subscribed_fields: ['messages', 'message_template_status_update'],
       },
     ]);
@@ -79,7 +79,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: META_APP_ID, name: 'DomiCita' },
+        whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
         subscribed_fields: ['messages', 'smb_message_echoes', 'message_template_status_update'],
       },
     ]);
@@ -107,7 +107,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: META_APP_ID, name: 'DomiCita' },
+        whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
         subscribed_fields: ['messages', 'message_template_status_update'],
       },
     ]);
@@ -152,7 +152,7 @@ describe('runHealthCheck', () => {
     });
     vi.mocked(graph.getSubscribedApps).mockResolvedValue([
       {
-        whatsapp_business_api_data: { id: META_APP_ID, name: 'DomiCita' },
+        whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
         subscribed_fields: ['messages'],   // missing smb_message_echoes
       },
     ]);

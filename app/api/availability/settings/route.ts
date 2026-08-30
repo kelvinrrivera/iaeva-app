@@ -6,10 +6,10 @@ export async function GET(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
         try {
             const { searchParams } = new URL(request.url);
-            const stylistId = searchParams.get("stylistId");
+            const professionalId = searchParams.get("professionalId");
 
-            if (!stylistId) {
-                return NextResponse.json({ error: "stylistId is required" }, { status: 400 });
+            if (!professionalId) {
+                return NextResponse.json({ error: "professionalId is required" }, { status: 400 });
             }
 
             const shopId = authUser.shopId;
@@ -22,19 +22,19 @@ export async function GET(request: Request) {
             }
 
             // 🔒 SECURITY: Verificar que el barbero pertenezca al shop
-            const stylist = await db.stylist.findFirst({
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: stylistId,
+                    id: professionalId,
                     shopId
                 }
             });
 
-            if (!stylist) {
-                return NextResponse.json({ error: "Stylist not found" }, { status: 404 });
+            if (!professional) {
+                return NextResponse.json({ error: "Professional not found" }, { status: 404 });
             }
 
             const settings = await db.availability.findMany({
-                where: { stylistId },
+                where: { professionalId },
                 orderBy: { dayOfWeek: "asc" }
             });
 
@@ -50,10 +50,10 @@ export async function POST(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
         try {
             const data = await request.json();
-            const { stylistId, schedules } = data;
+            const { professionalId, schedules } = data;
 
-            if (!stylistId) {
-                return NextResponse.json({ error: "stylistId is required" }, { status: 400 });
+            if (!professionalId) {
+                return NextResponse.json({ error: "professionalId is required" }, { status: 400 });
             }
 
             const shopId = authUser.shopId;
@@ -66,28 +66,28 @@ export async function POST(request: Request) {
             }
 
             // 🔒 SECURITY: Verificar que el barbero pertenezca al shop
-            const stylist = await db.stylist.findFirst({
+            const professional = await db.professional.findFirst({
                 where: {
-                    id: stylistId,
+                    id: professionalId,
                     shopId
                 }
             });
 
-            if (!stylist) {
-                return NextResponse.json({ error: "Stylist not found in your shop" }, { status: 404 });
+            if (!professional) {
+                return NextResponse.json({ error: "Professional not found in your shop" }, { status: 404 });
             }
 
             // Transactions to clear and set new availability
             await db.$transaction(async (tx) => {
                 await tx.availability.deleteMany({
-                    where: { stylistId }
+                    where: { professionalId }
                 });
 
                 const activeSchedules = schedules.filter((s: any) => s.active);
                 if (activeSchedules.length > 0) {
                     await tx.availability.createMany({
                         data: activeSchedules.map((s: any) => ({
-                            stylistId,
+                            professionalId,
                             dayOfWeek: s.dayOfWeek,
                             startTime: s.startTime,
                             endTime: s.endTime

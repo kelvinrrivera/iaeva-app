@@ -10,7 +10,7 @@ Mientras abres la laptop:
 > "Listo, vamos en orden. Va a tomar 15 minutos. Te voy a hacer unas preguntas sobre tu negocio, conecto WhatsApp, te lo demuestro funcionando, y nos vamos. ¿OK?"
 
 Necesitas:
-- Laptop/tablet con DomiCita abierto en modo admin
+- Laptop/tablet con IAEVA abierto en modo admin
 - Acceso al teléfono del cliente
 - Su Instagram (para etiquetar luego)
 
@@ -22,7 +22,7 @@ Preguntas (sin form, en conversación):
 3. "¿Cuántos barberos/estilistas trabajan aquí?"
 4. "Hora de abrir y cerrar — lunes a sábado normal?"
 
-Lo introduces en DomiCita admin.
+Lo introduces en IAEVA admin.
 
 ### Minuto 4-8 — Servicios
 
@@ -46,14 +46,14 @@ Típico de barbería:
 - Si normal → "Te lo cambio a Business gratis en 2 min" (luego conectas)
 
 Pasos en orden:
-1. En DomiCita → Settings → WhatsApp → Conectar
+1. En IAEVA → Settings → WhatsApp → Conectar
 2. Popup de Meta se abre
 3. Cliente entra con su Facebook personal o de negocio
 4. Selecciona Business Portfolio (o crea)
 5. Selecciona WABA (o crea)
 6. Selecciona número (el de su negocio)
 7. Verificación OTP al celular del cliente
-8. Vuelve a DomiCita y dice "Conectado ✅"
+8. Vuelve a IAEVA y dice "Conectado ✅"
 
 **Si algo falla**: tranquilo, persiste. Cliente nuevo es paciente la primera vez.
 
@@ -82,13 +82,13 @@ Quiero corte clásico mañana en la tarde
 
 El bot muestra slots. Eliges uno. Confirma cita.
 
-> "Mira: tu primera cita por DomiCita ya está en tu calendario. Vamos al dashboard."
+> "Mira: tu primera cita por IAEVA ya está en tu calendario. Vamos al dashboard."
 
 Muéstrale la cita en su calendario en la app.
 
 ### Minuto 13-15 — Cierre
 
-> "Listo. DomiCita está activo. Solo unas cositas más:"
+> "Listo. IAEVA está activo. Solo unas cositas más:"
 
 1. **Notificaciones al dueño**:
    > "¿A qué WhatsApp quieres recibir las notificaciones cuando hay reserva nueva?"
@@ -113,7 +113,7 @@ Si dice sí:
 - Lo grabas en su barbería
 - Le haces 1-2 preguntas:
   - "¿Cuál es el problema más grande que tienes con WhatsApp?"
-  - "Si DomiCita lo resuelve, ¿qué le dirías a otro barbero?"
+  - "Si IAEVA lo resuelve, ¿qué le dirías a otro barbero?"
 
 Si dice no:
 - "Sin problema. ¿Por lo menos una foto del bot funcionando en tu celular?"
@@ -136,7 +136,7 @@ Antes de salir de la barbería:
 ### Inmediatamente al salir (5 min después)
 WhatsApp al cliente:
 ```
-Hola [nombre], gracias por confiar en DomiCita 🚀
+Hola [nombre], gracias por confiar en IAEVA 🚀
 
 Resumen rápido:
 - Tu bot está activo
@@ -167,14 +167,14 @@ prueben el bot. Así ves cómo funciona en vivo.
 
 ### Día 2 (24h después)
 ```
-Hola [nombre], 24h con DomiCita ✅
+Hola [nombre], 24h con IAEVA ✅
 ¿Cuántos clientes ha contactado?
 ¿Algo que mejoramos?
 ```
 
 ### Día 7
 ```
-[Nombre], 1 semana con DomiCita 💪
+[Nombre], 1 semana con IAEVA 💪
 Te paso tus números:
 - Citas creadas: __
 - Mensajes recibidos: __
@@ -186,9 +186,9 @@ Te paso tus números:
 ### Día 14
 **Pedir referral**:
 ```
-Hola [nombre], llevas 2 semanas con DomiCita. 
+Hola [nombre], llevas 2 semanas con IAEVA. 
 
-Pregunta: ¿conoces 1-2 barberos/estilistas que les diría DomiCita
+Pregunta: ¿conoces 1-2 barberos/estilistas que les diría IAEVA
 les sirve? Por cada uno que pruebe, te doy 50% de descuento el
 siguiente mes.
 ```
@@ -196,7 +196,7 @@ siguiente mes.
 ### Día 30
 Check de salud:
 ```
-Hola [nombre], 1 mes con DomiCita 🎉
+Hola [nombre], 1 mes con IAEVA 🎉
 
 ¿Cómo te ha ido?
 ¿Algún feature que te gustaría?
@@ -208,7 +208,7 @@ algo para barberos como tú.)
 ## 🚨 Señales de churn temprano (atención al día 7-14)
 
 **Señal 1**: Cliente no abre el dashboard hace 5 días
-→ WhatsApp: "¿Todo bien con DomiCita? ¿Algún problema?"
+→ WhatsApp: "¿Todo bien con IAEVA? ¿Algún problema?"
 
 **Señal 2**: El bot no recibe mensajes hace 7 días
 → Algo está roto. Llama de inmediato.

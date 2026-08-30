@@ -1,9 +1,10 @@
 /**
- * Dynamic Terminology System for Hair Services
+ * Dynamic Terminology System for Health & Aesthetics Businesses
  *
- * This module provides terminology that adapts based on the shop type (barbershop,
- * beauty salon, or hybrid). It handles gender agreement in Spanish
- * and provides contextual vocabulary for each business type.
+ * This module provides terminology that adapts based on the shop type (dental
+ * clinic, aesthetic center, therapy center, wellness center, or other).
+ * It handles gender agreement in Spanish and provides contextual vocabulary
+ * for each business type.
  */
 
 import type { ShopType } from '@prisma/client';
@@ -48,7 +49,7 @@ export interface ClientTerminology {
  * Action terminology by shop type
  */
 export interface ActionTerminology {
-  // Main action verb (cortar/estilizar/realizar)
+  // Main action verb (atender/realizar)
   mainAction: string;
   // Infinitive form
   infinitive: string;
@@ -86,18 +87,58 @@ export interface ShopTerminology {
 }
 
 /**
- * Terminology for BARBERSHOP
+ * Terminology for DENTAL_CLINIC
  */
-const BARBERSHOP_TERMINOLOGY: ShopTerminology = {
-  shopType: 'BARBERSHOP',
+const DENTAL_CLINIC_TERMINOLOGY: ShopTerminology = {
+  shopType: 'DENTAL_CLINIC',
 
   professional: {
-    professional: 'Barbero',
-    professionals: 'Barberos',
-    professionalWithArticle: 'el barbero',
-    professionalsWithArticle: 'los barberos',
-    professionalMale: 'barbero',
-    professionalFemale: 'barbera', // Some shops use "barbera" for women
+    professional: 'Dentista',
+    professionals: 'Dentistas',
+    professionalWithArticle: 'el dentista',
+    professionalsWithArticle: 'los dentistas',
+    professionalMale: 'dentista',
+    professionalFemale: 'dentista',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Cita',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Dentistas',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Clínica',
+  },
+};
+
+/**
+ * Terminology for AESTHETIC_CENTER
+ */
+const AESTHETIC_CENTER_TERMINOLOGY: ShopTerminology = {
+  shopType: 'AESTHETIC_CENTER',
+
+  professional: {
+    professional: 'Especialista',
+    professionals: 'Especialistas',
+    professionalWithArticle: 'el especialista',
+    professionalsWithArticle: 'los especialistas',
+    professionalMale: 'especialista',
+    professionalFemale: 'especialista',
   },
 
   client: {
@@ -106,78 +147,118 @@ const BARBERSHOP_TERMINOLOGY: ShopTerminology = {
     clientWithArticle: 'el cliente',
     clientsWithArticle: 'los clientes',
     clientMale: 'cliente',
-    clientFemale: 'clienta', // Most clients are men but some women
-  },
-
-  action: {
-    mainAction: 'Cortar',
-    infinitive: 'cortar',
-    gerund: 'cortando',
-    pastParticiple: 'cortado',
-  },
-
-  ui: {
-    bookAppointment: 'Agendar Corte',
-    viewServices: 'Ver Servicios',
-    viewStaff: 'Ver Barberos',
-    viewCalendar: 'Ver Calendario',
-    manageShop: 'Gestionar Barbería',
-  },
-};
-
-/**
- * Terminology for BEAUTY_SALON
- */
-const BEAUTY_SALON_TERMINOLOGY: ShopTerminology = {
-  shopType: 'BEAUTY_SALON',
-
-  professional: {
-    professional: 'Estilista',
-    professionals: 'Estilistas',
-    professionalWithArticle: 'el estilista',
-    professionalsWithArticle: 'los estilistas',
-    professionalMale: 'estilista',
-    professionalFemale: 'estilista',
-  },
-
-  client: {
-    client: 'Clienta',
-    clients: 'Clientas',
-    clientWithArticle: 'la clienta',
-    clientsWithArticle: 'las clientas',
-    clientMale: 'cliente',
     clientFemale: 'clienta',
   },
 
   action: {
-    mainAction: 'Estilizar',
-    infinitive: 'estilizar',
-    gerund: 'estilizando',
-    pastParticiple: 'estilizado',
+    mainAction: 'Realizar',
+    infinitive: 'realizar',
+    gerund: 'realizando',
+    pastParticiple: 'realizado',
   },
 
   ui: {
     bookAppointment: 'Agendar Cita',
     viewServices: 'Ver Servicios',
-    viewStaff: 'Ver Estilistas',
+    viewStaff: 'Ver Especialistas',
     viewCalendar: 'Ver Calendario',
-    manageShop: 'Gestionar Salón',
+    manageShop: 'Gestionar Centro',
   },
 };
 
 /**
- * Terminology for HYBRID (salón unisex - barbería y belleza, gender-neutral)
+ * Terminology for THERAPY_CENTER
  */
-const HYBRID_TERMINOLOGY: ShopTerminology = {
-  shopType: 'HYBRID',
+const THERAPY_CENTER_TERMINOLOGY: ShopTerminology = {
+  shopType: 'THERAPY_CENTER',
+
+  professional: {
+    professional: 'Terapeuta',
+    professionals: 'Terapeutas',
+    professionalWithArticle: 'el terapeuta',
+    professionalsWithArticle: 'los terapeutas',
+    professionalMale: 'terapeuta',
+    professionalFemale: 'terapeuta',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Sesión',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Terapeutas',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Centro',
+  },
+};
+
+/**
+ * Terminology for WELLNESS_CENTER
+ */
+const WELLNESS_CENTER_TERMINOLOGY: ShopTerminology = {
+  shopType: 'WELLNESS_CENTER',
 
   professional: {
     professional: 'Profesional',
     professionals: 'Profesionales',
     professionalWithArticle: 'el profesional',
     professionalsWithArticle: 'los profesionales',
-    professionalMale: 'barbero/estilista',
-    professionalFemale: 'barbera/estilista',
+    professionalMale: 'profesional',
+    professionalFemale: 'profesional',
+  },
+
+  client: {
+    client: 'Cliente',
+    clients: 'Clientes',
+    clientWithArticle: 'el cliente',
+    clientsWithArticle: 'los clientes',
+    clientMale: 'cliente',
+    clientFemale: 'clienta',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Cita',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Profesionales',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Centro',
+  },
+};
+
+/**
+ * Terminology for OTHER (neutral fallback)
+ */
+const OTHER_TERMINOLOGY: ShopTerminology = {
+  shopType: 'OTHER',
+
+  professional: {
+    professional: 'Profesional',
+    professionals: 'Profesionales',
+    professionalWithArticle: 'el profesional',
+    professionalsWithArticle: 'los profesionales',
+    professionalMale: 'profesional',
+    professionalFemale: 'profesional',
   },
 
   client: {
@@ -213,14 +294,16 @@ const HYBRID_TERMINOLOGY: ShopTerminology = {
  */
 export function getTerminology(shopType: ShopType): ShopTerminology {
   switch (shopType) {
-    case 'BARBERSHOP':
-      return BARBERSHOP_TERMINOLOGY;
-    case 'BEAUTY_SALON':
-      return BEAUTY_SALON_TERMINOLOGY;
-    case 'HYBRID':
-      return HYBRID_TERMINOLOGY;
+    case 'DENTAL_CLINIC':
+      return DENTAL_CLINIC_TERMINOLOGY;
+    case 'AESTHETIC_CENTER':
+      return AESTHETIC_CENTER_TERMINOLOGY;
+    case 'THERAPY_CENTER':
+      return THERAPY_CENTER_TERMINOLOGY;
+    case 'WELLNESS_CENTER':
+      return WELLNESS_CENTER_TERMINOLOGY;
     default:
-      return BARBERSHOP_TERMINOLOGY;
+      return OTHER_TERMINOLOGY;
   }
 }
 
@@ -280,11 +363,11 @@ export function getClientLabel(
  *
  * @example
  * formatTemplate(
- *   "{professionalWithArticle} {mainAction} el cabello de {clientWithArticle}",
- *   "BARBERSHOP",
- *   { clientWithArticle: "la clienta" }
+ *   "{professionalWithArticle} {mainAction} a {clientWithArticle}",
+ *   "DENTAL_CLINIC",
+ *   { clientWithArticle: "la paciente" }
  * )
- * // Returns: "el barbero corta el cabello de la clienta"
+ * // Returns: "el dentista Atender a la paciente"
  */
 export function formatTemplate(
   template: string,
@@ -371,10 +454,8 @@ export function getArticle(
   shopType: ShopType,
   gender: 'male' | 'female' | 'neutral' = 'neutral'
 ): string {
-  const terminology = getTerminology(shopType);
-
-  // For beauty salons, default to feminine
-  if (shopType === 'BEAUTY_SALON' && gender === 'neutral') {
+  // For aesthetic centers, default to feminine (mostly female clientele)
+  if (shopType === 'AESTHETIC_CENTER' && gender === 'neutral') {
     return 'la';
   }
 
@@ -412,15 +493,16 @@ export const getPhrases = (shopType: ShopType) => {
 };
 
 /**
- * Service type labels in Spanish (Hair Services Only)
+ * Service type labels in Spanish
  */
 export const SERVICE_TYPE_LABELS: Record<string, string> = {
-  HAIRCUT: 'Corte',
-  BEARD: 'Barba',
-  COLOR: 'Tinte',
-  STYLING: 'Peinado',
-  FACIAL: 'Facial',
-  TREATMENT: 'Tratamiento Capilar',
+  CONSULTATION: 'Consulta',
+  TREATMENT: 'Tratamiento',
+  CHECKUP: 'Revisión',
+  CLEANING: 'Limpieza',
+  PROCEDURE: 'Procedimiento',
+  SESSION: 'Sesión',
+  OTHER: 'Otro',
 };
 
 /**
@@ -428,13 +510,15 @@ export const SERVICE_TYPE_LABELS: Record<string, string> = {
  */
 export function getAvailableServiceTypes(shopType: ShopType): string[] {
   switch (shopType) {
-    case 'BARBERSHOP':
-      return ['HAIRCUT', 'BEARD'];
-    case 'BEAUTY_SALON':
-      return ['COLOR', 'STYLING', 'FACIAL', 'TREATMENT'];
-    case 'HYBRID':
-      return ['HAIRCUT', 'BEARD', 'COLOR', 'STYLING', 'FACIAL', 'TREATMENT'];
+    case 'DENTAL_CLINIC':
+      return ['CONSULTATION', 'CHECKUP', 'CLEANING', 'PROCEDURE', 'TREATMENT'];
+    case 'AESTHETIC_CENTER':
+      return ['CONSULTATION', 'TREATMENT', 'PROCEDURE', 'SESSION'];
+    case 'THERAPY_CENTER':
+      return ['CONSULTATION', 'SESSION', 'TREATMENT'];
+    case 'WELLNESS_CENTER':
+      return ['CONSULTATION', 'SESSION', 'TREATMENT'];
     default:
-      return [];
+      return ['CONSULTATION', 'TREATMENT', 'CHECKUP', 'CLEANING', 'PROCEDURE', 'SESSION', 'OTHER'];
   }
 }

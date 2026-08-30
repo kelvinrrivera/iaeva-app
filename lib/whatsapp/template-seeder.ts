@@ -46,7 +46,7 @@ function slugifyShopName(name: string): string {
  * a hybrid says "tu cita". Keeps Meta templates feeling native to the
  * shop's identity without duplicating the full template list per niche.
  */
-type ShopTypeKey = 'BARBERSHOP' | 'BEAUTY_SALON' | 'HYBRID';
+type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER';
 
 interface NicheVocabulary {
   serviceWord: string;     // "corte" / "servicio" / "cita"
@@ -58,7 +58,7 @@ interface NicheVocabulary {
 }
 
 const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
-  BARBERSHOP: {
+  DENTAL_CLINIC: {
     serviceWord: 'corte',
     serviceWordCap: 'Corte',
     professionalWord: 'barbero',
@@ -66,7 +66,7 @@ const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
     greetingMascN: 'cliente',
     reactivationVerb: 'darte un corte fresco',
   },
-  BEAUTY_SALON: {
+  AESTHETIC_CENTER: {
     serviceWord: 'servicio',
     serviceWordCap: 'Servicio',
     professionalWord: 'estilista',
@@ -74,7 +74,7 @@ const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
     greetingMascN: 'cliente',
     reactivationVerb: 'atenderte y consentirte',
   },
-  HYBRID: {
+  THERAPY_CENTER: {
     serviceWord: 'cita',
     serviceWordCap: 'Cita',
     professionalWord: 'profesional',
@@ -84,10 +84,10 @@ const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
   },
 };
 
-export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'BARBERSHOP'): TemplateBlueprint[] {
+export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'DENTAL_CLINIC'): TemplateBlueprint[] {
   const slug = slugifyShopName(shopName) || 'shop';
   const safeName = shopName.trim() || 'tu negocio';
-  const v = NICHE_VOCAB[shopType] ?? NICHE_VOCAB.BARBERSHOP;
+  const v = NICHE_VOCAB[shopType] ?? NICHE_VOCAB.DENTAL_CLINIC;
 
   return [
     {
@@ -158,7 +158,7 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       name: `aviso_nueva_cita_${slug}`,
       category: 'UTILITY',
       purpose: 'owner_new_booking',
-      bodyText: `Nueva reserva en ${safeName}. Cliente: {{1}}. ${v.serviceWordCap}: {{2}}. Fecha: {{3}} a las {{4}} con {{5}}. Revisa los detalles en tu dashboard de DomiCita.`,
+      bodyText: `Nueva reserva en ${safeName}. Cliente: {{1}}. ${v.serviceWordCap}: {{2}}. Fecha: {{3}} a las {{4}} con {{5}}. Revisa los detalles en tu dashboard de IAEVA.`,
       variables: { '1': 'Cliente', '2': v.serviceWordCap, '3': 'Fecha', '4': 'Hora', '5': v.professionalWord.charAt(0).toUpperCase() + v.professionalWord.slice(1) },
     },
     {
@@ -231,7 +231,7 @@ export async function seedDefaultTemplates(shopId: string): Promise<{
   const provider = shop?.whatsappProvider || 'META';
   const templates = buildDefaultTemplates(
     shop?.name || 'tu negocio',
-    (shop?.shopType as 'BARBERSHOP' | 'BEAUTY_SALON' | 'HYBRID') ?? 'BARBERSHOP',
+    (shop?.shopType as 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER') ?? 'DENTAL_CLINIC',
   );
 
   const existing = await db.whatsAppTemplate.findMany({

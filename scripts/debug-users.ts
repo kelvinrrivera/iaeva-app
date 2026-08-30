@@ -16,7 +16,7 @@ async function main() {
   console.log('🔍 Debugging Users and Memberships...\n');
 
   // Check specific users
-  const targetEmails = ['miguel.barberia@domicitas.do', 'carlos.hibrido@domicitas.do'];
+  const targetEmails = ['miguel.barberia@iaevas.do', 'carlos.hibrido@iaevas.do'];
 
   console.log('🎯 Target Users Check:\n');
 

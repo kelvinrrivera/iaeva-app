@@ -9,7 +9,7 @@
 **Tech Stack:** git, GitHub, Vercel, Supabase, Stripe, Twilio (o Meta WhatsApp), Sentry, Resend, Upstash, Google Cloud, Cloudflare/Vercel DNS.
 
 **Reglas de oro:**
-1. **Nunca tocar Domicita producción.** Verificar `git remote -v` antes de cualquier push. Verificar `grep -i "domicita" .env.local` antes de cada commit.
+1. **Nunca tocar Domicita producción.** Verificar `git remote -v` antes de cualquier push. Verificar `grep -i "iaeva" .env.local` antes de cada commit.
 2. **El usuario crea cuentas externas, Claude no.** Las tareas marcadas `[USUARIO]` son manuales del usuario; las `[CLAUDE]` son técnicas locales.
 3. **Sin credenciales reales en este repo.** `.env.local` está en `.gitignore` y solo el usuario lo edita. Claude pone `.env.example` con valores ficticios.
 4. **Commits frecuentes y atómicos.** Cada task termina con commit.
@@ -27,7 +27,7 @@ IAEVA-SAAS/
 │   ├── .env.local                            # creado por usuario, NUNCA committed
 │   ├── README.md                             # reescrito, Task 4
 │   ├── CHANGELOG.md                          # reescrito desde v0.1.0, Task 4
-│   ├── package.json                          # rename "domicita" → "iaeva-app", Task 4
+│   ├── package.json                          # rename "iaeva" → "iaeva-app", Task 4
 │   ├── docs/superpowers/specs/               # ya existe el spec
 │   ├── docs/superpowers/plans/               # ya existe este plan
 │   ├── docs/OPERATIONS.md                    # nuevo, runbook de protocolo aislamiento, Task 5
@@ -64,7 +64,7 @@ ls -la /Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app/.git 2>&1
 ```
 Expected: `No such file or directory`.
 
-Si por error existe `.git/` y apunta a domicita producción, **PARAR** y avisar al usuario antes de seguir.
+Si por error existe `.git/` y apunta a iaeva producción, **PARAR** y avisar al usuario antes de seguir.
 
 - [ ] **Step 3: Confirmar git de `iaeva_landing/`**
 
@@ -162,7 +162,7 @@ Si `iaeva_landing/.env` existe, leer su contenido y confirmar que NO contiene cr
     - `iaeva.com` (A o CNAME) → Vercel landing project
     - `app.iaeva.com` (CNAME) → Vercel app project
     - Records de Resend (TXT + MX) cuando verifique el dominio
-  - **Verificar** que NO se toca ningún DNS de `domicita.com`.
+  - **Verificar** que NO se toca ningún DNS de `iaeva.com`.
 
 **Acceptance check del usuario:**
 - [ ] Tengo un documento (1Password, Bitwarden, doc privado) con todas las credenciales anteriores
@@ -321,12 +321,12 @@ cd /Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app && git add .env.example && git com
 
 - [ ] **Step 1: Leer package.json actual**
 
-Read `/Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app/package.json` line 1-5 — confirmar campo `"name": "domicita"`.
+Read `/Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app/package.json` line 1-5 — confirmar campo `"name": "iaeva"`.
 
 - [ ] **Step 2: Cambiar nombre del paquete**
 
 Edit `/Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app/package.json`:
-- old: `"name": "domicita",`
+- old: `"name": "iaeva",`
 - new: `"name": "iaeva-app",`
 
 - [ ] **Step 3: Sobreescribir README.md con stub IAEVA**
@@ -365,7 +365,7 @@ Este repo es un fork **totalmente independiente** de Domicita. Nunca debe tocar:
 - Cuenta Stripe de Domicita
 - Número WhatsApp de Domicita
 - Repo git de Domicita
-- DNS de domicita.com
+- DNS de iaeva.com
 
 Ver `docs/OPERATIONS.md` para verificaciones obligatorias antes de cualquier `git push`, migration o cambio de webhook.
 
@@ -441,7 +441,7 @@ bash scripts/check-isolation.sh
 
 El script falla con exit 1 si detecta:
 - Remote git que no sea `iaeva-*`
-- `.env.local` con strings sospechosas (`domicita`, `barbershop`, dominios de Domicita)
+- `.env.local` con strings sospechosas (`iaeva`, `barbershop`, dominios de Domicita)
 - URL de Supabase/Stripe que coincida con la cuenta Domicita conocida
 
 ## Antes de ejecutar `prisma migrate deploy`
@@ -507,8 +507,8 @@ if ! git rev-parse --git-dir > /dev/null 2>&1; then
   echo "⚠️  No git repo here (skipping remote check)"
 else
   REMOTES=$(git remote -v 2>/dev/null || true)
-  if echo "$REMOTES" | grep -iE "domicita|barbershop" > /dev/null; then
-    echo "❌ Git remote contains 'domicita' or 'barbershop' — STOP"
+  if echo "$REMOTES" | grep -iE "iaeva|barbershop" > /dev/null; then
+    echo "❌ Git remote contains 'iaeva' or 'barbershop' — STOP"
     FAIL=1
   else
     echo "✅ Git remotes OK"
@@ -517,7 +517,7 @@ fi
 
 # 2. .env.local check (only if present)
 if [ -f "$REPO_ROOT/.env.local" ]; then
-  if grep -iE "domicita\.com|domicita\.do|barbershop" "$REPO_ROOT/.env.local" > /dev/null; then
+  if grep -iE "iaeva\.com|iaeva\.do|barbershop" "$REPO_ROOT/.env.local" > /dev/null; then
     echo "❌ .env.local contains references to Domicita — STOP"
     FAIL=1
   else
@@ -527,11 +527,11 @@ else
   echo "ℹ️  No .env.local present (skipping)"
 fi
 
-# 3. Check that NEXT_PUBLIC_APP_URL (if set) does NOT point to domicita domain
+# 3. Check that NEXT_PUBLIC_APP_URL (if set) does NOT point to iaeva domain
 if [ -f "$REPO_ROOT/.env.local" ]; then
   APP_URL=$(grep -E "^NEXT_PUBLIC_APP_URL=" "$REPO_ROOT/.env.local" | cut -d= -f2- || true)
-  if [ -n "$APP_URL" ] && echo "$APP_URL" | grep -iE "domicita" > /dev/null; then
-    echo "❌ NEXT_PUBLIC_APP_URL points to domicita — STOP"
+  if [ -n "$APP_URL" ] && echo "$APP_URL" | grep -iE "iaeva" > /dev/null; then
+    echo "❌ NEXT_PUBLIC_APP_URL points to iaeva — STOP"
     FAIL=1
   fi
 fi
@@ -711,7 +711,7 @@ pnpm dev
 
 ## Aislamiento
 
-Este repo NO está conectado a backend de Domicita. CTAs y forms apuntan a `app.iaeva.com`, NUNCA a `domicita.com`.
+Este repo NO está conectado a backend de Domicita. CTAs y forms apuntan a `app.iaeva.com`, NUNCA a `iaeva.com`.
 ```
 
 - [ ] **Step 5: Verificar .gitignore cubre .env**
@@ -772,7 +772,7 @@ Expected: `✅ Isolation check passed.`
 ```bash
 cd /Users/kelvin/Desktop/IAEVA-SAAS/iaeva-app && git log --oneline
 ```
-Expected: ver al menos los commits de Tasks 3, 4, 5 (y 9 si aplica). No debe haber commits que mencionen "domicita" en mensaje, salvo el changelog que documenta el origen del fork.
+Expected: ver al menos los commits de Tasks 3, 4, 5 (y 9 si aplica). No debe haber commits que mencionen "iaeva" en mensaje, salvo el changelog que documenta el origen del fork.
 
 - [ ] **Step 3 [USUARIO]: Pedir aprobación explícita para push**
 
@@ -926,7 +926,7 @@ Verificaciones manuales del usuario:
 - [ ] Sentry/Resend/Upstash/Google Cloud: proyectos nuevos creados
 - [ ] `iaeva-app/.env.local` poblado, isolation check pasa
 - [ ] `iaeva-app/.env.local` NO está committed (`git check-ignore` lo confirma)
-- [ ] `grep -ri "domicita" iaeva-app/.env.local` vacío
+- [ ] `grep -ri "iaeva" iaeva-app/.env.local` vacío
 - [ ] Vercel deployments verdes en ambos projects
 - [ ] Spec y plan committed y pushed al repo `iaeva-app`
 

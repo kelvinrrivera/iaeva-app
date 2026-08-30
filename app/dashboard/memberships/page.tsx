@@ -131,7 +131,7 @@ export default function MembershipsPage() {
                         </div>
                         <div className="bg-gray-50 rounded-xl p-4 text-left">
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Sin comisiones</p>
-                            <p className="text-xs text-gray-600">DomiCita no toca el dinero — cobras como prefieras.</p>
+                            <p className="text-xs text-gray-600">IAEVA no toca el dinero — cobras como prefieras.</p>
                         </div>
                     </div>
                     <Link
@@ -153,7 +153,7 @@ export default function MembershipsPage() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-charcoal">Membresías y Bonos</h1>
                     <p className="text-sm text-gray-500 mt-1.5 max-w-2xl">
-                        Vende packs prepagados de servicios. Tú cobras al cliente como prefieras (efectivo, transferencia, app de banco) y DomiCita gestiona el saldo automáticamente al cobrar las citas.
+                        Vende packs prepagados de servicios. Tú cobras al cliente como prefieras (efectivo, transferencia, app de banco) y IAEVA gestiona el saldo automáticamente al cobrar las citas.
                     </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -426,7 +426,7 @@ function AssignModal({ plans, onClose, onAssigned }: {
                     <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-lg p-3">
                         <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-800">
-                            Asegúrate de haber cobrado al cliente antes de asignar. DomiCita solo gestiona el saldo del bono — el cobro lo gestionas tú.
+                            Asegúrate de haber cobrado al cliente antes de asignar. IAEVA solo gestiona el saldo del bono — el cobro lo gestionas tú.
                         </p>
                     </div>
                 </div>

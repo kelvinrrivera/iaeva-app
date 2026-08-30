@@ -71,7 +71,7 @@ Demo en sitio:
 **Lo que realmente significa**: tiene miedo de perder calidad de servicio.
 
 **Respuesta**:
-> "Tu cliente siempre te puede hablar a ti. DomiCita solo responde lo que tú no puedes — cuando estás cortando, cuando duermes, cuando estás con familia. Cuando tú estés disponible, contestas tú. El bot ayuda, no reemplaza."
+> "Tu cliente siempre te puede hablar a ti. IAEVA solo responde lo que tú no puedes — cuando estás cortando, cuando duermes, cuando estás con familia. Cuando tú estés disponible, contestas tú. El bot ayuda, no reemplaza."
 
 Si insiste:
 > "Pero también pregúntate: ¿prefiere tu cliente esperar 6 horas tu respuesta o tener su cita confirmada en 30 segundos? La gente joven especialmente prefiere respuesta inmediata."
@@ -91,7 +91,7 @@ Espera respuesta. Casi siempre dice 30-80.
 
 Casi siempre dice no.
 
-> "Cada cliente que tarda más de 10 min en obtener respuesta se va con la competencia. No es que tú respondas mal — es físicamente imposible responder a 50 mensajes al día mientras trabajas. DomiCita responde esos, tú respondes solo los que necesitan algo humano."
+> "Cada cliente que tarda más de 10 min en obtener respuesta se va con la competencia. No es que tú respondas mal — es físicamente imposible responder a 50 mensajes al día mientras trabajas. IAEVA responde esos, tú respondes solo los que necesitan algo humano."
 
 ---
 
@@ -102,7 +102,7 @@ Casi siempre dice no.
 **Respuesta**:
 > "Calendly es bueno, pero no funciona con WhatsApp en RD. Tu cliente tiene que entrar a un link, abrir una página web, llenar un formulario. ¿Tu cliente promedio hace eso? La gran mayoría se queda en WhatsApp."
 
-> "DomiCita responde directamente en WhatsApp. Tu cliente no sale de la app. Por eso convierte 3-5x más que Calendly en RD. ¿Lo medimos juntos en 1 semana de prueba?"
+> "IAEVA responde directamente en WhatsApp. Tu cliente no sale de la app. Por eso convierte 3-5x más que Calendly en RD. ¿Lo medimos juntos en 1 semana de prueba?"
 
 ---
 
@@ -111,7 +111,7 @@ Casi siempre dice no.
 **Lo que realmente significa**: piensa que es para negocios grandes.
 
 **Respuesta**:
-> "Entonces es perfecto para ti. Con DomiCita no pierdes NINGÚN cliente que llegue. Cada uno queda agendado. Cuando crezcas, sigue funcionando sin cambiar nada. Empieza barato ahora, escalas después."
+> "Entonces es perfecto para ti. Con IAEVA no pierdes NINGÚN cliente que llegue. Cada uno queda agendado. Cuando crezcas, sigue funcionando sin cambiar nada. Empieza barato ahora, escalas después."
 
 > "Plus: te ayuda a profesionalizar tu negocio. Confirmas con recordatorios, los clientes te respetan más, te recomiendan más."
 
@@ -122,7 +122,7 @@ Casi siempre dice no.
 **Lo que realmente significa**: subestima cuántos clientes nuevos podría captar.
 
 **Respuesta**:
-> "Tus clientes regulares ya te respetan. Pero los nuevos que te llegan vía Instagram o referidos, ¿cuántos no han llegado a agendar porque no contestaste rápido? DomiCita los captura."
+> "Tus clientes regulares ya te respetan. Pero los nuevos que te llegan vía Instagram o referidos, ¿cuántos no han llegado a agendar porque no contestaste rápido? IAEVA los captura."
 
 ---
 
@@ -131,7 +131,7 @@ Casi siempre dice no.
 **Lo que realmente significa**: miedo de quedar mal con cliente.
 
 **Respuesta**:
-> "Buena pregunta. Tres cosas: uno, DomiCita está entrenado en español dominicano, entiende 'klk', 'ta disponible', 'cuanto cobran', todo. Dos, cuando un cliente está molesto o pide hablar con persona, el bot se calla y te avisa. Tres, todas las conversaciones quedan registradas, así que tú puedes ver qué dijo en cualquier momento."
+> "Buena pregunta. Tres cosas: uno, IAEVA está entrenado en español dominicano, entiende 'klk', 'ta disponible', 'cuanto cobran', todo. Dos, cuando un cliente está molesto o pide hablar con persona, el bot se calla y te avisa. Tres, todas las conversaciones quedan registradas, así que tú puedes ver qué dijo en cualquier momento."
 
 > "Y honestamente — el bot lo configuramos contigo, en tu voz, con tus servicios y precios. No improvisa nada."
 
@@ -142,9 +142,9 @@ Casi siempre dice no.
 **Lo que realmente significa**: miedo legítimo (mucha gente ha oído de esto).
 
 **Respuesta**:
-> "Esa es exactamente la diferencia entre DomiCita y un bot informal. Nosotros estamos **registrados oficialmente con Meta** como proveedor de tecnología. Usamos WhatsApp Business API oficial. **No hay riesgo de banneo** — al contrario, Meta te certifica como negocio formal."
+> "Esa es exactamente la diferencia entre IAEVA y un bot informal. Nosotros estamos **registrados oficialmente con Meta** como proveedor de tecnología. Usamos WhatsApp Business API oficial. **No hay riesgo de banneo** — al contrario, Meta te certifica como negocio formal."
 
-> "Los bots peligrosos son los que usan WhatsApp normal (sin Business). Esos sí los cierran. DomiCita usa WhatsApp Business oficial."
+> "Los bots peligrosos son los que usan WhatsApp normal (sin Business). Esos sí los cierran. IAEVA usa WhatsApp Business oficial."
 
 ---
 
@@ -162,7 +162,7 @@ A veces el cliente da una objeción pero no es la real. Detéctala así:
 **Significa**: ya decidió que no, no quiere herirte.
 
 **Respuesta**:
-> "Sin problema. Antes de irme: ¿qué hubiera tenido que hacer DomiCita diferente para que sí te interese? Aunque no compres ahora, tu feedback me ayuda."
+> "Sin problema. Antes de irme: ¿qué hubiera tenido que hacer IAEVA diferente para que sí te interese? Aunque no compres ahora, tu feedback me ayuda."
 
 (A veces te dan info brutal que mejora tu pitch para los próximos.)
 

@@ -80,7 +80,7 @@ export default function CalendarPage() {
 
     const [availableSlots, setAvailableSlots] = useState<string[]>([]);
     const [fetchingSlots, setFetchingSlots] = useState(false);
-    const [stylists, setStylists] = useState<{ id: string; name: string }[]>([]);
+    const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
 
     // Payment modal state
     const [paymentModal, setPaymentModal] = useState<{ apt: Appointment } | null>(null);
@@ -142,7 +142,7 @@ export default function CalendarPage() {
         clientName: "",
         clientWhatsApp: "",
         serviceId: "",
-        stylistId: "",
+        professionalId: "",
         startTime: "",
         status: "CONFIRMED",
     });
@@ -186,20 +186,20 @@ export default function CalendarPage() {
         }
     };
 
-    const fetchStylists = async () => {
+    const fetchProfessionals = async () => {
         try {
             const res = await fetch("/api/shop", { credentials: 'include' });
             if (res.ok) {
                 const shop = await res.json();
-                const list = shop.stylists || [];
-                setStylists(list);
-                // Pre-select first stylist
+                const list = shop.professionals || [];
+                setProfessionals(list);
+                // Pre-select first professional
                 if (list.length > 0) {
-                    setFormData(f => ({ ...f, stylistId: f.stylistId || list[0].id }));
+                    setFormData(f => ({ ...f, professionalId: f.professionalId || list[0].id }));
                 }
             }
         } catch (error) {
-            console.error("Failed to fetch stylists:", error);
+            console.error("Failed to fetch professionals:", error);
         }
     };
 
@@ -209,9 +209,9 @@ export default function CalendarPage() {
         try {
             const dateStr = format(selectedDate, "yyyy-MM-dd");
             // Use optimized slots engine — respects walk-ins, gaps, and scoring
-            const stylistParam = formData.stylistId ? `&stylistId=${formData.stylistId}` : '';
+            const professionalParam = formData.professionalId ? `&professionalId=${formData.professionalId}` : '';
             const res = await fetch(
-                `/api/chatbot/slots-optimized?date=${dateStr}&serviceId=${formData.serviceId}${stylistParam}`,
+                `/api/chatbot/slots-optimized?date=${dateStr}&serviceId=${formData.serviceId}${professionalParam}`,
                 { credentials: 'include' }
             );
             const data = await res.json();
@@ -231,14 +231,14 @@ export default function CalendarPage() {
     useEffect(() => {
         fetchAppointments();
         fetchServices();
-        fetchStylists();
+        fetchProfessionals();
     }, []);
 
     useEffect(() => {
         if (isModalOpen && !editingAppointment) {
             fetchSlots();
         }
-    }, [selectedDate, formData.serviceId, formData.stylistId, isModalOpen]);
+    }, [selectedDate, formData.serviceId, formData.professionalId, isModalOpen]);
 
     const monthStart = startOfMonth(currentDate);
     const startDate = startOfWeek(monthStart);
@@ -260,7 +260,7 @@ export default function CalendarPage() {
                 clientName: apt.clientName,
                 clientWhatsApp: apt.clientWhatsApp,
                 serviceId: apt.serviceId,
-                stylistId: "",
+                professionalId: "",
                 startTime: format(date, "HH:mm"),
                 status: apt.status,
             });
@@ -270,7 +270,7 @@ export default function CalendarPage() {
                 clientName: "",
                 clientWhatsApp: "",
                 serviceId: "",
-                stylistId: "",
+                professionalId: "",
                 startTime: "",
                 status: "CONFIRMED",
             });
@@ -294,7 +294,7 @@ export default function CalendarPage() {
             ...formData,
             startTime: start.toISOString(),
             endTime: end.toISOString(),
-            stylistId: formData.stylistId || stylists[0]?.id,
+            professionalId: formData.professionalId || professionals[0]?.id,
         };
 
         try {
@@ -770,15 +770,15 @@ export default function CalendarPage() {
                                     </div>
                                 </div>
 
-                                {stylists.length > 1 && (
+                                {professionals.length > 1 && (
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Profesional</label>
                                         <select
                                             className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 transition-all appearance-none"
-                                            value={formData.stylistId}
-                                            onChange={(e) => setFormData({ ...formData, stylistId: e.target.value })}
+                                            value={formData.professionalId}
+                                            onChange={(e) => setFormData({ ...formData, professionalId: e.target.value })}
                                         >
-                                            {stylists.map(s => (
+                                            {professionals.map(s => (
                                                 <option key={s.id} value={s.id}>{s.name}</option>
                                             ))}
                                         </select>

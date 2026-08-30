@@ -40,7 +40,7 @@ IAEVA-SAAS/                                 (carpeta local, no es un repo)
 
 - `iaeva.com` → landing Astro (estático)
 - `app.iaeva.com` → app Next.js (SaaS)
-- Ningún subdominio compartido con `domicita.com` ni con `kelvinscale.net`
+- Ningún subdominio compartido con `iaeva.com` ni con `kelvinscale.net`
 
 ### 1.3 Servicios externos (todos nuevos para IAEVA)
 
@@ -95,7 +95,7 @@ enum Plan {
 
 Solo `STARTER`, `CLINIC` y `CLINIC_PRO` aparecen en la página de pricing. `TRIAL` y `CANCELLED` son estados que el sistema asigna automáticamente.
 
-Los enums antiguos (`BARBERSHOP | BEAUTY_SALON | NAIL_SALON | HYBRID` y `FREE | PROFESSIONAL | ENTERPRISE`) **se eliminan**. La DB es nueva y vacía, no hay datos que migrar.
+Los enums antiguos (`DENTAL_CLINIC | AESTHETIC_CENTER | NAIL_SALON | THERAPY_CENTER` y `FREE | PROFESSIONAL | ENTERPRISE`) **se eliminan**. La DB es nueva y vacía, no hay datos que migrar.
 
 ### 2.2 Terminología dinámica multi-nicho
 
@@ -467,7 +467,7 @@ Pre-poblar catálogo al crear shop: limpieza dental, ortodoncia, blanqueamiento 
 git remote -v   # solo iaeva-* remotos
 
 # Env
-grep -i "domicita\|<URL-supabase-domicita>" .env.local   # vacío
+grep -i "iaeva\|<URL-supabase-iaeva>" .env.local   # vacío
 
 # DNS
 # solo iaeva.com y app.iaeva.com tocados
@@ -477,7 +477,7 @@ grep -i "domicita\|<URL-supabase-domicita>" .env.local   # vacío
 
 - `IAEVA-SAAS/iaeva-app/` — único repo del producto IAEVA
 - `IAEVA-SAAS/iaeva_landing/` — único repo de la landing IAEVA
-- `/Users/kelvin/Desktop/DomiCita/` — **prohibido tocar** durante desarrollo IAEVA. Configurada como working directory adicional en la sesión pero no se edita, no se ejecuta, no se referencia salvo confirmación explícita.
+- `/Users/kelvin/Desktop/IAEVA/` — **prohibido tocar** durante desarrollo IAEVA. Configurada como working directory adicional en la sesión pero no se edita, no se ejecuta, no se referencia salvo confirmación explícita.
 
 ### 7.3 Cuentas/proyectos
 
@@ -532,7 +532,7 @@ Las duraciones de Fase 1 y Fase 2 incluyen un buffer por el trabajo de i18n (ES 
 - [ ] Supabase IAEVA con DB vacía
 - [ ] Stripe IAEVA con cuenta activa (KYC pending OK)
 - [ ] WhatsApp Business con número/cuenta dedicada
-- [ ] `grep -i "domicita" .env.local` vacío
+- [ ] `grep -i "iaeva" .env.local` vacío
 
 ### Fase 1 — Producto rebrandeado y multi-nicho (semanas 2-4)
 
@@ -658,7 +658,7 @@ Las duraciones de Fase 1 y Fase 2 incluyen un buffer por el trabajo de i18n (ES 
 | Datos | DB nueva vacía |
 | Stripe | Cuenta nueva |
 | Vercel | Projects nuevos en team actual |
-| Rename carpeta | `domicita-main/` → `iaeva-app/` (hecho 2026-05-22) |
+| Rename carpeta | `iaeva-main/` → `iaeva-app/` (hecho 2026-05-22) |
 | Orden de fases | Fase 0 → 1 → 2 → 3 → 4 (~10 semanas) |
 
 ---

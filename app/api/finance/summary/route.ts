@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
                     paidAt: true,
                     paymentMethod: true,
                     service: { select: { name: true, price: true } },
-                    stylist: { select: { name: true } },
+                    professional: { select: { name: true } },
                 },
                 orderBy: { paidAt: 'desc' },
             });
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
                     startTime: true,
                     status: true,
                     service: { select: { name: true, price: true } },
-                    stylist: { select: { name: true } },
+                    professional: { select: { name: true } },
                 },
                 orderBy: { startTime: 'asc' },
             });

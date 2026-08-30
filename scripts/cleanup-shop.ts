@@ -64,7 +64,7 @@ const SHOP_DEPENDENT_TABLES = [
   "Appointment",
   "WalkIn",
   "Service",
-  "Stylist",
+  "Professional",
   "Client",
   "Membership",
   "Team",

@@ -152,7 +152,7 @@ export default function DashboardPage() {
                     <div className="flex items-start justify-between mb-4">
                         <div>
                             <h3 className="text-sm font-black text-charcoal">
-                                Configura tu DomiCita
+                                Configura tu IAEVA
                                 <span className="ml-2 text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                                     {completedSteps}/{onboardingSteps.length}
                                 </span>

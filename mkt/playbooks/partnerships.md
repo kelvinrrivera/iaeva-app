@@ -18,12 +18,12 @@ Cerrar **3-5 partnerships activos en 90 días** que traigan colectivamente **10-
 **¿Por qué les sirve?**
 - Quieren más clientes recurrentes en sus tiendas
 - Quieren posicionarse como "proveedor que cuida al barbero"
-- DomiCita ayuda a sus clientes a ganar más dinero → más compras de productos
+- IAEVA ayuda a sus clientes a ganar más dinero → más compras de productos
 
 **Propuesta**:
 - 30% comisión del primer año del cliente referido (~$60-300 USD por cliente)
 - O canje: comisión convertible en publicidad mutua / créditos
-- Co-marketing: poster DomiCita en su tienda + DomiCita postea su tienda en IG
+- Co-marketing: poster IAEVA en su tienda + IAEVA postea su tienda en IG
 
 ### Tier 2 — Academias de barbería/estética
 
@@ -36,12 +36,12 @@ Cerrar **3-5 partnerships activos en 90 días** que traigan colectivamente **10-
 **¿Por qué les sirve?**
 - Sus alumnos egresan y necesitan herramientas para emprender
 - Ser "proveedor recomendado" les da prestigio
-- DomiCita puede patrocinar 1-2 alumnos al mes (plan SOLO gratis 3 meses)
+- IAEVA puede patrocinar 1-2 alumnos al mes (plan SOLO gratis 3 meses)
 
 **Propuesta**:
 - 50 cuentas gratis para sus mejores alumnos del año
 - Charla de "Marketing y gestión de tu salón" gratis 1x/trimestre
-- Logo DomiCita en su material de promoción
+- Logo IAEVA en su material de promoción
 
 ### Tier 3 — Influencers locales del sector
 
@@ -72,7 +72,7 @@ Cerrar **3-5 partnerships activos en 90 días** que traigan colectivamente **10-
 
 **Propuesta**:
 - Sponsor de un evento ($200-500 USD)
-- Stand DomiCita en feria con demos en vivo
+- Stand IAEVA en feria con demos en vivo
 - 1 mes gratis a todos los asistentes del evento
 
 ## 🤝 Cómo cerrar una partnership
@@ -86,15 +86,15 @@ Cerrar **3-5 partnerships activos en 90 días** que traigan colectivamente **10-
 
 **Template para distribuidor**:
 ```
-Asunto: Propuesta de partnership — DomiCita x [Empresa]
+Asunto: Propuesta de partnership — IAEVA x [Empresa]
 
 Hola [Nombre],
 
-Soy [tu nombre], fundador de DomiCita, el asistente de WhatsApp para
+Soy [tu nombre], fundador de IAEVA, el asistente de WhatsApp para
 barberías y salones de RD. Llevamos [X] clientes activos en Santo Domingo.
 
 Quería proponerte una alianza simple:
-- Tus clientes barberos/estilistas reciben acceso a DomiCita (les ahorra
+- Tus clientes barberos/estilistas reciben acceso a IAEVA (les ahorra
   15h/semana en gestión de WhatsApp).
 - Tú recibes una comisión del 30% del primer año por cada cliente que
   refieras (~$60-300 USD por cuenta).
@@ -131,7 +131,7 @@ NO necesitas un contrato legal de 10 páginas para empezar. Un email de confirma
 
 **Datos del distribuidor**:
 - 500 barberías cliente
-- 30% probablemente prueban DomiCita
+- 30% probablemente prueban IAEVA
 - 40% de los que prueban se convierten en cliente pagando
 
 **Pipeline esperado en 6 meses**:
@@ -188,4 +188,4 @@ NO necesitas un contrato legal de 10 páginas para empezar. Un email de confirma
 **Recomendación**: contacta a un distribuidor de productos profesionales del sector belleza/barbería **en semana 4-5**, una vez que tengas 8-10 clientes activos con testimoniales.
 
 El argumento de cierre:
-> "Tengo 10 barberías que usan DomiCita y los datos son claros. Si tú lo recomiendas a tus 500 clientes, mínimo 30 van a probar. Yo te doy 30% de comisión y vamos a generar $9K USD/año extras para ti."
+> "Tengo 10 barberías que usan IAEVA y los datos son claros. Si tú lo recomiendas a tus 500 clientes, mínimo 30 van a probar. Yo te doy 30% de comisión y vamos a generar $9K USD/año extras para ti."

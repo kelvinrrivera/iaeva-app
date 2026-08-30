@@ -87,7 +87,7 @@ export async function POST(request: Request) {
 
             // Fire-and-forget: send invitation email if an address was provided
             if (invitation.email) {
-                const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://domicita.com';
+                const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://iaeva.com';
                 const inviteLink = `${appUrl}/invitacion?code=${invitation.code}`;
                 const shopName = (membership as any).shop?.name ?? 'tu negocio';
                 sendInvitationEmail({

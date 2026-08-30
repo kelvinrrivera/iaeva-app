@@ -63,15 +63,15 @@ export default function LoginPage() {
                 <div className="relative z-10">
                     <div className="flex items-center gap-2.5">
                         <div className="w-9 h-9 flex items-center justify-center">
-                            <Image src="/logo-icon.svg" alt="DomiCita" width={36} height={36} />
+                            <Image src="/logo-icon.svg" alt="IAEVA" width={36} height={36} />
                         </div>
-                        <span className="text-white font-bold text-lg">DomiCita</span>
+                        <span className="text-white font-bold text-lg">IAEVA</span>
                     </div>
                 </div>
 
                 <div className="relative z-10 space-y-6">
                     <blockquote className="text-white/90 text-2xl font-bold leading-snug">
-                        &ldquo;Desde que uso DomiCita, mis citas se organizan solas. Yo solo llego y trabajo.&rdquo;
+                        &ldquo;Desde que uso IAEVA, mis citas se organizan solas. Yo solo llego y trabajo.&rdquo;
                     </blockquote>
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">C</div>
@@ -105,15 +105,15 @@ export default function LoginPage() {
                 {/* Mobile logo */}
                 <div className="lg:hidden flex items-center gap-2.5 mb-10">
                     <div className="w-9 h-9 flex items-center justify-center">
-                        <Image src="/logo-icon.svg" alt="DomiCita" width={36} height={36} />
+                        <Image src="/logo-icon.svg" alt="IAEVA" width={36} height={36} />
                     </div>
-                    <span className="text-charcoal font-bold text-lg">DomiCita</span>
+                    <span className="text-charcoal font-bold text-lg">IAEVA</span>
                 </div>
 
                 <div className="w-full max-w-sm">
                     <div className="mb-8">
                         <h1 className="text-2xl font-black text-charcoal mb-1">Inicia sesion</h1>
-                        <p className="text-sm text-gray-500">Ingresa a tu cuenta de DomiCita</p>
+                        <p className="text-sm text-gray-500">Ingresa a tu cuenta de IAEVA</p>
                     </div>
 
                     <form onSubmit={handleLogin} className="space-y-4">

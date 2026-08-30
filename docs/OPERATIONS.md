@@ -11,7 +11,7 @@ bash scripts/check-isolation.sh
 El script falla con exit 1 si detecta:
 
 - Remote git que no sea `iaeva-*`
-- `.env.local` con strings sospechosas (`domicita`, `barbershop`, dominios de Domicita)
+- `.env.local` con strings sospechosas (`iaeva`, `barbershop`, dominios de Domicita)
 - URL de Supabase/Stripe que coincida con la cuenta Domicita conocida
 
 ## Antes de ejecutar `prisma migrate deploy`
@@ -62,7 +62,7 @@ stripe trigger --project-name iaeva invoice.payment_succeeded
 stripe config --list --project-name iaeva | grep display_name
 # Esperado: display_name = 'IAEVA'
 
-# Si por error ves 'DomiCita', PARAR y re-loguear con --project-name iaeva
+# Si por error ves 'IAEVA', PARAR y re-loguear con --project-name iaeva
 ```
 
 ### Importante

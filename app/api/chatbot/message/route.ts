@@ -13,7 +13,7 @@ interface ChatRequest {
         serviceDuration?: number;
         date?: string;
         preferredTime?: string;
-        stylistId?: string;
+        professionalId?: string;
     };
 }
 
@@ -386,7 +386,7 @@ async function handleBookingFlow(params: {
 
         topSlots.forEach((slot: any, i: number) => {
             const emoji = slot.score >= 80 ? '🌟' : slot.score >= 60 ? '⭐' : '✅';
-            response += `${emoji} **${slot.time}** con ${slot.stylistName}\n`;
+            response += `${emoji} **${slot.time}** con ${slot.professionalName}\n`;
 
             if (slot.reasons.length > 0) {
                 response += `   _${slot.reasons[0]}_\n`;

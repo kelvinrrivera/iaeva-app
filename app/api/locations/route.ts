@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       include: {
         _count: {
           select: {
-            stylists: true,
+            professionals: true,
             appointments: true,
           },
         },

@@ -36,7 +36,7 @@ export default async function ShopsListPage({ searchParams }: PageProps) {
       _count: {
         select: {
           appointments: true,
-          stylists: true,
+          professionals: true,
         },
       },
     },
@@ -156,7 +156,7 @@ export default async function ShopsListPage({ searchParams }: PageProps) {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">{s._count.appointments}</td>
-                  <td className="px-4 py-3 text-right text-gray-700">{s._count.stylists}</td>
+                  <td className="px-4 py-3 text-right text-gray-700">{s._count.professionals}</td>
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {format(s.createdAt, "d MMM yyyy", { locale: es })}
                   </td>

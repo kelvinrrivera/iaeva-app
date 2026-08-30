@@ -25,7 +25,7 @@ interface Transaction {
     paidAt: string;
     paymentMethod: string | null;
     service: { name: string; price: number } | null;
-    stylist: { user: { name: string } } | null;
+    professional: { user: { name: string } } | null;
 }
 
 interface PendingItem {
@@ -34,7 +34,7 @@ interface PendingItem {
     startTime: string;
     status: string;
     service: { name: string; price: number } | null;
-    stylist: { user: { name: string } } | null;
+    professional: { user: { name: string } } | null;
 }
 
 interface Debtor {

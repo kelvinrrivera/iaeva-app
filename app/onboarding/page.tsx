@@ -110,7 +110,7 @@ function OnboardingInner() {
     } else {
       // Fresh start: check ?type= in URL to pre-select shop type and skip step 1
       const urlType = searchParams.get('type');
-      if (urlType === 'BARBERSHOP' || urlType === 'BEAUTY_SALON' || urlType === 'HYBRID') {
+      if (urlType === 'DENTAL_CLINIC' || urlType === 'AESTHETIC_CENTER' || urlType === 'THERAPY_CENTER') {
         const defaults = getDefaultServices(urlType).map(catalogToService);
         setData({ shopType: urlType as ShopType, services: defaults });
         setCurrentStep(2); // jump straight to "Shop Info"
@@ -276,8 +276,8 @@ function OnboardingInner() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Image src="/logo-icon.svg" alt="DomiCita" width={32} height={32} />
-            <span className="font-black text-charcoal text-base tracking-tight">DomiCita</span>
+            <Image src="/logo-icon.svg" alt="IAEVA" width={32} height={32} />
+            <span className="font-black text-charcoal text-base tracking-tight">IAEVA</span>
           </div>
           <span className="text-xs font-medium text-gray-400">
             Paso {currentStep} de {STEPS.length}
@@ -545,8 +545,8 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
   const [customPrice, setCustomPrice] = React.useState(300);
   const [customDuration, setCustomDuration] = React.useState(30);
 
-  const catalog = getCatalogForShopType(shopType || 'BARBERSHOP');
-  const categories = getCategoriesForShopType(shopType || 'BARBERSHOP');
+  const catalog = getCatalogForShopType(shopType || 'DENTAL_CLINIC');
+  const categories = getCategoriesForShopType(shopType || 'DENTAL_CLINIC');
   const selectedNames = new Set((services as Service[]).map((s: Service) => s.name));
 
   const toggleService = (item: CatalogService) => {
@@ -569,7 +569,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
 
   const handleAddCustom = () => {
     if (!customName.trim()) return;
-    onUpdate([...services, { name: customName.trim(), type: 'HAIRCUT', price: customPrice, duration: customDuration }]);
+    onUpdate([...services, { name: customName.trim(), type: 'CONSULTATION', price: customPrice, duration: customDuration }]);
     setCustomName('');
     setCustomPrice(300);
     setCustomDuration(30);
@@ -854,7 +854,7 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
 
           {mode === null && (
             <div className="space-y-3">
-              <p className="text-sm font-semibold text-charcoal">¿Cómo quieres usar WhatsApp con DomiCita?</p>
+              <p className="text-sm font-semibold text-charcoal">¿Cómo quieres usar WhatsApp con IAEVA?</p>
 
               <button
                 type="button"
@@ -873,7 +873,7 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
                 onClick={() => setMode('cloud_api')}
                 className="w-full p-4 border-2 border-gray-200 rounded-xl text-left hover:border-gray-400 hover:bg-gray-50 transition"
               >
-                <p className="text-sm font-bold text-charcoal mb-1">Solo con DomiCita</p>
+                <p className="text-sm font-bold text-charcoal mb-1">Solo con IAEVA</p>
                 <p className="text-xs text-gray-600">
                   El bot maneja TODO. Pierdes el acceso al WhatsApp Business app del teléfono para este número.
                 </p>

@@ -71,7 +71,7 @@ Domicitas usa un modelo de **multi-tenancy con tenant isolation a nivel de aplic
 │  │  (Users)     │  │               │  │               │  │
 │  └───────────────┘  └───────────────┘  └───────────────┘  │
 │  ┌───────────────┐  ┌───────────────┐  ┌───────────────┐  │
-│  │    Clients   │  │    Stylists   │  │  Availability │  │
+│  │    Clients   │  │    Professionals   │  │  Availability │  │
 │  └───────────────┘  └───────────────┘  └───────────────┘  │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -161,10 +161,10 @@ export async function requireShopAccess(request: Request, shopId: string) {
 
 ```typescript
 enum ShopType {
-  BARBERSHOP,      // Solo barbería
-  BEAUTY_SALON,    // Solo salón de belleza
+  DENTAL_CLINIC,      // Solo barbería
+  AESTHETIC_CENTER,    // Solo salón de belleza
   NAIL_SALON,      // Solo centro de uñas
-  HYBRID           // Mixto (barbería + belleza + uñas)
+  THERAPY_CENTER           // Mixto (barbería + belleza + uñas)
 }
 ```
 
@@ -191,13 +191,13 @@ El sistema adapta la terminología según el tipo de negocio:
 ```typescript
 enum ServiceType {
   // Barbería
-  HAIRCUT,
-  BEARD,
+  CONSULTATION,
+  TREATMENT,
 
   // Belleza
-  COLOR,
-  STYLING,
-  FACIAL,
+  CHECKUP,
+  CLEANING,
+  PROCEDURE,
 
   // Uñas
   MANICURE,
@@ -303,7 +303,7 @@ enum ServiceType {
 // lib/plan-enforcement.ts
 export function canAddProfessional(shop: Shop): boolean {
   const limits = PLAN_LIMITS[shop.plan];
-  return shop.stylists.length < limits.maxProfessionals;
+  return shop.professionals.length < limits.maxProfessionals;
 }
 
 export function canSendMessage(shop: Shop): boolean {
@@ -325,7 +325,7 @@ export function canSendMessage(shop: Shop): boolean {
 model Shop {
   id              String   @id @default(cuid())
   name            String
-  shopType        ShopType @default(BARBERSHOP)
+  shopType        ShopType @default(DENTAL_CLINIC)
   plan            Plan     @default(FREE)
   stripeId        String?  // Stripe Customer ID
 
@@ -333,7 +333,7 @@ model Shop {
   appointments    Appointment[]
   clients         Client[]
   services        Service[]
-  stylists        Stylist[]
+  professionals        Professional[]
   teams           Team[]
   availabilities  Availability[]
 }
@@ -355,14 +355,14 @@ model Appointment {
   shopId     String
   clientId   String
   serviceId  String
-  stylistId  String
+  professionalId  String
   startTime  DateTime
   status     Status
 
   shop       Shop        @relation(fields: [shopId], references: [id])
   client     Client      @relation(fields: [clientId], references: [id])
   service    Service     @relation(fields: [serviceId], references: [id])
-  stylist    Stylist     @relation(fields: [stylistId], references: [id])
+  professional    Professional     @relation(fields: [professionalId], references: [id])
 
   @@index([shopId, startTime])
   @@index([clientId, status])
@@ -374,7 +374,7 @@ model Appointment {
 ```prisma
 @@index([shopId, startTime])        // Para queries de citas por fecha
 @@index([shopId, phone], unique)    // Para lookup de clientes
-@@index([stylistId, startTime])     // Para calendario del barbero
+@@index([professionalId, startTime])     // Para calendario del barbero
 ```
 
 ---

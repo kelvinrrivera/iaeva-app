@@ -17,7 +17,7 @@ export async function GET(
     const location = await prisma.location.findUnique({
       where: { id },
       include: {
-        stylists: true,
+        professionals: true,
         appointments: {
           where: {
             startTime: { gte: new Date() },

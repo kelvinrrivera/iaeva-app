@@ -64,7 +64,7 @@ export async function GET(
     },
     include: {
       service: { select: { name: true } },
-      stylist: { select: { name: true } },
+      professional: { select: { name: true } },
     },
     orderBy: { startTime: 'asc' },
     take: 500,
@@ -75,12 +75,12 @@ export async function GET(
     const summary = escapeICS(`${apt.service.name} - ${apt.clientName}`);
     // Omit WhatsApp number and free-text notes from public feed to protect client PII
     const description = escapeICS(
-      `Servicio: ${apt.service.name}\nCliente: ${apt.clientName}${apt.stylist ? `\nBarbero: ${apt.stylist.name}` : ''}`
+      `Servicio: ${apt.service.name}\nCliente: ${apt.clientName}${apt.professional ? `\nBarbero: ${apt.professional.name}` : ''}`
     );
 
     return [
       'BEGIN:VEVENT',
-      `UID:${apt.id}@domicita.com`,
+      `UID:${apt.id}@iaeva.com`,
       `DTSTAMP:${formatICSDate(new Date())}`,
       `DTSTART:${formatICSDate(apt.startTime)}`,
       `DTEND:${formatICSDate(apt.endTime)}`,
@@ -95,7 +95,7 @@ export async function GET(
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//DomiCita//Calendar//ES',
+    'PRODID:-//IAEVA//Calendar//ES',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${calendarName}`,

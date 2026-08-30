@@ -25,7 +25,7 @@ export default async function ShopDetailPage({ params }: PageProps) {
       _count: {
         select: {
           appointments: true,
-          stylists: true,
+          professionals: true,
           services: true,
           clients: true,
           whatsappTemplates: true,
@@ -41,7 +41,7 @@ export default async function ShopDetailPage({ params }: PageProps) {
       where: { shopId: id },
       orderBy: { createdAt: 'desc' },
       take: 10,
-      include: { service: { select: { name: true } }, stylist: { select: { name: true } } },
+      include: { service: { select: { name: true } }, professional: { select: { name: true } } },
     }),
     db.chatHistory.count({ where: { shopId: id, createdAt: { gte: since24h() } } }),
     db.systemLog.findMany({
@@ -87,7 +87,7 @@ export default async function ShopDetailPage({ params }: PageProps) {
         </div>
         <div className="bg-white border border-gray-200 rounded-xl p-4">
           <p className="text-[10px] uppercase tracking-wider text-gray-400">Equipo</p>
-          <p className="text-xl font-black text-charcoal mt-1">{shop._count.stylists}</p>
+          <p className="text-xl font-black text-charcoal mt-1">{shop._count.professionals}</p>
         </div>
         <div className="bg-white border border-gray-200 rounded-xl p-4">
           <p className="text-[10px] uppercase tracking-wider text-gray-400">Clientes</p>

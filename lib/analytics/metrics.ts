@@ -108,9 +108,9 @@ export async function getTopServices(
 }
 
 /**
- * Get stylist performance metrics
+ * Get professional performance metrics
  */
-export async function getStylistPerformance(
+export async function getProfessionalPerformance(
   shopId: string,
   period: { start: Date; end: Date }
 ): Promise<Array<{ name: string; appointments: number; revenue: number }>> {
@@ -124,24 +124,24 @@ export async function getStylistPerformance(
       status: { in: ['COMPLETED', 'CONFIRMED'] },
     },
     include: {
-      stylist: true,
+      professional: true,
       service: true,
     },
   });
 
-  // Group by stylist
-  const stylistMap = new Map<string, { appointments: number; revenue: number }>();
+  // Group by professional
+  const professionalMap = new Map<string, { appointments: number; revenue: number }>();
 
   for (const apt of appointments) {
-    const stylistName = apt.stylist.name;
-    const existing = stylistMap.get(stylistName) || { appointments: 0, revenue: 0 };
-    stylistMap.set(stylistName, {
+    const professionalName = apt.professional.name;
+    const existing = professionalMap.get(professionalName) || { appointments: 0, revenue: 0 };
+    professionalMap.set(professionalName, {
       appointments: existing.appointments + 1,
       revenue: existing.revenue + apt.service.price,
     });
   }
 
-  return Array.from(stylistMap.entries()).map(([name, data]) => ({ name, ...data }));
+  return Array.from(professionalMap.entries()).map(([name, data]) => ({ name, ...data }));
 }
 
 /**
@@ -323,7 +323,7 @@ export async function getAnalyticsData(
     appointmentsCount,
     newClients,
     topServices,
-    stylistPerformance,
+    professionalPerformance,
     dailyRevenue,
     noShowMetrics,
     pendingDebt,
@@ -334,7 +334,7 @@ export async function getAnalyticsData(
     getAppointmentsCount(shopId, period),
     getNewClients(shopId, period),
     getTopServices(shopId, period),
-    getStylistPerformance(shopId, period),
+    getProfessionalPerformance(shopId, period),
     getDailyRevenue(shopId, days),
     getNoShowMetrics(shopId, period),
     getPendingDebt(shopId),
@@ -347,7 +347,7 @@ export async function getAnalyticsData(
     appointmentsCount,
     newClients,
     topServices,
-    stylistPerformance,
+    professionalPerformance,
     dailyRevenue,
     noShows:      noShowMetrics.noShows,
     noShowRate:   noShowMetrics.noShowRate,

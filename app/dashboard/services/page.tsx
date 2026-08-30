@@ -13,12 +13,13 @@ import {
 } from "lucide-react";
 
 const SERVICE_TYPE_LABELS: Record<string, string> = {
-    HAIRCUT: 'Corte',
-    BEARD: 'Barba',
-    COLOR: 'Color',
-    STYLING: 'Styling',
-    FACIAL: 'Facial',
+    CONSULTATION: 'Consulta',
     TREATMENT: 'Tratamiento',
+    CHECKUP: 'Revisión',
+    CLEANING: 'Limpieza',
+    PROCEDURE: 'Procedimiento',
+    SESSION: 'Sesión',
+    OTHER: 'Otro',
 };
 
 interface Service {
@@ -28,6 +29,7 @@ interface Service {
     price: number;
     duration: number;
     bufferTime: number;
+    prepInstructions: string | null;
     serviceType: string;
 }
 
@@ -37,7 +39,7 @@ export default function ServicesPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingService, setEditingService] = useState<Service | null>(null);
-    const [formData, setFormData] = useState({ name: "", description: "", price: "", duration: "", bufferTime: "0", serviceType: "HAIRCUT" });
+    const [formData, setFormData] = useState({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
 
     const fetchServices = async () => {
         try {
@@ -88,6 +90,7 @@ export default function ServicesPage() {
                 price: parseFloat(formData.price),
                 duration: parseInt(formData.duration, 10),
                 bufferTime: parseInt(formData.bufferTime, 10) || 0,
+                prepInstructions: formData.prepInstructions || undefined,
                 serviceType: formData.serviceType,
             };
             const res = await fetch(url, {
@@ -100,7 +103,7 @@ export default function ServicesPage() {
                 fetchServices();
                 setIsModalOpen(false);
                 setEditingService(null);
-                setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", serviceType: "HAIRCUT" });
+                setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
             }
         } catch (error) {
             console.error("Save failed:", error);
@@ -128,7 +131,8 @@ export default function ServicesPage() {
             price: service.price.toString(),
             duration: service.duration.toString(),
             bufferTime: (service.bufferTime || 0).toString(),
-            serviceType: service.serviceType || "HAIRCUT",
+            prepInstructions: service.prepInstructions || "",
+            serviceType: service.serviceType || "CONSULTATION",
         });
         setIsModalOpen(true);
     };
@@ -143,7 +147,7 @@ export default function ServicesPage() {
                 <button
                     onClick={() => {
                         setEditingService(null);
-                        setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", serviceType: "HAIRCUT" });
+                        setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
                         setIsModalOpen(true);
                     }}
                     className="btn-accent-luxury flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold"
@@ -313,6 +317,16 @@ export default function ServicesPage() {
                                         onChange={(e) => setFormData({ ...formData, bufferTime: e.target.value })}
                                     />
                                     <p className="text-[9px] text-gray-400 font-medium ml-1">Tiempo bloqueado automáticamente después del servicio.</p>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Instrucciones Previas (Opcional)</label>
+                                    <textarea
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all resize-none"
+                                        placeholder="Ej: Recuerde venir en ayunas. / No aplicar maquillaje."
+                                        rows={2}
+                                        value={formData.prepInstructions}
+                                        onChange={(e) => setFormData({ ...formData, prepInstructions: e.target.value })}
+                                    ></textarea>
                                 </div>
                             </div>
                             <div className="flex gap-4 pt-4">

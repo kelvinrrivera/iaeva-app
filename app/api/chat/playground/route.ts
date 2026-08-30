@@ -24,20 +24,20 @@ export async function POST(request: Request) {
         const now = new Date();
         const tomorrow = addDays(now, 1);
 
-        const [shop, services, hours, faqs, stylists, todayAppts, tomorrowAppts] = await Promise.all([
+        const [shop, services, hours, faqs, professionals, todayAppts, tomorrowAppts] = await Promise.all([
             db.shop.findUnique({ where: { id: shopId }, select: { name: true, address: true, phoneNumber: true, shopType: true, currency: true, timezone: true } }),
             db.service.findMany({ where: { shopId, isActive: true } }),
             db.shopAvailability.findMany({ where: { shopId }, orderBy: { dayOfWeek: 'asc' } }),
             db.fAQ.findMany({ where: { shopId } }),
-            db.stylist.findMany({ where: { shopId }, select: { id: true, name: true } }),
+            db.professional.findMany({ where: { shopId }, select: { id: true, name: true } }),
             db.appointment.findMany({
                 where: { shopId, startTime: { gte: startOfDay(now), lte: endOfDay(now) }, status: { notIn: ['CANCELLED', 'NO_SHOW'] } },
-                select: { startTime: true, endTime: true, stylistId: true },
+                select: { startTime: true, endTime: true, professionalId: true },
                 orderBy: { startTime: 'asc' },
             }),
             db.appointment.findMany({
                 where: { shopId, startTime: { gte: startOfDay(tomorrow), lte: endOfDay(tomorrow) }, status: { notIn: ['CANCELLED', 'NO_SHOW'] } },
-                select: { startTime: true, endTime: true, stylistId: true },
+                select: { startTime: true, endTime: true, professionalId: true },
                 orderBy: { startTime: 'asc' },
             }),
         ]);
@@ -62,18 +62,18 @@ export async function POST(request: Request) {
             : '';
 
         // Build availability context from real appointments
-        const stylistMap = new Map(stylists.map(s => [s.id, s.name]));
+        const professionalMap = new Map(professionals.map(s => [s.id, s.name]));
         const formatAppts = (appts: typeof todayAppts) => appts.map(a => {
             const st = format(new Date(a.startTime), 'HH:mm');
             const en = format(new Date(a.endTime), 'HH:mm');
-            return `  - ${stylistMap.get(a.stylistId) || 'Sin asignar'}: ${st}-${en} (ocupado)`;
+            return `  - ${professionalMap.get(a.professionalId) || 'Sin asignar'}: ${st}-${en} (ocupado)`;
         }).join('\n');
 
         const todayLabel = format(now, "EEEE d 'de' MMMM", { locale: es });
         const tomorrowLabel = format(tomorrow, "EEEE d 'de' MMMM", { locale: es });
 
         let availContext = `\n\nDISPONIBILIDAD REAL (fecha actual: ${todayLabel}):`;
-        availContext += `\nProfesionales: ${stylists.map(s => s.name).join(', ') || 'Ninguno registrado'}`;
+        availContext += `\nProfesionales: ${professionals.map(s => s.name).join(', ') || 'Ninguno registrado'}`;
         if (todayAppts.length > 0) {
             availContext += `\n\nCitas ocupadas hoy (${todayLabel}):\n${formatAppts(todayAppts)}`;
         } else {

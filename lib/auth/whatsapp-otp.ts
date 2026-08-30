@@ -15,7 +15,7 @@ function generateCode(): string {
  * The pepper is stored server-side only, never in the DB.
  */
 function hashCode(code: string): string {
-  const pepper = process.env.OTP_PEPPER || 'domicita-otp-default-pepper';
+  const pepper = process.env.OTP_PEPPER || 'iaeva-otp-default-pepper';
   return crypto.createHmac('sha256', pepper).update(code).digest('hex');
 }
 
@@ -93,7 +93,7 @@ export async function sendWhatsAppOtp(phoneNumber: string): Promise<{
       await client.messages.create({
         from: fromNumber,
         to: `whatsapp:${normalized.replace(/\D/g, '')}`,
-        body: `DomiCita: Tu código de verificación es: ${code}. Válido por ${OTP_EXPIRY_MINUTES} minutos.`,
+        body: `IAEVA: Tu código de verificación es: ${code}. Válido por ${OTP_EXPIRY_MINUTES} minutos.`,
       });
     }
 

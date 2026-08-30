@@ -1,4 +1,4 @@
-# DomiCita — Plan de Marketing de Lanzamiento
+# IAEVA — Plan de Marketing de Lanzamiento
 
 > **Estado:** Pre-lanzamiento · Mayo 2026
 > **Mercado objetivo:** República Dominicana
@@ -124,7 +124,7 @@ MES 7-12    · Madurez + preparación iaeva
 
 ### Producto-mercado fit
 - **NPS al día 30** (target >40)
-- **Pregunta de Sean Ellis**: "¿Cómo te sentirías si DomiCita desapareciera?" — target >40% que respondan "muy decepcionado"
+- **Pregunta de Sean Ellis**: "¿Cómo te sentirías si IAEVA desapareciera?" — target >40% que respondan "muy decepcionado"
 
 ### Marketing
 - **CAC** (costo de adquisición) — target <$30 USD

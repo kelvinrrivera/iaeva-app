@@ -58,7 +58,7 @@ Si dice: "Yo respondo después"
 
 ## 🎬 La oferta — la propuesta de valor en 3 frases
 
-> "DomiCita es un asistente para tu WhatsApp. Lo que hace es: cuando un cliente te escribe, contesta por ti, le pregunta qué servicio quiere, le muestra tus horarios disponibles, le agenda la cita y te avisa a ti. Funciona 24/7. **Está hecho específicamente para barberos en RD, entiende cómo habla tu cliente: 'pa cuándo tienen', 'klk dame un fade', todo eso.**"
+> "IAEVA es un asistente para tu WhatsApp. Lo que hace es: cuando un cliente te escribe, contesta por ti, le pregunta qué servicio quiere, le muestra tus horarios disponibles, le agenda la cita y te avisa a ti. Funciona 24/7. **Está hecho específicamente para barberos en RD, entiende cómo habla tu cliente: 'pa cuándo tienen', 'klk dame un fade', todo eso.**"
 
 **Por qué funciona**:
 - Concreto (lista de qué hace)
@@ -69,7 +69,7 @@ Si dice: "Yo respondo después"
 
 > "Mira, te lo muestro. Aquí tengo una barbería de prueba que dejamos andando. Ya te respondo desde tu celular."
 
-**Saca tu celular**, abre WhatsApp Business de DomiCita Demo (número +1 555 606 9529).
+**Saca tu celular**, abre WhatsApp Business de IAEVA Demo (número +1 555 606 9529).
 
 Escribe: "Klk, quiero turno mañana en la tarde"
 
@@ -116,13 +116,13 @@ El bot responde. Le muestras:
 > "Te entiendo. Pero ¿qué pasa cuando estás cortando o cuando duermes? El bot solo te ayuda con lo que tú no puedes hacer. No te reemplaza, te apoya."
 
 **"Estoy en Calendly / otro sistema"**
-> "Calendly es bueno pero no funciona con WhatsApp en RD. Te toca compartir un link, el cliente entra a una web, etc. La gente aquí no hace eso. Tu cliente te escribe WhatsApp y ya. DomiCita responde ahí mismo."
+> "Calendly es bueno pero no funciona con WhatsApp en RD. Te toca compartir un link, el cliente entra a una web, etc. La gente aquí no hace eso. Tu cliente te escribe WhatsApp y ya. IAEVA responde ahí mismo."
 
 **"No tengo claro qué tan diferente es de tener empleada"**
-> "Tu empleada cuesta RD$15K-25K al mes, no trabaja en la noche, ni los domingos. DomiCita cuesta $19 USD ($1,100 RD) y trabaja 24/7. Y no se enferma."
+> "Tu empleada cuesta RD$15K-25K al mes, no trabaja en la noche, ni los domingos. IAEVA cuesta $19 USD ($1,100 RD) y trabaja 24/7. Y no se enferma."
 
 **"No tengo tantos clientes"**
-> "Perfecto, entonces es ideal: con DomiCita no pierdes ninguno. Cada cliente que entra al WhatsApp queda agendado. Cuando crezcas, no tienes que cambiar de sistema."
+> "Perfecto, entonces es ideal: con IAEVA no pierdes ninguno. Cada cliente que entra al WhatsApp queda agendado. Cuando crezcas, no tienes que cambiar de sistema."
 
 ## 🎯 El onboarding en sitio (cuando dice SÍ)
 
@@ -150,10 +150,10 @@ En menos de 5 minutos, mientras todavía caminas hacia la próxima:
 1. **Anota** en tu hoja de tracking
 2. **Manda WhatsApp** al dueño con resumen:
    ```
-   Hola [nombre], gracias por confiar en DomiCita. 
+   Hola [nombre], gracias por confiar en IAEVA. 
    Te dejo todo lo que configuramos:
    - Plan: SOLO (3 meses gratis hasta [fecha])
-   - Tu primer mensaje de WhatsApp ya está respondido por DomiCita.
+   - Tu primer mensaje de WhatsApp ya está respondido por IAEVA.
    
    Cualquier duda escríbeme a este número.
    ```
@@ -180,7 +180,7 @@ En menos de 5 minutos, mientras todavía caminas hacia la próxima:
 Antes de salir el lunes:
 - [ ] 5 barberías mapeadas con dirección + IG
 - [ ] One-pagers en mochila
-- [ ] Camiseta DomiCita
+- [ ] Camiseta IAEVA
 - [ ] Celular cargado al 100%
 - [ ] Hoja de tracking impresa o en notes
 - [ ] Mente abierta para aprender, no solo vender

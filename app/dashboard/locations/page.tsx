@@ -21,7 +21,7 @@ interface Location {
   whatsappNumber: string | null;
   timezone: string;
   _count: {
-    stylists: number;
+    professionals: number;
     appointments: number;
   };
 }
@@ -223,7 +223,7 @@ export default function LocationsPage() {
               <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-sm">
                 <div className="flex items-center gap-1 text-gray-600">
                   <Users className="h-4 w-4" />
-                  <span className="font-medium">{location._count.stylists}</span>
+                  <span className="font-medium">{location._count.professionals}</span>
                   <span>profesionales</span>
                 </div>
                 <div className="flex items-center gap-1 text-gray-600">

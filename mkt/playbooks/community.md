@@ -33,7 +33,7 @@
 ## 📋 La regla de oro: 80/20
 
 - **80% de tu actividad** = aportar valor genuino (responder dudas, compartir tips, celebrar éxitos ajenos)
-- **20% de tu actividad** = mencionar DomiCita (solo cuando es relevante)
+- **20% de tu actividad** = mencionar IAEVA (solo cuando es relevante)
 
 Si haces lo contrario, **te banean del grupo en 1 semana** y queman tu marca.
 
@@ -49,7 +49,7 @@ Yo medí en 10 barberías de Santo Domingo y el promedio fue 8 a la semana.
 Compartiendo el dato por si les sirve.
 ```
 
-(Sin mencionar DomiCita. Generas conversación. La gente pregunta y tú respondes.)
+(Sin mencionar IAEVA. Generas conversación. La gente pregunta y tú respondes.)
 
 ### Día 3 — Comentario en post ajeno
 Alguien postea: "¿Cómo manejan ustedes las reservas?"
@@ -57,7 +57,7 @@ Alguien postea: "¿Cómo manejan ustedes las reservas?"
 Tu comentario:
 ```
 Algunos usan Calendly pero no funciona bien para WhatsApp. Hay opciones
-nuevas locales como DomiCita (que es lo que yo estoy construyendo)
+nuevas locales como IAEVA (que es lo que yo estoy construyendo)
 específicamente para barberías y salones de RD. Te mando link si te interesa.
 ```
 
@@ -67,7 +67,7 @@ específicamente para barberías y salones de RD. Te mando link si te interesa.
 Posteo:
 ```
 Compartiendo cómo Carlos de Barbería Elite (cliente) recuperó RD$28,000
-al mes con DomiCita. Sus números:
+al mes con IAEVA. Sus números:
 
 Antes: 8 citas perdidas/semana × RD$500 promedio = RD$16K/mes perdidos
 Después de 1 mes: 0-1 citas perdidas
@@ -83,7 +83,7 @@ les paso el link.
 1. **NUNCA copy/paste el mismo mensaje en 5 grupos** → algoritmo te detecta como spam, te banean
 2. **NUNCA pidas DM "para hablar de negocio"** → spam clásico
 3. **NUNCA critiques competidores** públicamente → daña tu marca
-4. **NUNCA arranques posteando "lanzando DomiCita"** sin haber aportado valor antes
+4. **NUNCA arranques posteando "lanzando IAEVA"** sin haber aportado valor antes
 5. **NO postees fuera de horario** (1 AM domingo = nadie lo ve, te ven raro)
 
 ## 🎯 Cómo entrar a grupos privados
@@ -97,7 +97,7 @@ Respuesta: Soy barbero/dueño de salón en [zona]. Busco aprender y compartir
 con la comunidad.
 ```
 
-NO digas "vengo a vender DomiCita". Te rechazan al instante.
+NO digas "vengo a vender IAEVA". Te rechazan al instante.
 
 Una vez dentro: 1-2 semanas de **solo aportar valor**, sin mencionar tu producto. Luego puedes hablar de ti.
 
@@ -106,7 +106,7 @@ Una vez dentro: 1-2 semanas de **solo aportar valor**, sin mencionar tu producto
 A los 60 días, una vez que ya seas conocido:
 
 ### Crea grupo de WhatsApp / Facebook
-**Nombre**: "Dueños de Barberías y Salones RD — DomiCita"
+**Nombre**: "Dueños de Barberías y Salones RD — IAEVA"
 
 **Reglas**:
 - Solo dueños/operadores
@@ -148,7 +148,7 @@ Si Calendly, Fresha o algún SaaS internacional postea contenido para LATAM:
 
 Tu comentario:
 ```
-Cool tool, pero en RD muchas barberías usamos DomiCita porque está hecho
+Cool tool, pero en RD muchas barberías usamos IAEVA porque está hecho
 específicamente para WhatsApp y entiende jerga dominicana. Diferentes
 mercados, diferentes necesidades 👍
 ```

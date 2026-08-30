@@ -35,7 +35,7 @@ Domicitas es una plataforma completa para la gestión de tu negocio de belleza, 
 
 ### Registro
 
-1. Visita [domicitas.com](https://domicitas.com)
+1. Visita [iaevas.com](https://iaevas.com)
 2. Haz clic en "Comenzar Gratis"
 3. Completa el formulario de registro
 4. Verifica tu email
@@ -382,16 +382,16 @@ Próximamente:
 
 ### ¿Necesitas Ayuda?
 
-- **Centro de Ayuda**: [domicitas.com/ayuda](https://domicitas.com/ayuda)
-- **Email**: soporte@domicitas.com
+- **Centro de Ayuda**: [iaevas.com/ayuda](https://iaevas.com/ayuda)
+- **Email**: soporte@iaevas.com
 - **WhatsApp**: +1 (809) 123-4567
 - **Horario**: Lun-Vie, 9am-6pm AST
 
 ### Tutoriales en Video
 
-- [Configuración Inicial](https://youtube.com/domicitas-setup)
-- [Gestión de Citas](https://youtube.com/domicitas-appointments)
-- [Chatbot IA](https://youtube.com/domicitas-chatbot)
+- [Configuración Inicial](https://youtube.com/iaevas-setup)
+- [Gestión de Citas](https://youtube.com/iaevas-appointments)
+- [Chatbot IA](https://youtube.com/iaevas-chatbot)
 
 ---
 
@@ -416,4 +416,4 @@ Se envían automáticamente a las 24h y 1h antes de cada cita.
 
 **¡Gracias por usar Domicitas!** 💈💅💅
 
-Para más información, visita [domicitas.com](https://domicitas.com)
+Para más información, visita [iaevas.com](https://iaevas.com)

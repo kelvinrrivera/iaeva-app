@@ -158,8 +158,8 @@ export default function CalendarsTab({
                                 </label>
                                 <div className="grid grid-cols-3 gap-3">
                                     {[
-                                        { value: 'PUSH' as const, label: 'Subir', icon: ArrowRight, desc: 'DomiCita → Google' },
-                                        { value: 'PULL' as const, label: 'Descargar', icon: ArrowLeft, desc: 'Google → DomiCita' },
+                                        { value: 'PUSH' as const, label: 'Subir', icon: ArrowRight, desc: 'IAEVA → Google' },
+                                        { value: 'PULL' as const, label: 'Descargar', icon: ArrowLeft, desc: 'Google → IAEVA' },
                                         { value: 'BIDIRECTIONAL' as const, label: 'Bidireccional', icon: ArrowLeftRight, desc: 'Ambas direcciones' },
                                     ].map((option) => (
                                         <button
