@@ -1,6 +1,8 @@
 "use client";
 
 import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { useTerminology } from "@/contexts/TerminologyContext";
+import { getServiceIcon } from "@/lib/shop-icons";
 import {
     toMinorUnits,
     fromMinorUnits,
@@ -18,7 +20,6 @@ import {
 
 import { useState, useEffect } from "react";
 import {
-    Scissors,
     Plus,
     Trash2,
     Edit3,
@@ -53,6 +54,11 @@ interface Service {
 export default function ServicesPage() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
+    // El icono sigue al nicho, igual que el vocabulario: una clínica dental ve un
+    // estetoscopio y un centro estético no. Antes había unas tijeras, resto del código
+    // de barberías del que viene este producto.
+    const { shopType } = useTerminology();
+    const ServiceIcon = getServiceIcon(shopType);
     const [services, setServices] = useState<Service[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -193,7 +199,7 @@ export default function ServicesPage() {
                     <div key={service.id} className="card-luxury p-6 space-y-4 group relative">
                         <div className="flex justify-between items-start">
                             <div className="p-3 bg-primary/5 rounded-xl">
-                                <Scissors className="h-6 w-6 text-primary" />
+                                <ServiceIcon className="h-6 w-6 text-primary" />
                             </div>
                             <div className="flex gap-2">
                                 <button
@@ -249,7 +255,7 @@ export default function ServicesPage() {
             {filteredServices.length === 0 && (
                 <div className="text-center py-24 bg-white rounded-2xl border-2 border-dashed border-gray-200 flex flex-col items-center">
                     <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                        <Scissors className="h-8 w-8 text-gray-200" />
+                        <ServiceIcon className="h-8 w-8 text-gray-200" />
                     </div>
                     <p className="text-gray-400 font-bold uppercase tracking-widest text-sm">No se encontraron servicios</p>
                 </div>

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
   Calendar, MessageSquare, Users, Settings, BarChart3, Clock, CreditCard,
-  Bell, UserPlus, Scissors, Store, Smartphone, Sparkles, ListOrdered,
+  Bell, UserPlus, Stethoscope, Store, Smartphone, Sparkles, ListOrdered,
   Mic, ShieldCheck, Star, HelpCircle, Zap, Ticket,
   Bot, BellRing, CalendarCheck,
 } from 'lucide-react';
@@ -68,7 +68,7 @@ export default function GuiaPage() {
     { id: 'chatbot', label: 'Chatbot IA', icon: Sparkles },
     { id: 'bot-control', label: 'Control Bot/Humano', icon: Bot },
     { id: 'voz', label: 'Notas de Voz', icon: Mic },
-    { id: 'servicios', label: 'Servicios', icon: Scissors },
+    { id: 'servicios', label: 'Servicios', icon: Stethoscope },
     { id: 'calendario', label: 'Calendario', icon: Calendar },
     { id: 'calendar-sync', label: 'Google Calendar', icon: CalendarCheck },
     { id: 'recordatorios', label: 'Recordatorios', icon: Bell },
@@ -157,7 +157,7 @@ export default function GuiaPage() {
                   description="Elige entre Clínica Dental, Centro de Estética, Centro de Terapia o Centro de Bienestar. Esto adapta la terminología y los servicios sugeridos." />
                 <StepCard number={2} title="Información del negocio" icon={Settings}
                   description="Nombre, dirección con autocompletado de Google Maps, teléfono y logotipo." />
-                <StepCard number={3} title="Servicios" icon={Scissors}
+                <StepCard number={3} title="Servicios" icon={Stethoscope}
                   description="Te sugerimos servicios típicos según tu nicho. Puedes seleccionarlos y editarlos en segundos." />
                 <StepCard number={4} title="WhatsApp Business" icon={MessageSquare}
                   description="Conecta tu número con un solo clic vía Meta Embedded Signup. Es opcional — puedes hacerlo después desde Ajustes." />
@@ -391,7 +391,7 @@ export default function GuiaPage() {
               </ul>
             </FeatureSection>
 
-            <FeatureSection id="servicios" title="Gestión de Servicios" icon={Scissors}>
+            <FeatureSection id="servicios" title="Gestión de Servicios" icon={Stethoscope}>
               <p>
                 En la sección <strong>Servicios</strong> defines lo que tu negocio ofrece. Cada servicio tiene:
               </p>

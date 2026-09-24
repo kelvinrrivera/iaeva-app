@@ -69,7 +69,7 @@ export default async function DashboardLayout({
         // responder, y el permiso fino lo aplica el servidor, no este menú.
         { name: "Bandeja", iconName: "Inbox", href: "/dashboard/inbox", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Disponibilidad", iconName: "Clock", href: "/dashboard/availability", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        { name: "Servicios", iconName: "Scissors", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
+        { name: "Servicios", iconName: "Stethoscope", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
         { name: "Clientes", iconName: "Users", href: "/dashboard/clients", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
         { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "TEAM" as const },
         { name: "Membresías", iconName: "Ticket", href: "/dashboard/memberships", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "TEAM" as const },

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useTerminology } from "@/contexts/TerminologyContext";
+import { getShopIcons } from "@/lib/shop-icons";
 import {
     Send,
     MoreVertical,
@@ -9,7 +11,6 @@ import {
     Video,
     Check,
     CheckCheck,
-    Scissors,
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 
@@ -35,6 +36,9 @@ interface ChatbotSimulatorProps {
 }
 
 export default function ChatbotSimulator({ shopName, systemInstruction, faqs, savedModelId, onModelChange }: ChatbotSimulatorProps) {
+    // Avatar del negocio en el simulador: sigue al nicho, como el resto de la interfaz.
+    const { shopType } = useTerminology();
+    const ShopIcon = getShopIcons(shopType).business;
     const [messages, setMessages] = useState<Message[]>([
         {
             id: "1",
@@ -212,7 +216,7 @@ REGLAS OBLIGATORIAS:
                         <div className="flex items-center gap-2.5">
                             <ChevronLeft className="h-4 w-4 text-[#00a884]" />
                             <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30 shrink-0">
-                                <Scissors className="h-4 w-4 text-primary" />
+                                <ShopIcon className="h-4 w-4 text-primary" />
                             </div>
                             <div>
                                 <p className="text-xs font-bold leading-tight">{shopName || "Asistente IA"}</p>
