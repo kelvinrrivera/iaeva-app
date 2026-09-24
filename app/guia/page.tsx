@@ -129,7 +129,7 @@ export default function GuiaPage() {
             <FeatureSection id="inicio" title="Primeros Pasos" icon={Store}>
               <p>
                 Bienvenido a <strong>IAEVA</strong>, el sistema de gestión de citas por WhatsApp pensado para
-                barberías, salones de belleza y negocios de servicios en República Dominicana.
+                clínicas dentales, centros de estética, centros de terapia y negocios de salud en República Dominicana.
               </p>
               <p>
                 En menos de 5 minutos tendrás tu negocio configurado, tu WhatsApp Business conectado y el chatbot
@@ -154,7 +154,7 @@ export default function GuiaPage() {
               </p>
               <div className="space-y-3 mt-4">
                 <StepCard number={1} title="Tipo de negocio" icon={Store}
-                  description="Elige entre Barbería, Salón de Belleza o Híbrido. Esto adapta la terminología y los servicios sugeridos." />
+                  description="Elige entre Clínica Dental, Centro de Estética, Centro de Terapia o Centro de Bienestar. Esto adapta la terminología y los servicios sugeridos." />
                 <StepCard number={2} title="Información del negocio" icon={Settings}
                   description="Nombre, dirección con autocompletado de Google Maps, teléfono y logotipo." />
                 <StepCard number={3} title="Servicios" icon={Scissors}
@@ -276,9 +276,9 @@ export default function GuiaPage() {
                 El bot se adapta a tu nicho. Estos son ejemplos según el tipo de negocio:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li><strong>Barbería:</strong> "Bro, ta disponible mañana pa un fade?" / "Cuánto cobran por barba y corte?"</li>
-                <li><strong>Salón de belleza:</strong> "Tienen hueco pa tinte el viernes?" / "Cuánto sale un brushing?"</li>
-                <li><strong>Unisex:</strong> "Quiero cita pa mañana en la tarde" / "Mi hijo necesita un corte y yo un brushing"</li>
+                <li><strong>Clínica dental:</strong> "Tienen espacio mañana pa una limpieza dental?" / "Cuánto cobran por un blanqueamiento?"</li>
+                <li><strong>Centro de estética:</strong> "Tienen hueco pa un facial el viernes?" / "Cuánto sale una depilación láser?"</li>
+                <li><strong>Centro de terapia:</strong> "Quiero cita pa mañana en la tarde" / "Necesito una sesión de terapia física"</li>
                 <li>"Pa cuándo tienen?" → propone los próximos huecos reales de tu agenda</li>
                 <li>"Quiero cancelar mi cita" → busca la cita activa y la cancela</li>
                 <li>"Quiero reagendar para el sábado" → propone slots del sábado</li>
@@ -344,7 +344,7 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">¿El cliente pide un profesional específico?</h3>
               <p>
-                Si un cliente dice "quiero con Pedro" o "que me atienda María", el bot busca al barbero/estilista
+                Si un cliente dice "quiero con Pedro" o "que me atienda María", el bot busca al profesional indicado
                 por nombre y pre-selecciona esa persona al crear la cita. Si el profesional no está disponible
                 en el horario pedido, le avisa al cliente y propone alternativas.
               </p>
@@ -396,13 +396,13 @@ export default function GuiaPage() {
                 En la sección <strong>Servicios</strong> defines lo que tu negocio ofrece. Cada servicio tiene:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li><strong>Nombre:</strong> tal como lo verá tu cliente en WhatsApp (ej: "Corte clásico", "Tinte completo").</li>
+                <li><strong>Nombre:</strong> tal como lo verá tu paciente en WhatsApp (ej: "Limpieza dental", "Consulta general").</li>
                 <li><strong>Precio:</strong> en pesos dominicanos (RD$). El cliente lo ve en la conversación.</li>
                 <li><strong>Duración:</strong> 15, 30, 45, 60, 90 o 120 minutos. Define los bloques del calendario.</li>
                 <li><strong>Categoría/Tipo:</strong> ayuda al chatbot a entender qué servicios ofrecer ante cada consulta.</li>
               </ul>
               <Note tone="info">
-                <strong>Tip salones:</strong> servicios largos como tintes o alisados deben tener su duración real
+                <strong>Tip centros de estética:</strong> servicios largos como tratamientos corporales deben tener su duración real
                 — así el sistema no permite reservar dos citas que se solapan.
               </Note>
             </FeatureSection>
@@ -596,7 +596,7 @@ export default function GuiaPage() {
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li><strong>Visitas requeridas:</strong> ej. "cada 5 visitas".</li>
-                <li><strong>Recompensa:</strong> elige qué servicio se regala (ej. "Corte clásico gratis").</li>
+                <li><strong>Recompensa:</strong> elige qué servicio se incluye (ej. "Limpieza dental incluida").</li>
                 <li>El sistema lleva la cuenta automática — cuando el cliente completa las visitas requeridas, recibe una notificación por WhatsApp diciéndole que ganó su recompensa.</li>
                 <li>La próxima vez que venga, marcas la cita con el servicio de recompensa y el sistema lo registra como canjeado.</li>
               </ul>
@@ -626,9 +626,9 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">Ideas de planes que funcionan</h3>
               <ul className="list-disc pl-6 space-y-2">
-                <li><strong>Bono mensual:</strong> 4 cortes/mes con descuento — ideal para clientes recurrentes.</li>
-                <li><strong>Pack ahorro:</strong> 5-10 cortes prepagados con 10-15% descuento sobre precio individual.</li>
-                <li><strong>VIP barba+corte:</strong> 6 servicios combo con vencimiento a 90 días.</li>
+                <li><strong>Bono mensual:</strong> 4 sesiones/mes con descuento — ideal para pacientes recurrentes.</li>
+                <li><strong>Pack ahorro:</strong> 5-10 sesiones prepagadas con 10-15% descuento sobre precio individual.</li>
+                <li><strong>Pack combinado:</strong> 6 servicios combinados con vencimiento a 90 días.</li>
                 <li><strong>Pack pareja:</strong> bono compartido entre dos personas.</li>
               </ul>
             </FeatureSection>
@@ -692,8 +692,8 @@ export default function GuiaPage() {
 
             <FeatureSection id="movil" title="Uso desde el Móvil" icon={Smartphone}>
               <p>
-                IAEVA está diseñado para usarse desde el celular. La mayoría de barberos y estilistas
-                gestionan sus citas directamente desde su smartphone, entre cliente y cliente.
+                IAEVA está diseñado para usarse desde el celular. La mayoría de profesionales de la salud y la estética
+                gestionan sus citas directamente desde su smartphone, entre paciente y paciente.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li>El dashboard se adapta automáticamente a pantallas pequeñas.</li>

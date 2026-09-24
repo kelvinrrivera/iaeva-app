@@ -9,7 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     // Only run unit tests; Playwright specs (tests/*.spec.ts) are excluded.
-    include: ['tests/unit/**/*.test.ts', '__tests__/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/evals/**/*.test.ts', '__tests__/**/*.test.ts'],
     exclude: [
       'node_modules/',
       'e2e/',

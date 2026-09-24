@@ -7,13 +7,13 @@ import PricingPlans from "@/components/ui/PricingPlans";
 import HeroChatLoop from "@/components/landing/HeroChatLoop";
 import FoundersBanner from "@/components/landing/FoundersBanner";
 import {
-  Scissors as BarberIcon,
+  Stethoscope,
   Calendar,
   Bot,
   CheckCircle2,
   ChevronDown,
   Sparkles,
-  Palette as HybridIcon,
+  HeartPulse,
   Star,
   ArrowRight,
   TrendingUp,
@@ -45,7 +45,7 @@ const faqs = [
   },
   {
     question: "¿Entiende el español dominicano de verdad?",
-    answer: 'Sí, y no es un truco de marketing. El bot reconoce: "ta disponible", "me puedo meter", "pa cuándo tienen", "cuánto cobran", "bro dame un fade", "taper con degradé". Puedes añadir tu propia jerga del negocio en la configuración.'
+    answer: 'Sí, y no es un truco de marketing. El bot reconoce: "ta disponible", "me puedo meter", "pa cuándo tienen", "cuánto cobran", "me duele una muela", "quiero una limpieza". Puedes añadir tu propia jerga del negocio en la configuración.'
   },
   {
     question: "¿Tengo que tener el teléfono encendido siempre?",
@@ -53,7 +53,7 @@ const faqs = [
   },
   {
     question: "¿Cómo funciona el sistema de membresías?",
-    answer: "Creas un bono — por ejemplo '5 cortes por RD$2,000'. El cliente te paga directamente (efectivo, transferencia, como prefieras — IAEVA no toca el dinero). En el sistema le asignas el bono y cada vez que viene, descontamos 1 servicio automáticamente. Tú ves el saldo de cada cliente en tiempo real."
+    answer: "Creas un bono — por ejemplo '5 limpiezas dentales por RD$6,000'. El cliente te paga directamente (efectivo, transferencia, como prefieras — IAEVA no toca el dinero). En el sistema le asignas el bono y cada vez que viene, descontamos 1 servicio automáticamente. Tú ves el saldo de cada cliente en tiempo real."
   },
   {
     question: "¿Puedo usarlo si tengo varios profesionales?",
@@ -65,7 +65,7 @@ const faqs = [
   },
   {
     question: "¿Para qué tipo de negocios funciona?",
-    answer: "Funciona para barberías, salones de belleza, y salones unisex/híbridos. El sistema se adapta al tipo de negocio desde el onboarding — terminología, servicios sugeridos, plantillas de WhatsApp y el flujo de conversación del bot cambian según tu nicho. Pronto añadiremos spas, centros de estética y estudios de tatuaje."
+    answer: "Funciona para clínicas dentales, centros de estética, centros de terapia y centros de bienestar. El sistema se adapta al tipo de negocio desde el onboarding — terminología, servicios sugeridos, plantillas de WhatsApp y el flujo de conversación del bot cambian según tu nicho."
   }
 ];
 
@@ -74,7 +74,7 @@ const powerFeatures = [
     icon: Brain,
     tag: 'Inteligencia Artificial',
     title: 'El chatbot más listo de tu negocio',
-    description: 'Agenda citas, responde precios, maneja objeciones y entiende cómo habla tu cliente dominicano. No es un bot genérico — sabe el contexto completo de la conversación y se adapta a tu nicho (barbería, salón, unisex).',
+    description: 'Agenda citas, responde horarios y precios aprobados, y entiende cómo habla tu paciente dominicano. No es un bot genérico — sigue el contexto completo de la conversación y se adapta a tu nicho (clínica dental, centro de estética, centro de terapia).',
     highlights: ['Entiende dominicano y se adapta al tono de tu negocio', 'Propone horarios reales según tu agenda', 'Responde precios y servicios en tiempo real', 'Horario del bot configurable: solo en horas de cierre, en horario laboral o personalizado'],
   },
   {
@@ -136,9 +136,9 @@ const powerFeatures = [
 ];
 
 const niches = [
-  { id: 'DENTAL_CLINIC' as const, name: 'Barbería', icon: BarberIcon, description: 'Fades, cortes, barba y grooming masculino', stats: 'Hecho para barberos', popular: true },
-  { id: 'AESTHETIC_CENTER' as const, name: 'Salón de belleza', icon: Sparkles, description: 'Cortes, tintes, tratamientos y styling', stats: 'Pensado para estilistas', popular: false },
-  { id: 'THERAPY_CENTER' as const, name: 'Salón unisex', icon: HybridIcon, description: 'Atendemos hombres, mujeres y niños', stats: 'Negocio mixto sin complicaciones', popular: false },
+  { id: 'DENTAL_CLINIC' as const, name: 'Clínica Dental', icon: Stethoscope, description: 'Consultas, limpiezas, ortodoncia y estética dental', stats: 'Pensado para clínicas dentales', popular: true },
+  { id: 'AESTHETIC_CENTER' as const, name: 'Centro de Estética', icon: Sparkles, description: 'Tratamientos faciales, corporales y depilación', stats: 'Pensado para centros de estética', popular: false },
+  { id: 'THERAPY_CENTER' as const, name: 'Centro de Terapia', icon: HeartPulse, description: 'Terapia física, ocupacional, del habla y psicología', stats: 'Pensado para centros de terapia', popular: false },
 ];
 
 const benefits = [
@@ -148,11 +148,6 @@ const benefits = [
   { icon: Zap, title: 'Operando hoy mismo', description: 'Onboarding en 5 pasos, menos de 5 minutos. Si tienes WhatsApp Business, el setup es un clic. Esa misma noche el bot ya está tomando reservas.' }
 ];
 
-const testimonials = [
-  { name: "Carlos Rodríguez", role: "Barbero / Dueño", business: "Barbería Elite", location: "Santo Domingo", content: "Antes perdía clientes porque no contestaba el WhatsApp cortando. Ahora el bot agenda solo y yo me concentro en los fades. Los clientes me dicen que es facilísimo.", rating: 5, initial: "C", photo: "/images/testimonial-carlos.webp" },
-  { name: "Luis Méndez", role: "Propietario", business: "The Cut RD", location: "Punta Cana", content: "Tengo 3 barberos y la cola era un desastre — gente esperando sin saber cuánto faltaba. Con IAEVA les llega el aviso por WhatsApp y nadie se va. Llenamos más sillas.", rating: 5, initial: "L", photo: "/images/testimonial-luis.webp" },
-  { name: "María González", role: "Fundadora", business: "Belleza Total", location: "Santiago", content: "Me levanto y ya tengo citas confirmadas de la noche anterior. Es como tener una recepcionista disponible las 24 horas, sin el costo ni los dolores de cabeza.", rating: 5, initial: "M", photo: "/images/testimonial-maria.webp" }
-];
 
 const stats = [
   { value: '99.9%', label: 'Uptime garantizado' },
@@ -284,7 +279,7 @@ export default function Home() {
               <div className="max-w-xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/10 mb-4">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-xs font-semibold text-primary tracking-wide uppercase">Hecho en RD · Barberías · Salones · Unisex</span>
+                  <span className="text-xs font-semibold text-primary tracking-wide uppercase">Hecho en RD · Clínicas · Estética · Terapia</span>
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight text-charcoal leading-[1.08] mb-4">
@@ -516,33 +511,18 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ─── TESTIMONIALS ─────────────────────────────── */}
-        <section className="py-16 md:py-24 bg-white" id="testimonials">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-charcoal mb-2">Experiencias que transforman negocios</h2>
-              <p className="text-base text-gray-500">Así es como IAEVA cambia el día a día de barberías, salones y unisex en RD</p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-5">
-              {testimonials.map((t) => (
-                <div key={t.name} className="p-6 rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col">
-                  <div className="flex gap-0.5 mb-4">{[...Array(t.rating)].map((_, i) => <Star key={i} className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />)}</div>
-                  <p className="text-sm text-gray-600 leading-relaxed flex-1 mb-5">"{t.content}"</p>
-                  <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-primary/10 flex items-center justify-center">
-                      <Image src={t.photo} alt={t.name} width={40} height={40} className="object-cover w-full h-full" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-charcoal leading-none">{t.name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{t.role}, {t.business}</p>
-                      <div className="flex items-center gap-1 text-xs text-gray-400 mt-0.5"><MapPin className="h-3 w-3" />{t.location}</div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* ─── TESTIMONIOS ──────────────────────────────── */}
+        {/*
+          Sección retirada en el pivote a salud y bienestar.
+
+          Los testimonios anteriores eran de barberías ("Barbería Elite", "me concentro
+          en los fades") con nombres, fotos y citas textuales atribuidas a personas.
+          Reescribirlos como opiniones de clínicas habría significado fabricar reseñas
+          falsas atribuidas a profesionales sanitarios inexistentes.
+
+          Cuando haya clínicas reales dispuestas a dar su opinión, se reconstruye esta
+          sección con su consentimiento expreso y su identidad verificable.
+        */}
 
         {/* ─── PRICING ──────────────────────────────────── */}
         <section className="py-16 md:py-24 bg-gray-50" id="pricing">
@@ -618,7 +598,7 @@ export default function Home() {
                 <Image src="/logo-icon.svg" alt="IAEVA" width={28} height={28} />
                 <span className="text-base font-bold">IAEVA</span>
               </div>
-              <p className="text-white/40 text-sm leading-relaxed mb-3">Sistema de gestión de citas por WhatsApp para barberías, salones de belleza y unisex en República Dominicana.</p>
+              <p className="text-white/40 text-sm leading-relaxed mb-3">Sistema de gestión de citas por WhatsApp para clínicas dentales, centros de estética y centros de terapia en República Dominicana.</p>
               <span className="text-white/30 text-sm">Hecho en RD 🇩🇴</span>
             </div>
             {[
@@ -655,7 +635,7 @@ export default function Home() {
         "operatingSystem": "Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "aggregateRating": { "@type": "AggregateRating", "ratingValue": "5", "ratingCount": "3", "bestRating": "5", "worstRating": "1" },
-        "description": "Sistema de gestión de citas por WhatsApp con IA para barberías, salones de belleza y salones unisex en República Dominicana."
+        "description": "Sistema de gestión de citas por WhatsApp con IA para clínicas dentales, centros de estética y centros de terapia en República Dominicana."
       }).replace(/</g, '\\u003c') }} />
     </div>
   );

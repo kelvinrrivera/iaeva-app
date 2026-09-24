@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
                         }),
                         db.appointment.aggregate({
                             where: { shopId: shop.id, startTime: { gte: startOfToday, lte: endOfToday }, status: 'COMPLETED' },
-                            _sum: { paidAmount: true },
+                            _sum: { paidAmountMinor: true },
                         }),
                     ]);
 
@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
                         where: { shopId: shop.id, createdAt: { gte: startOfToday, lte: endOfToday } },
                     });
 
-                    const revenueAmount = revenue._sum.paidAmount ?? 0;
+                    const revenueAmount = revenue._sum.paidAmountMinor ?? 0;
                     const revenueStr = `RD$${Number(revenueAmount).toLocaleString('es-DO')}`;
 
                     await sendOwnerEveningDigest({

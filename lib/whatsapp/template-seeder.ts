@@ -8,6 +8,7 @@
  */
 
 import { db } from '@/lib/database';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 
 // ─── Default Templates ──────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ export interface TemplateBlueprint {
 }
 
 /**
- * Convert "Barbería El Conde" → "barberia_el_conde" — safe Meta template name.
+ * Convert "Clínica Dental Sonrisas" → "clinica_dental_sonrisas" — safe Meta template name.
  * Meta requires lowercase + underscores, max 512 chars.
  */
 function slugifyShopName(name: string): string {
@@ -42,45 +43,53 @@ function slugifyShopName(name: string): string {
  */
 /**
  * Vocabulary adaptation by shop type. Templates use these labels so a
- * barbershop says "tu corte" while a beauty salon says "tu servicio" and
- * a hybrid says "tu cita". Keeps Meta templates feeling native to the
- * shop's identity without duplicating the full template list per niche.
+ * dental clinic says "tu cita", an aesthetic center says "tu tratamiento"
+ * and a therapy center says "tu sesión". Keeps Meta templates feeling native
+ * to the shop's identity without duplicating the full template list per niche.
  */
-type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER';
+type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER' | 'WELLNESS_CENTER';
 
 interface NicheVocabulary {
-  serviceWord: string;     // "corte" / "servicio" / "cita"
-  serviceWordCap: string;  // "Corte" / "Servicio" / "Cita"
-  professionalWord: string; // "barbero" / "estilista" / "profesional"
+  serviceWord: string;     // "cita" / "tratamiento" / "sesión"
+  serviceWordCap: string;  // "Cita" / "Tratamiento" / "Sesión"
+  professionalWord: string; // "dentista" / "especialista" / "terapeuta"
   serviceArticle: string;  // "tu" — same for all but reserved
-  greetingMascN: string;   // "compa" / "amigo" — kept neutral
-  reactivationVerb: string;// "cortar" / "atenderte" / "verte"
+  greetingMascN: string;   // kept neutral
+  reactivationVerb: string;// niche-specific reactivation phrase
 }
 
 const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
   DENTAL_CLINIC: {
-    serviceWord: 'corte',
-    serviceWordCap: 'Corte',
-    professionalWord: 'barbero',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'darte un corte fresco',
-  },
-  AESTHETIC_CENTER: {
-    serviceWord: 'servicio',
-    serviceWordCap: 'Servicio',
-    professionalWord: 'estilista',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'atenderte y consentirte',
-  },
-  THERAPY_CENTER: {
     serviceWord: 'cita',
     serviceWordCap: 'Cita',
-    professionalWord: 'profesional',
+    professionalWord: 'dentista',
     serviceArticle: 'tu',
     greetingMascN: 'cliente',
-    reactivationVerb: 'atenderte de nuevo',
+    reactivationVerb: 'hacerte tu chequeo dental',
+  },
+  AESTHETIC_CENTER: {
+    serviceWord: 'tratamiento',
+    serviceWordCap: 'Tratamiento',
+    professionalWord: 'especialista',
+    serviceArticle: 'tu',
+    greetingMascN: 'cliente',
+    reactivationVerb: 'consentirte con un tratamiento',
+  },
+  THERAPY_CENTER: {
+    serviceWord: 'sesión',
+    serviceWordCap: 'Sesión',
+    professionalWord: 'terapeuta',
+    serviceArticle: 'tu',
+    greetingMascN: 'cliente',
+    reactivationVerb: 'continuar con tu recuperación',
+  },
+  WELLNESS_CENTER: {
+    serviceWord: 'sesión',
+    serviceWordCap: 'Sesión',
+    professionalWord: 'terapeuta',
+    serviceArticle: 'tu',
+    greetingMascN: 'cliente',
+    reactivationVerb: 'retomar tu bienestar',
   },
 };
 
@@ -219,6 +228,7 @@ export async function seedDefaultTemplates(shopId: string): Promise<{
   const shop = await db.shop.findUnique({
     where: { id: shopId },
     select: {
+      id: true,
       name: true,
       shopType: true,
       whatsappProvider: true,
@@ -227,11 +237,13 @@ export async function seedDefaultTemplates(shopId: string): Promise<{
       wabaId: true,
     },
   });
+  // DEF-007: token cifrado en reposo.
+  const shopPlain = shop ? decryptShopSecrets(shop) : null;
 
   const provider = shop?.whatsappProvider || 'META';
   const templates = buildDefaultTemplates(
     shop?.name || 'tu negocio',
-    (shop?.shopType as 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER') ?? 'DENTAL_CLINIC',
+    (shop?.shopType as ShopTypeKey) ?? 'DENTAL_CLINIC',
   );
 
   const existing = await db.whatsAppTemplate.findMany({
@@ -268,7 +280,7 @@ export async function seedDefaultTemplates(shopId: string): Promise<{
   }
 
   // Register pending DRAFTs with Meta (only when shop is on META and has credentials)
-  if (provider === 'META' && shop?.metaAccessToken && (shop.metaBusinessAccountId || shop.wabaId)) {
+  if (provider === 'META' && shopPlain?.metaAccessToken && (shopPlain.metaBusinessAccountId || shopPlain.wabaId)) {
     try {
       const { registerPendingMetaTemplates } = await import('./template-manager');
       const reg = await registerPendingMetaTemplates(shopId);

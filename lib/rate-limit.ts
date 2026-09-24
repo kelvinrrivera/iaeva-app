@@ -5,6 +5,8 @@
  * For multi-instance deployments, configure UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN.
  */
 
+import { createHash } from 'crypto';
+
 // ── In-memory sliding window (fallback when Redis is not available) ──────────
 
 const windowMs = 60_000; // 1 minute window
@@ -146,4 +148,32 @@ export function rateLimitResponse(): Response {
       },
     }
   );
+}
+
+/**
+ * Convierte un identificador personal en una clave que no lo revela (D-06).
+ *
+ * Los límites por teléfono enviaban el número **en claro** como clave de Redis:
+ * `send-otp:phone:18095551234`. Upstash es un subencargado sin DPA verificado, y una clave
+ * así convierte su base en un padrón de quién usa el sistema — sin que nadie lo decidiera,
+ * solo por cómo se nombró una clave.
+ *
+ * Un hash con sal sirve igual para contar intentos —el mismo número produce la misma
+ * clave— y no revela de quién son. La sal impide reconstruir el padrón probando números:
+ * el espacio de teléfonos es pequeño y sin sal un hash se rompe por fuerza bruta en
+ * minutos.
+ *
+ * `RATE_LIMIT_KEY_SALT` es distinta de las claves de cifrado a propósito: esto no protege
+ * contenido, solo evita que un identificador viaje legible, y mezclarlas ataría la
+ * rotación de una a la otra.
+ */
+export function hashIdentifier(value: string): string {
+  const salt = process.env.RATE_LIMIT_KEY_SALT ?? process.env.CRON_SECRET ?? '';
+
+  // Sin sal configurada se sigue hasheando: un hash sin sal protege menos, pero enviar el
+  // número en claro no protege nada. Falla hacia lo más seguro de lo disponible.
+  return createHash('sha256')
+    .update(`${salt}:${value}`)
+    .digest('hex')
+    .slice(0, 32);
 }

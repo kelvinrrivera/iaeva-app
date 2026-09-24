@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-22",
+  "warning": "DEFAULTS DE INGENIERÍA, NO PLAZOS LEGALES. Estos valores son propuestas técnicas para poder implementar y probar la retención. El dossier de cada mercado debe confirmarlos o sustituirlos antes de usarlos con datos reales (03-CUMPLIMIENTO §7 punto 6). No rellenar un plazo no verificado con un default del RGPD.",
+  "categories": {
+    "raw_audio": {
+      "description": "Audio de notas de voz recibido de WhatsApp, antes de transcribir.",
+      "ttlHours": 24,
+      "rationale": "El plan propone borrar tras la transcripción o 24 h como máximo. El audio puede contener datos de salud y no aporta valor operativo una vez transcrito.",
+      "legallyConfirmed": false
+    },
+    "chat_content": {
+      "description": "Texto de los mensajes de la conversación con el paciente.",
+      "ttlDays": 30,
+      "rationale": "Default propuesto en T20. Suficiente para resolver incidencias de una cita reciente sin acumular histórico clínico.",
+      "legallyConfirmed": false
+    },
+    "operational_metadata": {
+      "description": "Identificadores de evento, estados de entrega, tiempos y recuentos. Sin contenido.",
+      "ttlDays": 90,
+      "rationale": "Necesario para diagnosticar entregas fallidas y reconciliar con el proveedor.",
+      "legallyConfirmed": false
+    },
+    "appointments": {
+      "description": "Citas y documentación administrativa asociada.",
+      "ttlDays": null,
+      "rationale": "NO hereda el TTL del chat. La agenda es el registro de la actividad de la clínica y su conservación depende de obligaciones propias de cada país. Sin plazo aprobado no se borra automáticamente.",
+      "legallyConfirmed": false
+    },
+    "invoices": {
+      "description": "Facturación del SaaS y registros de cobro.",
+      "ttlDays": null,
+      "rationale": "Sujeto a obligaciones fiscales que varían por jurisdicción y suelen superar cualquier TTL de producto. Requiere plazo por mercado.",
+      "legallyConfirmed": false
+    },
+    "consent_events": {
+      "description": "Registro append-only de consentimientos y revocaciones.",
+      "ttlDays": null,
+      "rationale": "Es la prueba de que una baja se respetó. Borrarlo destruiría la evidencia que justifica el tratamiento; se conserva mientras exista la relación y el plazo de reclamación aplicable.",
+      "legallyConfirmed": false
+    },
+    "audit_events": {
+      "description": "Quién hizo qué y cuándo. Sin contenido clínico.",
+      "ttlDays": 365,
+      "rationale": "Necesario para investigar un incidente de acceso. Un año es una propuesta técnica, no un plazo legal.",
+      "legallyConfirmed": false
+    },
+    "privacy_requests": {
+      "description": "Solicitudes de derechos y su resultado.",
+      "ttlDays": null,
+      "rationale": "Es la prueba de haber atendido un derecho. Conservar el registro de la solicitud NO equivale a conservar los datos borrados.",
+      "legallyConfirmed": false
+    }
+  }
+}

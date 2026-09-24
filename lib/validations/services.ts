@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { formatMinorUnits } from '@/lib/localization/money';
 
 /**
  * Shop Type enum (for multi-nicho support)
@@ -49,10 +50,13 @@ export const createServiceSchema = z.object({
     .max(500, 'Description must be less than 500 characters')
     .optional(),
 
-  // Price (required, must be positive)
-  price: z.number()
-    .positive('Price must be greater than 0')
-    .max(100000, 'Price must be less than 100,000'),
+  // Precio en unidades menores (DEF-002): 180000 = RD$1.800.
+  // Entero obligatorio: un decimal aquí significaría fracciones de centavo, que no
+  // existen, y delataría que quien llama todavía piensa en unidades mayores.
+  priceMinor: z.number()
+    .int('El precio debe venir en unidades menores, sin decimales')
+    .nonnegative('El precio no puede ser negativo')
+    .max(10_000_000, 'Precio fuera de rango'),
 
   // Duration in minutes (required, must be positive)
   duration: z.number()
@@ -107,10 +111,11 @@ export const updateServiceSchema = z.object({
     .max(500, 'Prep instructions must be less than 500 characters')
     .optional(),
 
-  // Price (optional, must be positive)
-  price: z.number()
-    .positive('Price must be greater than 0')
-    .max(100000, 'Price must be less than 100,000')
+  // Precio en unidades menores (DEF-002).
+  priceMinor: z.number()
+    .int('El precio debe venir en unidades menores, sin decimales')
+    .nonnegative('El precio no puede ser negativo')
+    .max(10_000_000, 'Precio fuera de rango')
     .optional(),
 
   // Duration in minutes (optional, must be positive)
@@ -160,7 +165,7 @@ export const serviceQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional(),
 
   // Sort by field
-  sortBy: z.enum(['name', 'price', 'duration', 'createdAt']).optional(),
+  sortBy: z.enum(['name', 'priceMinor', 'duration', 'createdAt']).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 
@@ -188,11 +193,14 @@ export function validateServiceQuery(data: unknown) {
 }
 
 /**
- * Format price for display
- * Converts: 1500 -> "RD$1,500"
+ * Formatea un precio guardado en unidades menores.
+ *
+ * Delega en `formatMinorUnits`, que conoce el exponente de cada moneda: el peso chileno no
+ * tiene fracción y dividir entre 100 lo mostraría cien veces menor. La moneda dejó de estar
+ * cableada a «RD$» por la misma razón.
  */
-export function formatPrice(price: number): string {
-  return `RD$${price.toLocaleString('es-DO')}`;
+export function formatPrice(priceMinor: number, currency = 'DOP'): string {
+  return formatMinorUnits(priceMinor, currency);
 }
 
 /**

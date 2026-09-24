@@ -47,7 +47,7 @@ export const PLAN_DEFS: PlanDef[] = [
     name: 'Team',
     usd: 39,
     period: '/mes',
-    description: 'Para salones con equipo',
+    description: 'Para clínicas con equipo',
     features: [
       'Hasta 5 profesionales',
       '3,000 mensajes WhatsApp/mes',

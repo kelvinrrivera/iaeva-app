@@ -2,7 +2,7 @@
  * POST /api/demo/chat
  *
  * Chatbot de demostración público — sin autenticación requerida.
- * Conectado a Gemini real con el negocio demo (Barbería Elite).
+ * Conectado a Gemini real con el negocio demo (clínica demo).
  *
  * Rate limiting: 5 mensajes por IP por hora (cookie + IP).
  * No guarda historial persistente en DB para visitantes anónimos.
@@ -14,7 +14,7 @@ import { getGeminiResponse, DEFAULT_MODEL } from '@/lib/gemini';
 import { prisma } from '@/lib/db';
 import { checkRateLimit, extractIP } from '@/lib/rate-limit';
 
-const DEMO_SHOP_ID = process.env.DEMO_SHOP_ID || 'demo-shop-barberia-elite';
+const DEMO_SHOP_ID = process.env.DEMO_SHOP_ID || 'demo-shop-clinica-demo';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface DemoShopData {
@@ -89,10 +89,10 @@ export async function POST(request: NextRequest) {
     .join('\n');
 
   const serviciosTexto = services
-    .map(s => `- ${s.name}: RD$${s.price} (${s.duration} min)${s.description ? ' — ' + s.description : ''}`)
+    .map(s => `- ${s.name}: RD$${s.priceMinor} (${s.duration} min)${s.description ? ' — ' + s.description : ''}`)
     .join('\n');
 
-  const estilistasTexto = professionals.map(s => s.name).join(', ');
+  const profesionalesTexto = professionals.map(s => s.name).join(', ');
 
   // Obtener fecha/hora actual en RD
   const ahoraRD = new Date().toLocaleString('es-DO', {
@@ -108,19 +108,19 @@ export async function POST(request: NextRequest) {
     ? `https://www.google.com/maps/place/?q=place_id:${shop.placeId}`
     : `https://www.google.com/maps/search/${encodeURIComponent(shop.address || shop.name + ' Santo Domingo')}`;
 
-  const systemPrompt = `Eres el asistente virtual de *${shop.name}*, una barbería profesional en Santo Domingo, República Dominicana.
+  const systemPrompt = `Eres el asistente virtual de *${shop.name}*, una clínica dental profesional en Santo Domingo, República Dominicana.
 
 FECHA Y HORA ACTUAL: ${ahoraRD}
 
 TU MISIÓN:
 - Responder preguntas sobre servicios, precios y horarios
-- Ayudar a los clientes a agendar citas
-- Representar al negocio de forma profesional y cercana
+- Ayudar a los pacientes a agendar citas
+- Representar a la clínica de forma profesional y cercana
 
 INFORMACIÓN DEL NEGOCIO:
 📍 Dirección: ${shop.address || 'Piantini, Santo Domingo'}
 🗺️ Google Maps: ${mapsLink}
-✂️ Barberos disponibles: ${estilistasTexto}
+🦷 Dentistas disponibles: ${profesionalesTexto}
 
 SERVICIOS Y PRECIOS:
 ${serviciosTexto}
@@ -138,8 +138,8 @@ TONO Y ESTILO:
 FLUJO DE CITAS:
 1. Si el cliente quiere cita, primero confirma qué servicio quiere
 2. Ofrece 2-3 horarios disponibles concretos según el horario del negocio
-3. Cuando confirme día/hora/barbero, cierra con:
-   "✅ Listo, [Nombre si lo dijo]. Cita confirmada para [día] a las [hora] con [barbero] para [servicio].
+3. Cuando confirme día/hora/profesional, cierra con:
+   "✅ Listo, [Nombre si lo dijo]. Cita confirmada para [día] a las [hora] con [profesional] para [servicio].
    Te enviamos un recordatorio por WhatsApp un par de horas antes. ¡Te esperamos!"
 4. Siempre menciona el recordatorio automático al confirmar la cita — es parte del valor del servicio
 

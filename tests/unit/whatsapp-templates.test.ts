@@ -43,7 +43,7 @@ describe('whatsapp templates', () => {
   describe('buildTemplateMessage', () => {
     const baseParams = {
       clientName: 'Juan',
-      serviceName: 'Corte Clásico',
+      serviceName: 'Limpieza Dental',
       date: '2025-03-15',
       time: '10:00',
       professionalName: 'Carlos',
@@ -58,7 +58,7 @@ describe('whatsapp templates', () => {
         baseParams
       );
       expect(msg).toContain('Juan');
-      expect(msg).toContain('Corte Clásico');
+      expect(msg).toContain('Limpieza Dental');
       expect(msg).toContain('2025-03-15');
       expect(msg).toContain('10:00');
       expect(msg).toContain('Carlos');
@@ -74,7 +74,7 @@ describe('whatsapp templates', () => {
       );
       expect(msg).toContain('Recordatorio');
       expect(msg).toContain('Juan');
-      expect(msg).toContain('Corte Clásico');
+      expect(msg).toContain('Limpieza Dental');
     });
 
     it('builds new booking notification', () => {

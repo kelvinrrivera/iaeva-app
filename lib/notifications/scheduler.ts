@@ -1,12 +1,30 @@
 /**
- * Notification Scheduler
+ * ⚠️ OBSOLETO — no usar. Sustituido por `app/api/cron/reminders/route.ts` (T17).
  *
- * Scheduled jobs for sending appointment reminders and notifications.
- * Uses cron-like scheduling with Next.js route handlers.
+ * Este módulo quedó sin consumidores y **no debe recuperarse tal cual**, por dos
+ * problemas que el cron actual sí resuelve:
  *
- * In production, this should be run as a separate cron job or
- * using Vercel Cron Jobs / GitHub Actions.
+ *  1. **Consulta sin `shopId`.** `getAppointmentsNeedingReminders` recorre las citas de
+ *     **todas las clínicas** a la vez. El plan prohíbe expresamente «consultas de toda DB
+ *     no acotadas», y aquí el efecto concreto sería enviar recordatorios de una clínica
+ *     con las credenciales de otra — o filtrar que un paciente tiene cita, que en salud
+ *     es el dato que no debe salir.
+ *
+ *  2. **Un solo ciclo.** Filtra siempre por `reminder24hSentAt`, así que el aviso de 2 h
+ *     nunca saldría para una cita que ya recibió el de 24 h.
+ *
+ * Se conserva el archivo en vez de borrarlo porque su historial documenta el diseño
+ * anterior, pero las funciones lanzan: un módulo muerto que «casi funciona» es una vía de
+ * fuga esperando a que alguien lo importe por su nombre prometedor.
+ *
+ * Para enviar recordatorios: `app/api/cron/reminders/route.ts`, invocado por
+ * `.github/workflows/cron-reminders.yml`.
  */
+
+/** Mensaje único para las tres funciones retiradas. */
+const OBSOLETO =
+  'lib/notifications/scheduler.ts está obsoleto y consulta sin aislamiento por clínica. ' +
+  'Usar app/api/cron/reminders/route.ts.';
 
 import { prisma } from '@/lib/db';
 import { sendAppointmentReminder } from '@/lib/whatsapp/templates';
@@ -94,6 +112,8 @@ async function sendReminder(appointment: any) {
  * Should be run daily at 9 AM
  */
 export async function send24HourReminders() {
+  throw new Error(OBSOLETO);
+   
   console.log('Starting 24-hour reminder job...');
 
   const appointments = await getAppointmentsNeedingReminders(24);
@@ -123,6 +143,8 @@ export async function send24HourReminders() {
  * Should be run every hour
  */
 export async function send2HourReminders() {
+  throw new Error(OBSOLETO);
+   
   console.log('Starting 2-hour reminder job...');
 
   const appointments = await getAppointmentsNeedingReminders(2);
@@ -152,6 +174,8 @@ export async function send2HourReminders() {
  * Should be run at 8 AM daily
  */
 export async function sendDailySummary() {
+  throw new Error(OBSOLETO);
+   
   console.log('Starting daily summary job...');
 
   const today = new Date();

@@ -1,61 +1,49 @@
 /**
- * Barbershop slang dictionaries by country (ISO 3166-1 alpha-2).
+ * Health & aesthetics slang dictionaries by country (ISO 3166-1 alpha-2).
  * Pre-loaded for new shops so the chatbot understands local vocabulary.
  * Each shop can customize their own dictionary from Settings.
  */
 
-const JERGA_DO = `- "El final" = Algo excelente, un corte perfecto
-- "Cerquillo" = Definición de bordes (frente y sienes)
-- "La grasa" = Estilo, brillo, que el corte quedó impecable
-- "Pasar la uno / la cero" = Niveles de máquina cortapelo
-- "Luz / clarito" = Error en el degradado (hueco o trasquilón)
-- "Bajar los vidrios" = Cortar volumen de la parte de arriba
-- "Con to' los poderes" = Servicio completo (corte + barba + cejas + lavado)
-- "Limpio / nítido / nítidito" = Corte bien ejecutado, sin manchas
-- "Habilitar / habilitame" = Reservar un turno
-- "El flow / el swag" = El estilo general después del corte
-- "Retoque" = Servicio rápido solo de cerquillo o barba
+const JERGA_DO = `- "Sacar cita" = Agendar una cita
+- "Un chequeo" = Revisión general / consulta de evaluación
+- "Me duele una muela" = Dolor dental — ofrecer el primer horario disponible
+- "Pasar consulta" = Ser atendido por el doctor o la doctora
+- "El seguro / la ARS" = Seguro médico — preguntar por cobertura si aplica
+- "Cambiar la cita" = Reagendar
+- "De una vez" = Lo antes posible / primer horario disponible
+- "Aótame" = Hazme / ponme (ej: "aótame una cita")
 - "Montame en la lista" = Ponme en cola / agéndame
 - "Guárdame el puesto" = Reserva mi turno
-- "Que corte" = Que se vea la piel (high fade muy marcado)
-- "Déjamela bajita" (barba) = Barba corta con línea definida
-- "Aótame" = Hazme / Ponme (ej: "aótame un corte")
-- "Darse un retoque" = Servicio rápido antes de un evento`;
+- "Un espacio / un hueco" = Disponibilidad de horario
+- "Caerle" = Visitar sin cita
+- "El final" = Algo excelente`;
 
-const JERGA_CO = `- "Motilado" = Corte de pelo
-- "Peluqueada" = Sesión de corte
-- "A ras / al rape" = Muy corto, casi a la piel
-- "Degradado" = Fade (corte gradual)
-- "Tupé" = Volumen arriba, copete
-- "Hágame la barba" = Servicio de barba
+const JERGA_CO = `- "Sacar cita" = Agendar una cita
 - "¿Hay turno?" = ¿Puedo agendar?
-- "Perfilado" = Definición de bordes y líneas
-- "Parcero / parce" = Hermano, amigo (trato informal)
-- "¿A cómo está el corte?" = ¿Cuánto cuesta?
+- "Un control" = Cita de seguimiento
+- "¿A cómo está la consulta?" = ¿Cuánto cuesta la consulta?
+- "La EPS" = Aseguradora de salud — preguntar por cobertura si aplica
+- "Autorización" = Aprobación del seguro para un procedimiento
+- "De una" = De una vez / confirmar
+- "Parcero / parce" = Trato informal (amigo)
 - "Bacano" = Excelente, genial
-- "Nítido" = Limpio, bien hecho
-- "Retoque" = Servicio rápido de mantenimiento`;
+- "Más tardecito" = En horas de la tarde`;
 
-const JERGA_PR = `- "Recorte" = Corte de pelo
-- "Bajame los lados" = Fade en los laterales
-- "Blending" = Degradado suave y uniforme
-- "Shape up / lainap" = Definición de líneas (frente y sienes)
-- "Taper" = Degradado sutil
-- "Con to'" = Servicio completo
-- "¿Pa cuándo tienen?" = ¿Cuándo hay disponibilidad?
+const JERGA_PR = `- "¿Pa cuándo tienen?" = ¿Cuándo hay disponibilidad?
+- "Cita / turno" = Agendar
+- "El plan médico" = Seguro de salud — preguntar por cobertura si aplica
+- "Referido" = Referencia a un especialista
+- "Chequeo" = Revisión general
 - "Chavos" = Dinero (ej: "¿cuántos chavos es?")
-- "Brutal" = Excelente, quedó muy bien
-- "Papi" = Trato informal (como "bro")
-- "Afeitá" = Afeitada de barba
-- "Retoque" = Mantenimiento rápido
-- "Máquina cero / uno" = Niveles de cortapelo`;
+- "Brutal" = Excelente
+- "Papi / mami" = Trato informal`;
 
-const JERGA_DEFAULT = `- "Fade / degradado" = Corte gradual de abajo hacia arriba
-- "Retoque" = Servicio rápido de mantenimiento
-- "Barba" = Servicio de arreglo de barba
-- "¿Hay turno?" = ¿Puedo agendar una cita?
-- "¿A cuánto está el corte?" = Precio del servicio
-- "Servicio completo" = Corte + barba + cejas + lavado`;
+const JERGA_DEFAULT = `- "¿Hay turno?" = ¿Puedo agendar una cita?
+- "Chequeo" = Revisión / consulta de evaluación
+- "Cambiar la cita" = Reagendar
+- "¿A cuánto está la consulta?" = Precio de la consulta
+- "Seguro médico" = Cobertura de salud — preguntar si aplica
+- "Un hueco / un espacio" = Disponibilidad de horario`;
 
 /** Map of country code → default jerga */
 const JERGA_BY_COUNTRY: Record<string, string> = {
@@ -66,7 +54,7 @@ const JERGA_BY_COUNTRY: Record<string, string> = {
 
 /**
  * Get the default jerga for a given country code.
- * Falls back to a generic Spanish barbershop dictionary.
+ * Falls back to a generic Spanish health-sector dictionary.
  */
 export function getDefaultJerga(countryCode?: string | null): string {
   if (countryCode && JERGA_BY_COUNTRY[countryCode.toUpperCase()]) {

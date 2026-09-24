@@ -25,6 +25,11 @@ export interface MessageContext {
   phoneNumber: string;
   clientName: string;
   shop: { name?: string | null };
+  /**
+   * DEF-019/AI-01: identificador del botón pulsado, SOLO si llegó como interacción
+   * verificada por la plataforma. Un texto que imite el formato interno no lo rellena.
+   */
+  verifiedPayloadId?: string;
 }
 
 export type ChatbotResponse = AgentResponse;
@@ -35,7 +40,10 @@ export async function handleMessage(context: MessageContext): Promise<ChatbotRes
   if (!message?.trim()) return null;
 
   try {
-    return await runAgent({ shopId, phoneNumber, clientName, message });
+    return await runAgent({
+      shopId, phoneNumber, clientName, message,
+      verifiedPayloadId: context.verifiedPayloadId,
+    });
   } catch (err: any) {
     console.error('[chatbot-handler] runAgent threw:', err?.message);
     return {

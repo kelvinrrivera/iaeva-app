@@ -4,7 +4,7 @@
  * HeroChatLoop
  *
  * Auto-playing WhatsApp mockup that rotates through 3 example conversations
- * (barbería, salón de belleza, unisex). Designed for the landing hero —
+ * (clínica dental, centro de estética, centro de terapia). Designed for the landing hero —
  * sells the product visually in 8-10 seconds.
  *
  * Design constraints honored:
@@ -21,9 +21,9 @@
 
 import { useEffect, useReducer, useRef, useState } from 'react';
 import {
-  Scissors as BarberIcon,
+  Stethoscope as DentalIcon,
   Sparkles,
-  Palette as HybridIcon,
+  HeartPulse as TherapyIcon,
   Phone,
   MoreVertical,
   ChevronLeft,
@@ -56,45 +56,45 @@ interface Scenario {
 
 const SCENARIOS: Scenario[] = [
   {
-    id: 'barberia',
-    shopName: 'Barbería El Compa',
-    Icon: BarberIcon,
-    accent: 'text-amber-500',
+    id: 'dental',
+    shopName: 'Clínica Dental Sonrisa',
+    Icon: DentalIcon,
+    accent: 'text-blue-600',
     messages: [
-      { role: 'client', kind: 'text', text: 'Klk, pa mañana quiero un fade' },
-      { role: 'bot', kind: 'list', text: 'Dale. ¿Cuál de estos quieres agendar?', list: { button: 'Ver servicios', items: ['Fade + Barba · RD$800', 'Corte Clásico · RD$500', 'Solo Barba · RD$300'] } },
-      { role: 'client', kind: 'text', text: 'Fade + Barba' },
-      { role: 'bot', kind: 'buttons', text: 'Mañana tengo estos huecos:', buttons: ['10:00', '14:30', '17:00'] },
+      { role: 'client', kind: 'text', text: 'Klk, quiero una limpieza pa mañana' },
+      { role: 'bot', kind: 'list', text: 'Con gusto. ¿Cuál de estos quieres agendar?', list: { button: 'Ver servicios', items: ['Limpieza dental · RD$2,500', 'Consulta general · RD$1,500', 'Blanqueamiento · RD$6,000'] } },
+      { role: 'client', kind: 'text', text: 'Limpieza dental' },
+      { role: 'bot', kind: 'buttons', text: 'Mañana tengo estos horarios:', buttons: ['10:00', '14:30', '17:00'] },
       { role: 'client', kind: 'text', text: '17:00' },
-      { role: 'bot', kind: 'text', text: 'Listo, manín ✂️ Fade + Barba mañana a las 17:00 con Carlos. Te esperamos.' },
+      { role: 'bot', kind: 'text', text: 'Listo 🦷 Limpieza dental mañana a las 17:00 con la Dra. Reyes. Te esperamos.' },
     ],
   },
   {
-    id: 'salon',
-    shopName: 'Salón Pétalos',
+    id: 'estetica',
+    shopName: 'Centro Estético Pétalos',
     Icon: Sparkles,
     accent: 'text-pink-500',
     messages: [
-      { role: 'client', kind: 'text', text: 'Hola, quiero un tinte para el sábado' },
-      { role: 'bot', kind: 'list', text: '¡Hola! ¿Cuál te interesa?', list: { button: 'Ver servicios', items: ['Mechas · RD$2,000', 'Tinte completo · RD$1,500', 'Balayage · RD$2,500'] } },
-      { role: 'client', kind: 'text', text: 'Mechas' },
-      { role: 'bot', kind: 'buttons', text: 'Sábado tengo dos opciones (toma 2h30):', buttons: ['9:00', '14:00'] },
+      { role: 'client', kind: 'text', text: 'Hola, quiero un facial para el sábado' },
+      { role: 'bot', kind: 'list', text: '¡Hola! ¿Cuál te interesa?', list: { button: 'Ver servicios', items: ['Limpieza facial · RD$2,000', 'Facial hidratante · RD$1,500', 'Tratamiento corporal · RD$2,500'] } },
+      { role: 'client', kind: 'text', text: 'Limpieza facial' },
+      { role: 'bot', kind: 'buttons', text: 'El sábado tengo dos opciones (toma 1h30):', buttons: ['9:00', '14:00'] },
       { role: 'client', kind: 'text', text: '14:00' },
-      { role: 'bot', kind: 'text', text: 'Confirmado ✨ Tus mechas el sábado a las 14:00 con Marisol. Te llega recordatorio el día antes.' },
+      { role: 'bot', kind: 'text', text: 'Confirmado ✨ Tu limpieza facial el sábado a las 14:00 con Marisol. Te llega recordatorio el día antes.' },
     ],
   },
   {
-    id: 'unisex',
-    shopName: 'Estilo RD',
-    Icon: HybridIcon,
+    id: 'terapia',
+    shopName: 'Centro de Terapia RD',
+    Icon: TherapyIcon,
     accent: 'text-violet-500',
     messages: [
-      { role: 'client', kind: 'text', text: 'Pal viernes: mi hijo corte y yo brushing' },
-      { role: 'bot', kind: 'buttons', text: 'Perfecto. Tengo dos opciones para ambos:', buttons: ['Viernes 15:30', 'Viernes 17:00'] },
+      { role: 'client', kind: 'text', text: 'Pal viernes quiero mi sesión de fisioterapia' },
+      { role: 'bot', kind: 'buttons', text: 'Perfecto. Tengo dos horarios disponibles:', buttons: ['Viernes 15:30', 'Viernes 17:00'] },
       { role: 'client', kind: 'text', text: 'Viernes 15:30' },
-      { role: 'bot', kind: 'text', text: 'Listo 🙌 Viernes 15:30 — corte para tu hijo con Pedro + brushing para ti con Marisol. ¿Te paso la ubicación?' },
+      { role: 'bot', kind: 'text', text: 'Listo 🙌 Viernes 15:30 — sesión de fisioterapia con el Lic. Pedro. ¿Te paso la ubicación?' },
       { role: 'client', kind: 'text', text: 'Sí porfa' },
-      { role: 'bot', kind: 'location', text: '', location: { name: 'Estilo RD', address: 'Av. Independencia 44, Santo Domingo' } },
+      { role: 'bot', kind: 'location', text: '', location: { name: 'Centro de Terapia RD', address: 'Av. Independencia 44, Santo Domingo' } },
     ],
   },
 ];

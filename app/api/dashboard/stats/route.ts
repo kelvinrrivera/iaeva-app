@@ -34,18 +34,18 @@ export async function GET(request: Request) {
             const [paidToday, scheduledToday] = await Promise.all([
                 db.appointment.findMany({
                     where: { shopId, paidAt: { gte: start, lte: end } },
-                    select: { paidAmount: true, service: { select: { price: true } } }
+                    select: { paidAmountMinor: true, service: { select: { priceMinor: true } } }
                 }),
                 db.appointment.findMany({
                     where: { shopId, startTime: { gte: start, lte: end }, status: { notIn: ['CANCELLED', 'NO_SHOW'] } },
-                    select: { paidAt: true, service: { select: { price: true } } }
+                    select: { paidAt: true, service: { select: { priceMinor: true } } }
                 })
             ]);
 
-            const revenueToday = paidToday.reduce((sum, apt) => sum + (apt.paidAmount ?? apt.service?.price ?? 0), 0);
+            const revenueToday = paidToday.reduce((sum, apt) => sum + (apt.paidAmountMinor ?? apt.service?.priceMinor ?? 0), 0);
             const revenuePending = scheduledToday
                 .filter(apt => !apt.paidAt)
-                .reduce((sum, apt) => sum + (apt.service?.price ?? 0), 0);
+                .reduce((sum, apt) => sum + (apt.service?.priceMinor ?? 0), 0);
 
             // 3. Chatbot Queries (Total count in ChatHistory for today, del shop)
             const chatbotQueries = await db.chatHistory.count({

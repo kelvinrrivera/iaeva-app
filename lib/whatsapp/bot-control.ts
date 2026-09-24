@@ -1,4 +1,5 @@
 import { db } from '@/lib/database';
+import { evaluateHandoffControl } from '@/lib/whatsapp/handoff-control';
 import { notifyOwnerSentimentEscalation } from './owner-notifier';
 
 export type BotDecision =
@@ -46,19 +47,54 @@ export async function shouldBotRespond(
     shopId: string,
     conversationId: string | null
 ): Promise<BotDecision> {
-    // Conversation-level human override
+    // DEF-020 / AI-04: el temporizador NO devuelve el control si hay gestión activa.
+    //
+    // Antes bastaba con que `botResumesAt` venciera para que el bot retomara, aunque una
+    // persona siguiera atendiendo: el bot volvía a intervenir en mitad del diálogo,
+    // contradiciendo o repitiendo lo que la recepcionista acababa de decir.
+    //
+    // `evaluateHandoffControl` distingue gestión activa (responsable asignado o actividad
+    // humana reciente) de una pausa abandonada, que sí puede retomarse — si no, el
+    // paciente se quedaría sin respuesta de nadie.
     if (conversationId) {
         const conv = await db.whatsAppConversation.findUnique({
             where: { id: conversationId },
-            select: { controlMode: true, botResumesAt: true },
+            select: {
+                controlMode: true,
+                botResumesAt: true,
+                humanTakerId: true,
+                humanTookOverAt: true,
+            },
         });
-        if (conv?.controlMode === 'HUMAN') {
-            const expired = conv.botResumesAt && conv.botResumesAt < new Date();
-            if (!expired) return { allowed: false, reason: 'human_control' };
-        }
-        if (conv?.controlMode === 'BOT_PAUSED') {
-            const expired = conv.botResumesAt && conv.botResumesAt < new Date();
-            if (!expired) return { allowed: false, reason: 'paused' };
+
+        if (conv) {
+            // T37: un traspaso **aceptado** es gestión activa aunque el temporizador haya
+            // vencido y la persona no haya escrito todavía. Se consulta `accepted` y no
+            // `assigned` a propósito: una alerta que nadie miró no debe silenciar al bot,
+            // porque entonces el paciente no recibiría respuesta de nadie.
+            const acceptedHandoffs = await db.handoffTask.count({
+                where: { shopId, conversationId, status: 'accepted' },
+            });
+
+            const decision = evaluateHandoffControl(
+                {
+                    controlMode: conv.controlMode,
+                    botResumesAt: conv.botResumesAt,
+                    humanTakerId: conv.humanTakerId,
+                },
+                {
+                    now: new Date(),
+                    lastHumanMessageAt: conv.humanTookOverAt,
+                    hasAcceptedHandoff: acceptedHandoffs > 0,
+                },
+            );
+
+            if (!decision.allowed) {
+                return {
+                    allowed: false,
+                    reason: decision.reason === 'paused' ? 'paused' : 'human_control',
+                };
+            }
         }
     }
 

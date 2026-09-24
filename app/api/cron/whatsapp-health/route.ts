@@ -1,10 +1,20 @@
 /**
  * GET /api/cron/whatsapp-health
- * Runs hourly. For each shop with whatsappEnabled OR needsReconnect:
- *  - Run health-check
- *  - Auto-repair recoverable
- *  - Notify owner if new critical or warning vs last check
- *  - Transition PENDING → CONNECTED when phone status flips
+ *
+ * Cada hora, por cada clínica con WhatsApp activo o pendiente de reconectar: chequeo,
+ * reparación de lo recuperable, registro de incidentes y aviso a la propietaria.
+ *
+ * ## Qué se corrigió aquí (T43)
+ *
+ * **Avisaba en cada ciclo.** La cabecera decía «notify owner if new critical or warning vs
+ * last check», pero no se comparaba con nada: una clínica sin método de pago recibía un
+ * WhatsApp cada hora, indefinidamente. Un aviso que llega cada hora deja de leerse, y
+ * cuando llega el que sí importa ya nadie lo mira. Ahora el aviso sale **cuando el
+ * incidente se abre**, no mientras siga abierto.
+ *
+ * **El fallo del chequeo no se registraba.** Un `catch` escribía en consola y el ciclo
+ * seguía como si la clínica estuviera bien. Ahora abre un incidente con su causa, que para
+ * un corte de red es `transport_down` y no «tu token es inválido».
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,6 +23,12 @@ import { db } from '@/lib/database';
 import { runHealthCheck } from '@/lib/whatsapp/health-check';
 import { autoRepair } from '@/lib/whatsapp/auto-repair';
 import { sendWhatsAppMessage } from '@/lib/whatsapp/sender';
+import {
+  openIncident,
+  resolveAbsentIncidents,
+  causesFromHealthCheck,
+  causeFromError,
+} from '@/lib/whatsapp/connection-health';
 
 function verifyCronSecret(request: NextRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
@@ -36,11 +52,11 @@ export async function GET(request: NextRequest) {
     },
     select: {
       id: true, name: true, ownerNotificationPhone: true,
-      coexistenceMode: true, whatsappReadyAt: true,
+      coexistenceMode: true, whatsappReadyAt: true, metaPhoneNumberId: true,
     },
   });
 
-  let processed = 0, repaired = 0, transitioned = 0, notified = 0;
+  let processed = 0, repaired = 0, transitioned = 0, notified = 0, failed = 0;
 
   for (const shop of shops) {
     try {
@@ -82,11 +98,33 @@ export async function GET(request: NextRequest) {
         data: { whatsappLastHealthCheckAt: new Date() },
       });
 
-      // Notify on critical (non-PENDING) or warning
-      const hasActionable =
-        (health.critical.length > 0 && !onlyPending) ||
-        health.warnings.length > 0;
-      if (hasActionable && shop.ownerNotificationPhone) {
+      // ── Incidentes (T43) ──────────────────────────────────────────────────
+      //
+      // Se abren por causa, y solo lo que se abre **ahora** genera aviso. Un incidente que
+      // ya estaba abierto incrementa su contador en silencio: la clínica ya lo sabe.
+      const causas = causesFromHealthCheck(health);
+      const nuevos: string[] = [];
+
+      for (const causa of causas) {
+        const r = await openIncident(db as never, { shopId: shop.id }, {
+          cause: causa,
+          phoneNumberId: shop.metaPhoneNumberId,
+        });
+        if (r.isNew) nuevos.push(causa);
+      }
+
+      // El chequeo se completó, así que la ausencia de una causa es evidencia de que
+      // desapareció. Un chequeo que hubiera fallado no cerraría nada (ver el catch).
+      await resolveAbsentIncidents(
+        db as never,
+        { shopId: shop.id },
+        causas,
+        `cron whatsapp-health ${new Date().toISOString()}`,
+        { checkSucceeded: true },
+      );
+
+      // Avisar solo de lo que acaba de aparecer, y nunca de un alta en curso.
+      if (nuevos.length > 0 && !onlyPending && shop.ownerNotificationPhone) {
         const issues = [...health.critical, ...health.warnings];
         const message = `⚠️ Tu WhatsApp en IAEVA necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://iaeva.com'}/dashboard`;
         await sendWhatsAppMessage({
@@ -99,11 +137,25 @@ export async function GET(request: NextRequest) {
 
       processed++;
     } catch (err: any) {
+      // Un chequeo que falla no es una clínica sana. Antes esto solo iba a consola y el
+      // ciclo seguía; ahora queda registrado con **su** causa: un corte de red abre un
+      // incidente de transporte, no uno de token inválido.
       console.error(`[cron whatsapp-health] error for ${shop.id}:`, err?.message);
+
+      const causa = causeFromError(err);
+      if (causa) {
+        await openIncident(db as never, { shopId: shop.id }, {
+          cause: causa,
+          phoneNumberId: shop.metaPhoneNumberId,
+          detail: err?.message ?? null,
+        }).catch(() => null);
+      }
+      // No se cierra ningún incidente: no se pudo comprobar nada.
+      failed++;
     }
   }
 
   return NextResponse.json({
-    ok: true, processed, repaired, transitioned, notified,
+    ok: true, processed, repaired, transitioned, notified, failed,
   });
 }

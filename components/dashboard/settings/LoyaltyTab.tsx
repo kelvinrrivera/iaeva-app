@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMinorUnits } from "@/lib/localization/money";
+
 import { Star, Save, Loader2 } from "lucide-react";
 
 interface LoyaltyConfig {
@@ -14,7 +16,7 @@ interface LoyaltyTabProps {
     hasLoyalty: boolean;
     loyaltyConfig: LoyaltyConfig;
     setLoyaltyConfig: React.Dispatch<React.SetStateAction<LoyaltyConfig>>;
-    shopServices: { id: string; name: string; price: number }[];
+    shopServices: { id: string; name: string; priceMinor: number }[];
     saveLoyaltyConfig: () => void;
     savingLoyalty: boolean;
 }
@@ -145,7 +147,7 @@ export default function LoyaltyTab({
                                                 }`}
                                         >
                                             <span className="font-bold">{svc.name}</span>
-                                            <span className="text-xs text-gray-400">RD${svc.price}</span>
+                                            <span className="text-xs text-gray-400">{formatMinorUnits(svc.priceMinor, "DOP")}</span>
                                         </button>
                                     ))}
                                 </div>

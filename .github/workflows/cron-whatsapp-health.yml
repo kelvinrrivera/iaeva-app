@@ -7,12 +7,14 @@ on:
 jobs:
   health:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Trigger health-check
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          set -euo pipefail
           curl -fsSL -X GET \
             -H "Authorization: Bearer $CRON_SECRET" \
             "$APP_URL/api/cron/whatsapp-health" \

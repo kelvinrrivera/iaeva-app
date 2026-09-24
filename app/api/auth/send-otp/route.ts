@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendWhatsAppOtp } from '@/lib/auth/whatsapp-otp';
-import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
+import { checkRateLimit, extractIP, rateLimitResponse , hashIdentifier } from '@/lib/rate-limit';
 
 /**
  * POST /api/auth/send-otp
@@ -33,7 +33,8 @@ export async function POST(request: NextRequest) {
         }
 
         // Rate limit by phone number — prevents targeting a specific number
-        const phoneKey = normalized.replace(/\D/g, '');
+        // D-06: el teléfono no viaja en claro a Upstash. Ver `hashIdentifier`.
+        const phoneKey = hashIdentifier(normalized.replace(/\D/g, ''));
         const phoneRl = await checkRateLimit(`send-otp:phone:${phoneKey}`, 'auth');
         if (!phoneRl.success) return rateLimitResponse();
 

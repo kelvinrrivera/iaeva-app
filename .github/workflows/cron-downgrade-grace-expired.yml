@@ -16,6 +16,7 @@ jobs:
     steps:
       - name: Call downgrade grace expired endpoint
         run: |
+          set -euo pipefail
           curl -sf -X GET "$APP_URL/api/cron/downgrade-grace-expired" \
             -H "Authorization: Bearer $CRON_SECRET" \
-            -w "\nHTTP %{http_code}" || echo "Request failed"
+            -w "\nHTTP %{http_code}"

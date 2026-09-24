@@ -72,8 +72,8 @@ export async function POST(request: NextRequest) {
     const dayStart = startOfDay(now);
 
     // ── Opción B: auto-completar el walk-in IN_PROGRESS anterior ──
-    // Cuando el barbero agrega un cliente nuevo, el que está IN_PROGRESS
-    // se asume terminado. Así el barbero solo hace UNA acción.
+    // Cuando el profesional agrega un cliente nuevo, el que está IN_PROGRESS
+    // se asume terminado. Así el profesional solo hace UNA acción.
     await prisma.walkIn.updateMany({
       where: {
         shopId: user.shopId,

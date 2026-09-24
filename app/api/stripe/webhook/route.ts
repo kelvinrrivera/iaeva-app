@@ -12,6 +12,12 @@ import { constructWebhookEvent, stripe, getPlanFromPriceId } from '@/lib/stripe/
 import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { sendPaymentFailedEmail } from '@/lib/email';
+import {
+  shouldProcessEvent,
+  markEventProcessed,
+  assessSubscription,
+  mapSubscriptionStatus,
+} from '@/lib/billing/webhook-guard';
 
 /**
  * Resolve the shopId from a Stripe subscription, verifying DB ownership.
@@ -58,6 +64,22 @@ export async function POST(request: NextRequest) {
 
     console.log(`Stripe webhook received: ${event.type}`);
 
+    // T13: reenvíos y eventos fuera de orden.
+    //
+    // Stripe reenvía cuando la respuesta tarda o falla, y no garantiza el orden. El caso
+    // que importa: se procesa una cancelación y después llega retrasado un
+    // `checkout.session.completed` de minutos antes — sin esta comprobación, la
+    // suscripción cancelada vuelve a `active` y la clínica sigue usando el producto sin
+    // pagar.
+    //
+    // `shopId` se resuelve dentro de cada caso, así que aquí solo se comprueba el
+    // duplicado; el orden se verifica cuando ya se sabe de qué clínica se trata.
+    const guard = await shouldProcessEvent(prisma, event, null);
+    if (!guard.process) {
+      console.log(`[stripe] evento omitido (${guard.reason}): ${guard.detail}`);
+      return NextResponse.json({ received: true, skipped: guard.reason });
+    }
+
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as any;
@@ -91,13 +113,41 @@ export async function POST(request: NextRequest) {
           break;
         }
 
+        // T13: una sesión completada NO es una suscripción activa.
+        //
+        // Puede quedar en `incomplete` si el banco pide autenticación (SCA) y el cliente
+        // no la termina, o en `past_due` si el primer cobro falla. Antes se escribía
+        // `active` en todos los casos, así que la clínica se quedaba con acceso de pago
+        // sin haber pagado.
+        const subActual = await stripe.subscriptions.retrieve(subscriptionId as string);
+        const veredicto = assessSubscription(subActual);
+
+        if (!veredicto.entitles) {
+          console.warn(
+            `[stripe] checkout completado pero la suscripción no concede acceso ` +
+            `(${veredicto.status}): ${veredicto.reason}`,
+          );
+          await prisma.shop.update({
+            where: { id: shopId },
+            data: {
+              stripeCustomerId: customerId as string,
+              stripeSubscriptionId: subscriptionId as string,
+              subscriptionStatus: mapSubscriptionStatus(veredicto.status),
+              subscriptionSyncedAt: new Date(event.created * 1000),
+            },
+          });
+          await markEventProcessed(prisma, event, shopId, `no_entitle:${veredicto.status}`);
+          break;
+        }
+
         await prisma.shop.update({
           where: { id: shopId },
           data: {
             stripeCustomerId: customerId as string,
             stripeSubscriptionId: subscriptionId as string,
             plan: plan as Plan,
-            subscriptionStatus: 'active',
+            subscriptionStatus: mapSubscriptionStatus(veredicto.status),
+            subscriptionSyncedAt: new Date(event.created * 1000),
             gracePeriodEndsAt: null,
           },
         });
@@ -213,6 +263,10 @@ export async function POST(request: NextRequest) {
       default:
         console.log(`Unhandled event type: ${event.type}`);
     }
+
+    // Se registra al final, no al principio: si el procesamiento falla a mitad, el evento
+    // debe poder reintentarse — y Stripe lo reenviará.
+    await markEventProcessed(prisma, event, null, 'processed');
 
     return NextResponse.json({ received: true });
 

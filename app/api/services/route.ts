@@ -113,7 +113,7 @@ export async function POST(request: Request) {
                 data: {
                     name: serviceData.name,
                     description: serviceData.description,
-                    price: serviceData.price,
+                    priceMinor: serviceData.priceMinor,
                     duration: serviceData.duration,
                     bufferTime: serviceData.bufferTime || 0,
                     shopId, // 🔒 SECURITY: Assign to user's shop
@@ -198,7 +198,7 @@ export async function PUT(request: Request) {
                 data: {
                     ...(updateData.name !== undefined && { name: updateData.name }),
                     ...(updateData.description !== undefined && { description: updateData.description }),
-                    ...(updateData.price !== undefined && { price: updateData.price }),
+                    ...(updateData.priceMinor !== undefined && { priceMinor: updateData.priceMinor }),
                     ...(updateData.duration !== undefined && { duration: updateData.duration }),
                     ...(updateData.bufferTime !== undefined && { bufferTime: updateData.bufferTime }),
                     ...(updateData.serviceType !== undefined && { serviceType: updateData.serviceType }),

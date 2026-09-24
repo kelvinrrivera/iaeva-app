@@ -3,7 +3,7 @@
 /**
  * NicheSelector Component
  *
- * Reusable component for selecting shop type (barbershop, beauty salon, hybrid)
+ * Reusable component for selecting shop type (dental clinic, aesthetic center, therapy center)
  * Used in both landing page and onboarding flow.
  *
  * Features:
@@ -14,14 +14,14 @@
  */
 
 import React, { useState } from 'react';
-import { Scissors as BarberIcon, Sparkles as BeautyIcon, Palette as HybridIcon } from 'lucide-react';
+import { Stethoscope as DentalIcon, Sparkles as AestheticIcon, HeartPulse as TherapyIcon } from 'lucide-react';
 import type { ShopType } from '@prisma/client';
 
 interface NicheOption {
   value: ShopType;
   label: string;
   description: string;
-  icon: typeof BarberIcon;
+  icon: typeof DentalIcon;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -30,27 +30,27 @@ interface NicheOption {
 const NICHE_OPTIONS: NicheOption[] = [
   {
     value: 'DENTAL_CLINIC',
-    label: 'Barbería',
-    description: 'Cortes masculinos, perfiles de barba y cuidado para hombres',
-    icon: BarberIcon,
+    label: 'Clínica Dental',
+    description: 'Consultas, limpiezas, ortodoncia y estética dental',
+    icon: DentalIcon,
     color: 'text-blue-600',
     bgColor: 'bg-blue-50 hover:bg-blue-100',
     borderColor: 'border-blue-200 hover:border-blue-400',
   },
   {
     value: 'AESTHETIC_CENTER',
-    label: 'Salón de Belleza',
-    description: 'Cortes, tintes, tratamientos y styling para mujeres',
-    icon: BeautyIcon,
+    label: 'Centro de Estética',
+    description: 'Tratamientos faciales, corporales y depilación',
+    icon: AestheticIcon,
     color: 'text-pink-500',
     bgColor: 'bg-pink-50 hover:bg-pink-100',
     borderColor: 'border-pink-200 hover:border-pink-400',
   },
   {
     value: 'THERAPY_CENTER',
-    label: 'Salón Unisex',
-    description: 'Negocio completo que atiende a mujeres y hombres',
-    icon: HybridIcon,
+    label: 'Centro de Terapia',
+    description: 'Terapia física, ocupacional, del habla y psicología',
+    icon: TherapyIcon,
     color: 'text-purple-600',
     bgColor: 'bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100',
     borderColor: 'border-purple-200 hover:border-purple-400',

@@ -1,5 +1,9 @@
 "use client";
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import { useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -21,10 +25,10 @@ type Period = "today" | "week" | "month";
 interface Transaction {
     id: string;
     clientName: string;
-    paidAmount: number | null;
+    paidAmountMinor: number | null;
     paidAt: string;
     paymentMethod: string | null;
-    service: { name: string; price: number } | null;
+    service: { name: string; priceMinor: number } | null;
     professional: { user: { name: string } } | null;
 }
 
@@ -33,7 +37,7 @@ interface PendingItem {
     clientName: string;
     startTime: string;
     status: string;
-    service: { name: string; price: number } | null;
+    service: { name: string; priceMinor: number } | null;
     professional: { user: { name: string } } | null;
 }
 
@@ -41,7 +45,7 @@ interface Debtor {
     id: string;
     name: string | null;
     phoneNumber: string;
-    debtAmount: number;
+    debtAmountMinor: number;
 }
 
 interface FinanceSummary {
@@ -297,7 +301,7 @@ export default function FinancePage() {
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-black text-charcoal">{fmt(tx.paidAmount ?? tx.service?.price ?? 0)}</p>
+                                                <p className="font-black text-charcoal">{fmt(tx.paidAmountMinor ?? tx.service?.priceMinor ?? 0)}</p>
                                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                                     tx.paymentMethod === 'CASH' ? 'bg-green-100 text-green-700' :
                                                     tx.paymentMethod === 'CARD' ? 'bg-blue-100 text-blue-700' :
@@ -329,7 +333,7 @@ export default function FinancePage() {
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-black text-amber-600">{fmt(item.service?.price ?? 0)}</p>
+                                                <p className="font-black text-amber-600">{fmt(item.service?.priceMinor ?? 0)}</p>
                                                 <span className="text-[10px] font-bold text-gray-400">{item.status}</span>
                                             </div>
                                         </div>
@@ -353,7 +357,7 @@ export default function FinancePage() {
                                                     <p className="text-xs text-gray-400">{debtor.phoneNumber}</p>
                                                 </div>
                                             </div>
-                                            <p className="font-black text-red-600">{fmt(debtor.debtAmount)}</p>
+                                            <p className="font-black text-red-600">{fmt(debtor.debtAmountMinor)}</p>
                                         </div>
                                     ))}
                                 </div>

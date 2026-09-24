@@ -50,7 +50,7 @@ export async function POST(request: Request) {
             : '';
 
         const servicesContext = services.length > 0
-            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${curr === 'DOP' ? 'RD$' : '$'}${s.price} (${s.duration} min)`).join('\n')}`
+            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${curr === 'DOP' ? 'RD$' : '$'}${s.priceMinor} (${s.duration} min)`).join('\n')}`
             : '\n\n(No hay servicios configurados).';
 
         const hoursContext = hours.length > 0

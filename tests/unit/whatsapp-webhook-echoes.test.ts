@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('@/lib/database', () => ({
   db: {
-    shop: { findFirst: vi.fn() },
+    shop: { findFirst: vi.fn(), findUniqueOrThrow: vi.fn() },
+    // DEF-009: la ruta deduplica por evento antes de procesar.
+    inboundEvent: { create: vi.fn(), findFirstOrThrow: vi.fn() },
     whatsAppConversation: { findUnique: vi.fn(), upsert: vi.fn() },
   },
 }));
@@ -60,6 +62,11 @@ const baseShop = {
 describe('webhook POST', () => {
   beforeEach(() => {
     vi.mocked(db.shop.findFirst).mockReset().mockResolvedValue(baseShop as any);
+    // DEF-009: la ruta reutiliza el shop resuelto al deduplicar, y registra el evento
+    // entrante antes de procesar. `create` con éxito = evento nuevo, no duplicado.
+    vi.mocked(db.shop.findUniqueOrThrow).mockReset().mockResolvedValue(baseShop as any);
+    vi.mocked(db.inboundEvent.create).mockReset()
+      .mockResolvedValue({ id: 'evt_1', status: 'pending' } as any);
     vi.mocked(db.whatsAppConversation.findUnique).mockReset().mockResolvedValue(null);
     vi.mocked(botControl.markHumanTakeover).mockReset().mockResolvedValue(undefined);
     vi.mocked(botControl.shouldBotRespond).mockReset().mockResolvedValue({ allowed: true });

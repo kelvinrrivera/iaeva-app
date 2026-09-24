@@ -44,7 +44,7 @@ interface DayAnalytics {
  * Query params:
  * - date: YYYY-MM-DD
  * - serviceId: ID del servicio
- * - professionalId: (opcional) ID del barbero
+ * - professionalId: (opcional) ID del profesional
  * - preferredTime: (opcional) HH:mm preferencia del cliente
  */
 export async function GET(request: Request) {
@@ -102,7 +102,7 @@ export async function GET(request: Request) {
 
             const totalDuration = service.duration + service.bufferTime;
 
-            // 2. Obtener barberos disponibles
+            // 2. Obtener profesionales disponibles
             const professionals = await db.professional.findMany({
                 where: {
                     shopId,
@@ -131,18 +131,18 @@ export async function GET(request: Request) {
                 });
             }
 
-            // 4. Analizar cada barbero
+            // 4. Analizar cada profesional
             const allSlots: OptimizedSlot[] = [];
             let totalOccupancyMinutes = 0;
             let totalAvailableMinutes = 0;
 
             for (const professional of professionals) {
-                // 4.1 Disponibilidad del barbero
+                // 4.1 Disponibilidad del profesional
                 const availability = await db.availability.findFirst({
                     where: { professionalId: professional.id, dayOfWeek }
                 });
 
-                if (!availability) continue; // Barbero no trabaja este día
+                if (!availability) continue; // Profesional no trabaja este día
 
                 // 4.2 Citas existentes
                 const appointments = await db.appointment.findMany({
@@ -162,7 +162,7 @@ export async function GET(request: Request) {
                     }
                 });
 
-                // 4.3b Walk-ins activos (WAITING + IN_PROGRESS) — ocupan tiempo real del barbero
+                // 4.3b Walk-ins activos (WAITING + IN_PROGRESS) — ocupan tiempo real del profesional
                 // Se convierten en bloques virtuales para que el motor no ofrezca esos slots
                 const activeWalkIns = await prisma.walkIn.findMany({
                     where: {
@@ -466,14 +466,14 @@ function generateDayAnalytics(params: {
     // Detectar huecos (gaps) significativos
     const gaps: Array<{ start: string; end: string; duration: number }> = [];
 
-    // Agrupar citas por barbero
+    // Agrupar citas por profesional
     const appointmentsByProfessional = appointments.reduce((acc, apt) => {
         if (!acc[apt.professionalId]) acc[apt.professionalId] = [];
         acc[apt.professionalId].push(apt);
         return acc;
     }, {} as Record<string, any[]>);
 
-    // Encontrar gaps por barbero
+    // Encontrar gaps por profesional
     Object.entries(appointmentsByProfessional).forEach(([professionalId, professionalAppointments]) => {
         const sorted = (professionalAppointments as any[]).sort((a, b) =>
             new Date(a.startTime).getTime() - new Date(b.startTime).getTime()

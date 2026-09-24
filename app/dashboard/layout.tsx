@@ -2,9 +2,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import {
-    Scissors as BarberIcon,
-    Sparkles as BeautyIcon,
-    Palette as HybridIcon,
+    Stethoscope as DentalIcon,
+    Sparkles as AestheticIcon,
+    HeartPulse as TherapyIcon,
 } from "lucide-react";
 import { getProfileWithMembership } from "@/lib/auth-utils";
 import { TerminologyProvider } from "@/contexts/TerminologyContext";
@@ -16,18 +16,20 @@ import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
 
 function getShopIcon(shopType?: string) {
     switch (shopType) {
-        case "DENTAL_CLINIC": return BarberIcon;
-        case "AESTHETIC_CENTER": return BeautyIcon;
-        case "THERAPY_CENTER": return HybridIcon;
-        default: return BarberIcon;
+        case "DENTAL_CLINIC": return DentalIcon;
+        case "AESTHETIC_CENTER": return AestheticIcon;
+        case "THERAPY_CENTER": return TherapyIcon;
+        case "WELLNESS_CENTER": return TherapyIcon;
+        default: return DentalIcon;
     }
 }
 
 function getShopTypeBadge(shopType?: string): string {
     switch (shopType) {
-        case "DENTAL_CLINIC": return "Barbería";
-        case "AESTHETIC_CENTER": return "Belleza";
-        case "THERAPY_CENTER": return "Unisex";
+        case "DENTAL_CLINIC": return "Clínica Dental";
+        case "AESTHETIC_CENTER": return "Estética";
+        case "THERAPY_CENTER": return "Terapia";
+        case "WELLNESS_CENTER": return "Bienestar";
         default: return "Negocio";
     }
 }
@@ -63,6 +65,9 @@ export default async function DashboardLayout({
     const allNavItems = [
         { name: "Dashboard", iconName: "LayoutDashboard", href: "/dashboard", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
         { name: "Calendario", iconName: "Calendar", href: "/dashboard/calendar", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
+        // Bandeja (T47). Accesible también a PROFESSIONAL: quien atiende necesita poder
+        // responder, y el permiso fino lo aplica el servidor, no este menú.
+        { name: "Bandeja", iconName: "Inbox", href: "/dashboard/inbox", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Disponibilidad", iconName: "Clock", href: "/dashboard/availability", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Servicios", iconName: "Scissors", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
         { name: "Clientes", iconName: "Users", href: "/dashboard/clients", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },

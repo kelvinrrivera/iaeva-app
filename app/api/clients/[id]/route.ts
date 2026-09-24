@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                 },
                 appointments: {
                     include: {
-                        service: { select: { id: true, name: true, price: true } },
+                        service: { select: { id: true, name: true, priceMinor: true } },
                         professional: { select: { id: true, name: true } },
                     },
                     orderBy: { startTime: 'desc' },
@@ -58,7 +58,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             a => a.status === 'SCHEDULED' || a.status === 'CONFIRMED'
         );
 
-        const totalSpent = completed.reduce((sum, a) => sum + (a.paidAmount || 0), 0);
+        const totalSpent = completed.reduce((sum, a) => sum + (a.paidAmountMinor || 0), 0);
 
         // Frequency: average days between completed visits
         let avgDaysBetween: number | null = null;
@@ -74,12 +74,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         }
 
         // Top services by occurrence
-        const serviceCounts = new Map<string, { id: string; name: string; price: number; count: number; revenue: number }>();
+        // `revenue` y `priceMinor` van en unidades menores (DEF-002).
+        const serviceCounts = new Map<string, { id: string; name: string; priceMinor: number; count: number; revenue: number }>();
         for (const a of completed) {
             if (!a.service) continue;
             const cur = serviceCounts.get(a.service.id) || { ...a.service, count: 0, revenue: 0 };
             cur.count += 1;
-            cur.revenue += a.paidAmount || 0;
+            cur.revenue += a.paidAmountMinor || 0;
             serviceCounts.set(a.service.id, cur);
         }
         const favoriteServices = Array.from(serviceCounts.values())
@@ -128,7 +129,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                 email: client.email,
                 notes: client.notes,
                 isActive: client.isActive,
-                debtAmount: client.debtAmount,
+                debtAmount: client.debtAmountMinor,
                 visitCount: client.visitCount,
                 createdAt: client.createdAt,
                 preferredContact: client.preferredContact,

@@ -21,7 +21,7 @@ export async function GET(request: Request) {
                 );
             }
 
-            // 🔒 SECURITY: Verificar que el barbero pertenezca al shop
+            // 🔒 SECURITY: Verificar que el profesional pertenezca al shop
             const professional = await db.professional.findFirst({
                 where: {
                     id: professionalId,
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
                 );
             }
 
-            // 🔒 SECURITY: Verificar que el barbero pertenezca al shop
+            // 🔒 SECURITY: Verificar que el profesional pertenezca al shop
             const professional = await db.professional.findFirst({
                 where: {
                     id: professionalId,

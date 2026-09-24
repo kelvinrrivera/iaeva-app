@@ -1,0 +1,211 @@
+/**
+ * Despachador de la outbox (T15).
+ *
+ * La pieza que faltaba: `enqueueMessage` escribía en la cola y `claimOutboxMessage` sabía
+ * reclamar, pero **nada consumía**. Los mensajes se acumulaban sin salir, y la cola parecía
+ * funcionar porque escribir siempre funciona.
+ *
+ * ## Las dos reglas que definen este módulo
+ *
+ * **1. El consentimiento se revalida aquí, no al encolar.** El plan lo exige (MSG-03) y la
+ * razón es temporal: entre encolar y enviar pueden pasar horas —o 48, en un seguimiento—,
+ * y una baja en ese intervalo tiene que impedir la salida. Comprobarlo al encolar
+ * autorizaría un envío con un permiso que ya no existe.
+ *
+ * **2. HTTP 200 no es entrega.** Un 200 de Meta significa «acepté tu petición», no «el
+ * mensaje llegó». La confirmación real llega por webhook de estado. Por eso el éxito aquí
+ * marca `sent`, no `delivered`, y un fallo de red tras enviar marca `unknown`: no se sabe
+ * si salió, y reintentar podría duplicar el mensaje a un paciente.
+ *
+ * ## Qué no hace
+ *
+ * No decide el contenido ni la plantilla: eso viene en el `payload` de quien encoló. No
+ * conoce los recorridos de seguimiento ni los casos. Es transporte, y mantenerlo así es lo
+ * que permite que un solo despachador sirva a recordatorios, seguimientos y ofertas.
+ */
+
+import type { PrismaClient } from '@prisma/client';
+import {
+  claimOutboxMessage,
+  markSent,
+  markFailed,
+  markUnknown,
+  markBlocked,
+  type ClaimedMessage,
+} from './outbox';
+import { canContact, type Purpose, type Channel } from '@/lib/privacy/consent';
+import { checkKillSwitch } from '@/lib/monitoring/kill-switch';
+
+export interface DispatchResult {
+  claimed: number;
+  sent: number;
+  failed: number;
+  /** Estado incierto: exige conciliación, nunca reintento automático. */
+  unknown: number;
+  /** Bloqueados por falta de permiso vigente o por un interruptor de emergencia. */
+  blocked: number;
+}
+
+/**
+ * Cómo se entrega un mensaje.
+ *
+ * Se inyecta para que el worker sea probable sin tocar un proveedor real: una prueba que
+ * necesite red no se ejecuta en CI, y una que no pruebe el transporte no demuestra nada.
+ */
+export type Transport = (message: ClaimedMessage) => Promise<TransportOutcome>;
+
+export type TransportOutcome =
+  | { kind: 'sent'; providerMessageId?: string }
+  | { kind: 'failed'; error: string; retryable: boolean }
+  /** Se envió la petición y no se supo el resultado. Ver la nota de cabecera. */
+  | { kind: 'unknown'; error: string };
+
+export interface DispatchOptions {
+  workerId: string;
+  /** Máximo de mensajes por ciclo. Acota el tiempo de una ejecución de cron. */
+  limit?: number;
+  shopId?: string;
+  transport: Transport;
+  now?: Date;
+}
+
+/**
+ * Resuelve el cliente destinatario para revalidar su permiso.
+ *
+ * Busca por teléfono dentro del tenant. Si no aparece, **no se asume que se puede
+ * contactar**: se bloquea. Un destinatario que no está en la base es un dato que nadie ha
+ * verificado.
+ */
+async function resolveClientId(
+  prisma: PrismaClient,
+  shopId: string,
+  recipient: string,
+): Promise<string | null> {
+  const client = await prisma.client.findFirst({
+    where: { shopId, phoneNumber: recipient },
+    select: { id: true },
+  });
+  return client?.id ?? null;
+}
+
+/** Finalidades reconocidas. Una desconocida no se envía: falla cerrado. */
+const KNOWN_PURPOSES: ReadonlySet<string> = new Set<Purpose>([
+  'service', 'transactional', 'marketing', 'analytics', 'audio', 'training',
+]);
+
+/**
+ * Procesa mensajes pendientes hasta agotar la cola o el límite.
+ *
+ * Devuelve el recuento para que el cron registre un resultado honesto: un ciclo que envía
+ * diez y falla en dos no es un éxito, y `itemsErrors` lo refleja (T29).
+ */
+export async function dispatchOutbox(
+  prisma: PrismaClient,
+  opts: DispatchOptions,
+): Promise<DispatchResult> {
+  const limit = Math.min(opts.limit ?? 25, 100);
+  const result: DispatchResult = {
+    claimed: 0, sent: 0, failed: 0, unknown: 0, blocked: 0,
+  };
+
+  for (let i = 0; i < limit; i++) {
+    const message = await claimOutboxMessage(prisma, opts.workerId, {
+      shopId: opts.shopId,
+    });
+
+    // Cola vacía: no hay más trabajo en este ciclo.
+    if (!message) break;
+    result.claimed += 1;
+
+    // ── Revalidación del permiso, justo antes de enviar (MSG-03) ──────────────
+    const blocked = await isBlocked(prisma, message);
+    if (blocked) {
+      // No es un fallo del transporte: es una decisión, y reintentarla no la cambiaría.
+      await markBlocked(prisma, message.id, blocked);
+      result.blocked += 1;
+      continue;
+    }
+
+    // ── Transporte ────────────────────────────────────────────────────────────
+    let outcome: TransportOutcome;
+    try {
+      outcome = await opts.transport(message);
+    } catch (error) {
+      // Una excepción del transporte no dice si el mensaje salió. Tratarla como fallo
+      // reintentable podría duplicar el mensaje a un paciente.
+      outcome = {
+        kind: 'unknown',
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+
+    if (outcome.kind === 'sent') {
+      // `sent`, no `delivered`: la entrega la confirma el webhook de estado. Sin id del
+      // proveedor no habría con qué conciliar, así que se guarda una marca propia.
+      await markSent(prisma, message.id, outcome.providerMessageId ?? `local:${message.id}`);
+      result.sent += 1;
+    } else if (outcome.kind === 'unknown') {
+      await markUnknown(prisma, message.id, outcome.error);
+      result.unknown += 1;
+    } else {
+      // `retryable: false` es una decisión del transporte —una plantilla rechazada no
+      // mejora reintentando—, así que se trata como bloqueo y no como fallo.
+      if (outcome.retryable) {
+        await markFailed(prisma, message.id, outcome.error);
+      } else {
+        await markBlocked(prisma, message.id, outcome.error);
+      }
+      result.failed += 1;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * ¿Debe bloquearse este mensaje?
+ *
+ * Devuelve el motivo, o `null` si puede salir. Falla cerrado en todos los caminos: sin
+ * destinatario identificable, sin finalidad reconocida o sin permiso, no se envía.
+ */
+async function isBlocked(
+  prisma: PrismaClient,
+  message: ClaimedMessage,
+): Promise<string | null> {
+  // T29: interruptor de emergencia, antes que nada.
+  //
+  // Se comprueba primero porque es lo que alguien acaba de pulsar para detener un
+  // incidente: mirar el consentimiento antes sería trabajo sobre un envío que no va a
+  // salir, y retrasaría el efecto de la parada.
+  //
+  // Dos comprobaciones: el envío por WhatsApp en general, y la finalidad concreta —así
+  // detener `marketing` no detiene los recordatorios, que es el punto de la tarea.
+  const envio = await checkKillSwitch(prisma, 'whatsapp_send', { shopId: message.shopId });
+  if (!envio.allowed) return `killswitch:whatsapp_send`;
+
+  const porFinalidad = await checkKillSwitch(prisma, message.purpose, {
+    shopId: message.shopId,
+  });
+  if (!porFinalidad.allowed) return `killswitch:${message.purpose}`;
+
+  if (!KNOWN_PURPOSES.has(message.purpose)) {
+    return 'unknown_purpose';
+  }
+
+  const clientId = await resolveClientId(prisma, message.shopId, message.recipient);
+  if (!clientId) {
+    // Un número que no corresponde a ningún paciente del tenant. Puede ser un dato viejo
+    // o un error de captura; en ambos casos enviarle un mensaje de salud sería peor.
+    return 'unknown_recipient';
+  }
+
+  const decision = await canContact(
+    prisma,
+    { shopId: message.shopId },
+    clientId,
+    message.purpose as Purpose,
+    message.channel as Channel,
+  );
+
+  return decision.allowed ? null : decision.reasonCode.toLowerCase();
+}

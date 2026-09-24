@@ -5,6 +5,7 @@
  */
 
 import { google } from 'googleapis';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { prisma } from '@/lib/db';
 
 // OAuth2 configuration
@@ -57,10 +58,13 @@ export async function getTokensFromCode(code: string): Promise<{
  * Get authenticated calendar client
  */
 export async function getCalendarClient(shopId: string) {
-  const shop = await prisma.shop.findUnique({
+  const row = await prisma.shop.findUnique({
     where: { id: shopId },
-    select: { googleCalendarRefreshToken: true },
+    select: { id: true, googleCalendarRefreshToken: true },
   });
+
+  // DEF-007: el token se guarda cifrado; Google necesita el valor real.
+  const shop = row ? decryptShopSecrets(row) : null;
 
   if (!shop?.googleCalendarRefreshToken) {
     throw new Error('Google Calendar not connected for this shop');
@@ -280,7 +284,17 @@ export async function pullEventsFromCalendar(shopId: string, startDate: Date, en
       });
       updated++;
     } else {
-      // Create new appointment
+      // Create new appointment.
+      //
+      // NOTA (T10): esta inserción NO pasa por `lib/booking/service.ts` a propósito. No es
+      // una reserva: es el reflejo de un evento que YA existe en el calendario del
+      // profesional, con su horario real. El servicio recalcularía `endTime` desde la
+      // duración del catálogo y falsearía el evento importado.
+      //
+      // La restricción de exclusión sí aplica aquí, así que un evento de Google que solape
+      // con una cita existente hará fallar esta importación. Ese caso debe convertirse en
+      // una incidencia de conciliación visible para la clínica, no en un error silencioso
+      // (pendiente en T18, sincronización de calendarios).
       await prisma.appointment.create({
         data: {
           startTime,

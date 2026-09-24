@@ -8,7 +8,7 @@
  *
  * @example
  * <Badge variant="success">Active</Badge>
- * <Badge variant="shopType" shopType="DENTAL_CLINIC">Barbería</Badge>
+ * <Badge variant="shopType" shopType="DENTAL_CLINIC">Clínica Dental</Badge>
  */
 
 import React from 'react';

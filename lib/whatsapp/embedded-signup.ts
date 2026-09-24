@@ -1,4 +1,5 @@
 import { db } from '@/lib/database';
+import { encryptSecret } from '@/lib/security/secret-box';
 import { seedDefaultTemplates } from '@/lib/whatsapp/template-seeder';
 import {
   exchangeCodeForToken,
@@ -75,7 +76,10 @@ export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Prom
     where: { id: shopId },
     data: {
       whatsappProvider: 'META',
-      metaAccessToken: SYSTEM_USER_TOKEN,         // global System User token
+      // DEF-007: cifrado en reposo, igual que un token por clínica.
+      metaAccessToken: encryptSecret(SYSTEM_USER_TOKEN, {
+        shopId, field: 'metaAccessToken',
+      }),
       metaTokenExpiresAt: null,                    // System User tokens never expire
       metaPhoneNumberId: phoneNumberId,
       metaBusinessAccountId: wabaId,

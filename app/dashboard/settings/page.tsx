@@ -1,5 +1,9 @@
 "use client";
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -104,7 +108,7 @@ export default function SettingsPage() {
         countMembershipVisits: true,
     });
     const [savingLoyalty, setSavingLoyalty] = useState(false);
-    const [shopServices, setShopServices] = useState<{ id: string; name: string; price: number }[]>([]);
+    const [shopServices, setShopServices] = useState<{ id: string; name: string; priceMinor: number }[]>([]);
 
     const fetchShop = async () => {
         try {
@@ -541,7 +545,7 @@ export default function SettingsPage() {
             <div className="space-y-5">
                 <div>
                     <h1 className="text-4xl font-black tracking-tight text-charcoal">Ajustes del Negocio</h1>
-                    <p className="text-gray-500 font-medium mt-1">Configura tu barbería, integraciones y automatizaciones.</p>
+                    <p className="text-gray-500 font-medium mt-1">Configura tu clínica o centro, integraciones y automatizaciones.</p>
                 </div>
 
                 {/* Tab Navigation */}

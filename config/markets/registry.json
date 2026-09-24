@@ -1,0 +1,917 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "docs/superpowers/plans/2026-09-20-produccion-internacional/08-REGISTRO-MERCADOS.json",
+  "generatedAt": "2026-09-21",
+  "warning": "Semilla de planificación. NINGÚN mercado está aprobado juridicamente. Cambiar un status aquí NO habilita nada por si solo: exige expediente, legalApprovalRef y reviewDueAt vigentes, y la aprobación G7 correspondiente.",
+  "markets": [
+    {
+      "marketId": "ES",
+      "name": "España",
+      "isoCountry": "ES",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "MX",
+      "name": "México",
+      "isoCountry": "MX",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "GT",
+      "name": "Guatemala",
+      "isoCountry": "GT",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BZ",
+      "name": "Belice",
+      "isoCountry": "BZ",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "HN",
+      "name": "Honduras",
+      "isoCountry": "HN",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "SV",
+      "name": "El Salvador",
+      "isoCountry": "SV",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "NI",
+      "name": "Nicaragua",
+      "isoCountry": "NI",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "CR",
+      "name": "Costa Rica",
+      "isoCountry": "CR",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "PA",
+      "name": "Panamá",
+      "isoCountry": "PA",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "CO",
+      "name": "Colombia",
+      "isoCountry": "CO",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "VE",
+      "name": "Venezuela",
+      "isoCountry": "VE",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "GY",
+      "name": "Guyana",
+      "isoCountry": "GY",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "SR",
+      "name": "Surinam",
+      "isoCountry": "SR",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "EC",
+      "name": "Ecuador",
+      "isoCountry": "EC",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "PE",
+      "name": "Perú",
+      "isoCountry": "PE",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BO",
+      "name": "Bolivia",
+      "isoCountry": "BO",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BR",
+      "name": "Brasil",
+      "isoCountry": "BR",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "PY",
+      "name": "Paraguay",
+      "isoCountry": "PY",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "CL",
+      "name": "Chile",
+      "isoCountry": "CL",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "AR",
+      "name": "Argentina",
+      "isoCountry": "AR",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "UY",
+      "name": "Uruguay",
+      "isoCountry": "UY",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "CU",
+      "name": "Cuba",
+      "isoCountry": "CU",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "DO",
+      "name": "República Dominicana",
+      "isoCountry": "DO",
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-DO"
+      ],
+      "features": {
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
+        "marketing": false,
+        "tts": false
+      },
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-09-23",
+      "legalApprovalRef": "Revisión de K. Rivera, 2026-09-23, aviso de privacidad v1 + Ley 172-13"
+    },
+    {
+      "marketId": "HT",
+      "name": "Haití",
+      "isoCountry": "HT",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "JM",
+      "name": "Jamaica",
+      "isoCountry": "JM",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BS",
+      "name": "Bahamas",
+      "isoCountry": "BS",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BB",
+      "name": "Barbados",
+      "isoCountry": "BB",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "TT",
+      "name": "Trinidad y Tobago",
+      "isoCountry": "TT",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "AG",
+      "name": "Antigua y Barbuda",
+      "isoCountry": "AG",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "DM",
+      "name": "Dominica",
+      "isoCountry": "DM",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "GD",
+      "name": "Granada",
+      "isoCountry": "GD",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "KN",
+      "name": "San Cristóbal y Nieves",
+      "isoCountry": "KN",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "LC",
+      "name": "Santa Lucía",
+      "isoCountry": "LC",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "VC",
+      "name": "San Vicente y las Granadinas",
+      "isoCountry": "VC",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "PR",
+      "name": "Puerto Rico",
+      "isoCountry": "PR",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "VI",
+      "name": "Islas Vírgenes de EE. UU.",
+      "isoCountry": "VI",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "GP",
+      "name": "Guadalupe",
+      "isoCountry": "GP",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "MQ",
+      "name": "Martinica",
+      "isoCountry": "MQ",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "GF",
+      "name": "Guayana Francesa",
+      "isoCountry": "GF",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "MF",
+      "name": "San Martín francés",
+      "isoCountry": "MF",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BL",
+      "name": "San Bartolomé",
+      "isoCountry": "BL",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "AW",
+      "name": "Aruba",
+      "isoCountry": "AW",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "CW",
+      "name": "Curazao",
+      "isoCountry": "CW",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "SX",
+      "name": "Sint Maarten",
+      "isoCountry": "SX",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BQ-BO",
+      "name": "Bonaire",
+      "isoCountry": "BQ",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BQ-SA",
+      "name": "Saba",
+      "isoCountry": "BQ",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BQ-SE",
+      "name": "San Eustaquio",
+      "isoCountry": "BQ",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "AI",
+      "name": "Anguila",
+      "isoCountry": "AI",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "VG",
+      "name": "Islas Vírgenes Británicas",
+      "isoCountry": "VG",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "KY",
+      "name": "Islas Caimán",
+      "isoCountry": "KY",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "MS",
+      "name": "Montserrat",
+      "isoCountry": "MS",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "TC",
+      "name": "Islas Turcas y Caicos",
+      "isoCountry": "TC",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    },
+    {
+      "marketId": "BM",
+      "name": "Bermudas",
+      "isoCountry": "BM",
+      "status": "research_required",
+      "approvedLocales": [],
+      "features": {
+        "booking": false,
+        "whatsapp": false,
+        "marketing": false,
+        "asr": false,
+        "tts": false
+      },
+      "approvedProviders": [],
+      "reviewDueAt": null,
+      "legalApprovalRef": null
+    }
+  ]
+}

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
                     select: {
                         name: true,
                         description: true,
-                        price: true,
+                        priceMinor: true,
                         duration: true
                     }
                 }),

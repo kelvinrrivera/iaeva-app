@@ -43,7 +43,7 @@ export default function PrivacidadPage() {
             <p className="text-slate-600 leading-relaxed mb-3">Recopilamos los siguientes tipos de información:</p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2">
               <li><strong>Datos de registro:</strong> nombre completo, correo electrónico, contraseña (encriptada), número de teléfono.</li>
-              <li><strong>Datos del negocio:</strong> nombre del negocio, tipo (barbería, salón, etc.), dirección, horarios de operación, servicios ofrecidos y precios.</li>
+              <li><strong>Datos del negocio:</strong> nombre del negocio, tipo (clínica dental, centro de estética, etc.), dirección, horarios de operación, servicios ofrecidos y precios.</li>
               <li><strong>Datos de clientes finales:</strong> nombre, número de WhatsApp, historial de citas, preferencias de servicio.</li>
               <li><strong>Datos de uso:</strong> interacciones con la plataforma, páginas visitadas, funciones utilizadas.</li>
               <li><strong>Datos de pago:</strong> procesados directamente por Stripe, Inc. No almacenamos números de tarjeta de crédito.</li>

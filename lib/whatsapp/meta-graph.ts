@@ -3,8 +3,42 @@
  * Single entry point for all Meta API calls — typed, with consistent error handling.
  */
 
-const GRAPH_VERSION = 'v22.0';
-const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+/**
+ * Versión de la Graph API (T16).
+ *
+ * Se exporta y se usa desde un único sitio a propósito. Antes había `v21.0` cableada en
+ * `voice-transcriber.ts` mientras el resto usaba `v22.0`: cuando Meta retire una versión
+ * —lo hace con ~2 años de aviso—, un literal disperso deja de funcionar sin que nadie
+ * relacione el fallo con una fecha de caducidad anunciada hace meses.
+ *
+ * Al subir de versión, revisar los cambios de ruptura de las intermedias: Meta no garantiza
+ * compatibilidad entre versiones mayores.
+ */
+export const GRAPH_VERSION = 'v22.0';
+export const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
+
+/**
+ * Qué falló, en las categorías que exige T43.
+ *
+ * El plan pide distinguir «token revocado, número restringido, plantilla rechazada y
+ * transporte caído». No es una taxonomía cosmética: cada una tiene una acción distinta y
+ * confundirlas hace perder horas.
+ *
+ * Un token revocado exige reconectar la cuenta. Un número restringido exige hablar con
+ * Meta. Un transporte caído **no exige nada**: se reintenta y se resuelve solo.
+ *
+ * El caso que motivó esto: `health-check` trataba cualquier excepción al consultar el
+ * estado como `TOKEN_INVALID`, así que un corte de red de treinta segundos le decía a la
+ * clínica que su token era inválido y que contactara a soporte. La clínica llamaba, y para
+ * cuando alguien miraba ya funcionaba.
+ */
+export type MetaFailureKind =
+  | 'transport'    // no hubo respuesta: DNS, timeout, conexión cortada
+  | 'auth'         // token inválido, caducado o revocado
+  | 'permission'   // el token es válido pero no puede hacer esto
+  | 'rate_limit'   // demasiadas peticiones
+  | 'server'       // 5xx de Meta: es suyo, no nuestro
+  | 'request';     // 4xx: la petición está mal, reintentarla no arregla nada
 
 export class MetaGraphError extends Error {
   constructor(
@@ -12,10 +46,46 @@ export class MetaGraphError extends Error {
     public code: string,
     public httpStatus: number,
     public metaError?: any,
+    /**
+     * Categoría del fallo. `'request'` por defecto por compatibilidad con las llamadas
+     * que ya existían; las de este módulo la informan siempre.
+     */
+    public kind: MetaFailureKind = 'request',
   ) {
     super(message);
     this.name = 'MetaGraphError';
   }
+
+  /**
+   * ¿Tiene sentido reintentar?
+   *
+   * Solo lo transitorio. Reintentar un token revocado o una petición malformada gasta
+   * cuota y retrasa el aviso que la clínica necesita ver.
+   */
+  get retriable(): boolean {
+    return this.kind === 'transport' || this.kind === 'rate_limit' || this.kind === 'server';
+  }
+}
+
+/**
+ * Subcódigos de Meta que significan que el token dejó de servir.
+ *
+ * Meta devuelve 400 en algunos de estos, no 401, así que el código HTTP por sí solo no
+ * basta para saber que hay que reconectar.
+ */
+const AUTH_SUBCODES = new Set([458, 460, 463, 467, 492]);
+
+/** Clasifica una respuesta de error de Meta. */
+function classifyMetaError(httpStatus: number, error: any): MetaFailureKind {
+  const code = error?.code;
+  const subcode = error?.error_subcode;
+
+  if (AUTH_SUBCODES.has(subcode) || code === 190) return 'auth';
+  if (httpStatus === 401) return 'auth';
+  if (httpStatus === 429 || code === 4 || code === 80007) return 'rate_limit';
+  if (httpStatus >= 500) return 'server';
+  if (httpStatus === 403 || code === 10 || (code >= 200 && code < 300)) return 'permission';
+  return 'request';
 }
 
 export interface PhoneNumberInfo {
@@ -62,14 +132,32 @@ async function metaFetch<T>(
   errorContext: string,
 ): Promise<T> {
   const { token, headers, ...rest } = init;
-  const res = await fetch(`${GRAPH_BASE}${path}`, {
-    ...rest,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
-      ...headers,
-    },
-  });
+
+  let res: Response;
+  try {
+    res = await fetch(`${GRAPH_BASE}${path}`, {
+      ...rest,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
+      },
+      // Sin límite, una consulta de salud puede quedarse colgada y bloquear el panel
+      // entero. Treinta segundos es holgado para la Graph API.
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (e) {
+    // No hubo respuesta. **No se sabe nada del token ni del número**, solo que no se pudo
+    // preguntar. Tratarlo como token inválido sería inventar un diagnóstico.
+    throw new MetaGraphError(
+      `No se pudo contactar con Meta (${errorContext}).`,
+      'TRANSPORT_FAILED',
+      0,
+      { cause: e instanceof Error ? e.message : String(e) },
+      'transport',
+    );
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const subcode = data?.error?.error_subcode;
@@ -79,6 +167,7 @@ async function metaFetch<T>(
         'PHONE_IN_USE',
         res.status,
         data?.error,
+        'request',
       );
     }
     throw new MetaGraphError(
@@ -86,6 +175,7 @@ async function metaFetch<T>(
       'META_API_ERROR',
       res.status,
       data?.error,
+      classifyMetaError(res.status, data?.error),
     );
   }
   return data as T;

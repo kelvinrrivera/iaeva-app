@@ -14,6 +14,7 @@ import {
 } from "date-fns";
 
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { assertSlotsScope } from "@/lib/booking/slots-scope";
 
 export async function GET(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
@@ -21,25 +22,49 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const dateStr = searchParams.get("date"); // YYYY-MM-DD
         const serviceId = searchParams.get("serviceId");
-        const professionalId = searchParams.get("professionalId") || "cmlmx6k5i0000un2glxt5hsg2"; // Default for demo
+        // DEF-005: sin valor por defecto. Antes había un id codificado ("Default for
+        // demo") que consultaba la agenda de un profesional concreto de la base cuando se
+        // omitía el parámetro.
+        const professionalId = searchParams.get("professionalId");
 
-        console.log("DEBUG: Slots Request:", { dateStr, serviceId, professionalId });
-
-        if (!dateStr || !serviceId) {
-            return NextResponse.json({
-                error: "Missing required params",
-                received: { dateStr, serviceId, professionalId }
-            }, { status: 400 });
+        if (!dateStr || !serviceId || !professionalId) {
+            return NextResponse.json({ error: "Missing required params" }, { status: 400 });
         }
 
         const date = new Date(dateStr);
         const dayOfWeek = date.getDay(); // 0-6 (Sun-Sat)
 
-        // 1. Get Service details (duration + buffer)
-        const service = await db.service.findUnique({
-            where: { id: serviceId }
+        // 🔒 SECURITY (DEF-005): el profesional y el servicio deben pertenecer al shop de
+        // la sesión. Antes se aceptaba cualquier `professionalId` del cliente y el
+        // servicio se buscaba sin filtrar por tenant.
+        const [professional, service] = await Promise.all([
+            db.professional.findUnique({
+                where: { id: professionalId },
+                select: { id: true, shopId: true },
+            }),
+            db.service.findUnique({ where: { id: serviceId } }),
+        ]);
+
+        const scope = assertSlotsScope({
+            shopId: authUser.shopId ?? null,
+            professional,
+            service: service ? { id: service.id, shopId: service.shopId } : null,
         });
-        if (!service) return NextResponse.json({ error: "Service not found" }, { status: 404 });
+
+        if (!scope.ok) {
+            return scope.code === 'NO_TENANT'
+                ? NextResponse.json({ error: "No active clinic selected" }, { status: 403 })
+                : NextResponse.json({ error: "Not found" }, { status: 404 });
+        }
+
+        // `assertSlotsScope` ya garantiza que ambos existen y son de este shop, pero el
+        // comprobador de tipos no puede deducirlo desde otra función. Se reafirma aquí en
+        // lugar de usar `!`, para que un cambio futuro en la validación no deje una
+        // desreferencia nula silenciosa.
+        if (!service || !professional) {
+            return NextResponse.json({ error: "Not found" }, { status: 404 });
+        }
+        const activeShopId = authUser.shopId as string;
 
         // 2. Get Professional availability for this day of week
         const availability = await db.availability.findFirst({
@@ -47,10 +72,11 @@ export async function GET(request: Request) {
         });
         if (!availability) return NextResponse.json([]); // Not working this day
 
-        // 2.1 Get Shop availability for this day of week
-        const shop = await db.shop.findFirst();
+        // 2.1 Horario de apertura DE ESTA clínica.
+        // Antes: `db.shop.findFirst()`, que devolvía una clínica arbitraria de toda la
+        // base — el horario aplicado podía ser el de otro negocio.
         const shopAvailability = await db.shopAvailability.findFirst({
-            where: { shopId: shop?.id, dayOfWeek }
+            where: { shopId: activeShopId, dayOfWeek }
         });
         if (!shopAvailability) return NextResponse.json([]); // Shop closed this day
 

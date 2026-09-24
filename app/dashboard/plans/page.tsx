@@ -38,16 +38,16 @@ const PLAN_HEADERS = [
 const TESTIMONIALS = [
   {
     name: 'Rafael Díaz',
-    business: 'Barbería El Conde, Santo Domingo',
+    business: 'Clínica Dental Sonrisas, Santo Domingo',
     plan: 'Solo',
-    text: 'Desde que activé el WhatsApp ilimitado mis clientes me agendan solos. Ya no pierdo citas por no contestar.',
+    text: 'Desde que activé el WhatsApp ilimitado mis pacientes me agendan solos. Ya no pierdo citas por no contestar.',
     avatar: 'RD',
   },
   {
     name: 'María Santos',
-    business: 'Salón Elegance, Santiago',
+    business: 'Centro Estético Lumina, Santiago',
     plan: 'Team',
-    text: 'Tengo 3 estilistas y ahora cada una maneja su agenda. Los recordatorios automáticos redujeron los no-shows a la mitad.',
+    text: 'Tengo 3 especialistas y ahora cada una maneja su agenda. Los recordatorios automáticos redujeron los no-shows a la mitad.',
     avatar: 'MS',
   },
 ];

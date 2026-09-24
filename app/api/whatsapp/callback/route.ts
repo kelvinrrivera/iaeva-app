@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { encryptSecret } from '@/lib/security/secret-box';
 import { db } from '@/lib/database';
 import { createHmac, timingSafeEqual } from 'crypto';
 
@@ -147,7 +148,10 @@ export async function GET(req: NextRequest) {
       where: { id: shop.id },
       data: {
         whatsappProvider: 'META',
-        metaAccessToken: accessToken,
+        // DEF-007: no se guarda en claro.
+        metaAccessToken: encryptSecret(accessToken, {
+          shopId: shop.id, field: 'metaAccessToken',
+        }),
         metaPhoneNumberId: phone.id,
         metaBusinessAccountId: wabaId,
         whatsappPhoneNumber: phone.phone_number,

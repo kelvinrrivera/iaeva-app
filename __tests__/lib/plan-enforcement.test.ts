@@ -1,11 +1,19 @@
 /**
  * Plan Enforcement Tests
  *
- * Tests for plan limit enforcement.
+ * ESTADO (T14, 2026-09-21): este fichero sigue SALTADO, pero ya no por falta de
+ * cobertura: su contenido fue **sustituido** por
+ * `tests/integration/plan-limits.test.ts`, que ejercita los mismos límites contra
+ * PostgreSQL real en lugar de mocks.
  *
- * NOTE: Skipped temporarily — tests assume the old PROFESSIONAL/ENTERPRISE plan
- * names and limits. The product now uses FREE / SOLO / TEAM / BUSINESS with
- * different limits (see lib/stripe/client.ts). Update fixtures before re-enabling.
+ * Motivo del salto original: las fixtures asumían los planes `PROFESSIONAL`/`ENTERPRISE`
+ * y un plan `FREE` que **no existe en el enum `Plan`** del esquema. Reescribirlas aquí
+ * habría significado mantener una maqueta del acceso a datos y comprobar el mock en vez
+ * de la regla; los recuentos de profesionales y de cuota son consultas, así que se
+ * verifican mejor contra la base.
+ *
+ * Este fichero se conserva únicamente como referencia histórica y debe **borrarse** al
+ * cerrar T14 por completo. No añadir pruebas nuevas aquí.
  */
 
 import { describe as _describe, it, expect, beforeEach, vi } from 'vitest';

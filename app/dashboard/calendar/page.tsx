@@ -1,5 +1,9 @@
 "use client";
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import { useState, useEffect } from "react";
 import {
     format,
@@ -45,13 +49,13 @@ interface Appointment {
     endTime: string;
     status: string;
     paidAt?: string | null;
-    paidAmount?: number | null;
+    paidAmountMinor?: number | null;
     paymentMethod?: string | null;
     clientMembershipId?: string | null;
     service?: {
         id: string;
         name: string;
-        price: number;
+        priceMinor: number;
         duration: number;
     };
 }
@@ -70,6 +74,8 @@ const PAYMENT_METHODS = [
 ];
 
 export default function CalendarPage() {
+    // T24: la moneda viene de la clínica, no cableada.
+    const currency = useShopCurrency();
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -89,7 +95,7 @@ export default function CalendarPage() {
     const [availableMemberships, setAvailableMemberships] = useState<AvailableMembership[]>([]);
 
     const openPaymentModal = async (apt: Appointment) => {
-        setPaymentData({ amount: String(apt.service?.price ?? ""), method: "CASH", membershipId: "" });
+        setPaymentData({ amount: apt.service ? String(fromMinorUnits(apt.service.priceMinor, currency)) : "", method: "CASH", membershipId: "" });
         setAvailableMemberships([]);
         setPaymentModal({ apt });
         if (apt.clientId) {
@@ -118,7 +124,8 @@ export default function CalendarPage() {
                 body.clientMembershipId = paymentData.membershipId;
             } else {
                 body.paymentMethod = paymentData.method;
-                body.paidAmount = parseFloat(paymentData.amount);
+                // El campo recoge pesos; la API los espera en unidades menores.
+                body.paidAmountMinor = toMinorUnits(parseFloat(paymentData.amount), currency) ?? 0;
             }
             const res = await fetch(`/api/appointments/${paymentModal.apt.id}`, {
                 method: "PATCH",
@@ -517,13 +524,13 @@ export default function CalendarPage() {
                                                     {apt.service?.name}
                                                 </span>
                                                 <span className="text-[10px] font-medium text-gray-300">•</span>
-                                                <span className="text-[10px] font-bold text-primary italic">RD$ {apt.service?.price}</span>
+                                                <span className="text-[10px] font-bold text-primary italic">{formatMinorUnits(apt.service?.priceMinor ?? 0, currency)}</span>
                                             </div>
                                             {/* Payment status / action */}
                                             {apt.paidAt ? (
                                                 <div className="flex items-center gap-1.5 text-emerald-600">
                                                     <CheckCircle2 className="h-3.5 w-3.5" />
-                                                    <span className="text-[10px] font-bold">Cobrado · RD$ {apt.paidAmount ?? apt.service?.price}</span>
+                                                    <span className="text-[10px] font-bold">Cobrado · {formatMinorUnits(apt.paidAmountMinor ?? apt.service?.priceMinor ?? 0, currency)}</span>
                                                 </div>
                                             ) : apt.status !== "CANCELLED" && apt.status !== "NO_SHOW" ? (
                                                 <button
@@ -604,7 +611,7 @@ export default function CalendarPage() {
                                         className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold text-charcoal outline-none focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 transition-all"
                                         value={paymentData.amount}
                                         onChange={e => setPaymentData(d => ({ ...d, amount: e.target.value }))}
-                                        placeholder={String(paymentModal.apt.service?.price ?? "")}
+                                        placeholder={paymentModal.apt.service ? String(fromMinorUnits(paymentModal.apt.service.priceMinor, currency)) : ""}
                                     />
                                 </div>
                             )}
@@ -616,7 +623,7 @@ export default function CalendarPage() {
                                         <button
                                             key={value}
                                             type="button"
-                                            onClick={() => setPaymentData(d => ({ ...d, method: value, membershipId: "", amount: d.amount || String(paymentModal.apt.service?.price ?? "") }))}
+                                            onClick={() => setPaymentData(d => ({ ...d, method: value, membershipId: "", amount: d.amount || (paymentModal.apt.service ? String(fromMinorUnits(paymentModal.apt.service.priceMinor, currency)) : "") }))}
                                             className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all ${
                                                 paymentData.method === value
                                                     ? "bg-primary text-white border-primary"
@@ -764,7 +771,7 @@ export default function CalendarPage() {
                                         >
                                             <option value="">Seleccionar...</option>
                                             {services.map(s => (
-                                                <option key={s.id} value={s.id}>{s.name} (RD$ {s.price})</option>
+                                                <option key={s.id} value={s.id}>{s.name} (RD$ {s.priceMinor})</option>
                                             ))}
                                         </select>
                                     </div>

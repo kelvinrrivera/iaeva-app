@@ -1,0 +1,45 @@
+/**
+ * Lista de conversaciones (T45).
+ *
+ *   GET /api/inbox/conversations?filter=…&search=…
+ *
+ * El filtrado por clínica ocurre en la consulta, no aquí: el plan es explícito en que «el
+ * filtrado del navegador no es seguridad», y filtrar en memoria significa que los datos
+ * ajenos ya salieron de la base.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
+import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { INBOX_ROLES } from '@/lib/inbox/permissions';
+import { listConversations } from '@/lib/inbox/queries';
+import type { ConversationFilter } from '@/lib/inbox/types';
+
+const FILTERS: ReadonlySet<string> = new Set([
+  'ai_handling', 'waiting_human', 'mine', 'team', 'resolved',
+]);
+
+export async function GET(request: NextRequest) {
+  return withAuth(async (user: AuthenticatedUser) => {
+    if (!user.shopId) {
+      return NextResponse.json({ error: 'TENANT_REQUIRED' }, { status: 403 });
+    }
+    if (!user.role || !INBOX_ROLES.includes(user.role)) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    const url = new URL(request.url);
+    const raw = url.searchParams.get('filter');
+    // Un filtro desconocido se ignora en vez de rechazarse: el resultado sin filtro es
+    // correcto, y fallar por un parámetro de más rompe enlaces guardados.
+    const filter = raw && FILTERS.has(raw) ? (raw as ConversationFilter) : undefined;
+
+    const conversations = await listConversations(
+      prisma,
+      { shopId: user.shopId, userId: user.id },
+      { filter, search: url.searchParams.get('search') ?? undefined },
+    );
+
+    return NextResponse.json({ conversations });
+  }, request);
+}

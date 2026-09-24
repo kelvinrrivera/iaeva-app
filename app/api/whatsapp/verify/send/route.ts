@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import twilio from 'twilio';
 import { getVerifyServiceSid } from '@/lib/whatsapp/verify-service';
-import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
+import { checkRateLimit, extractIP, rateLimitResponse , hashIdentifier } from '@/lib/rate-limit';
 
 /**
  * POST /api/whatsapp/verify/send
@@ -36,7 +36,8 @@ export async function POST(request: NextRequest) {
         }
 
         // Rate limit by phone number — prevents SMS bombing a specific target
-        const phoneKey = normalized.replace(/\D/g, '');
+        // D-06: el teléfono no viaja en claro a Upstash. Ver `hashIdentifier`.
+        const phoneKey = hashIdentifier(normalized.replace(/\D/g, ''));
         const phoneRl = await checkRateLimit(`verify-send:phone:${phoneKey}`, 'auth');
         if (!phoneRl.success) return rateLimitResponse();
 

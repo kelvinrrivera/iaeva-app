@@ -1,6 +1,10 @@
 'use client';
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useState, useEffect, useCallback } from 'react';
+import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import Link from 'next/link';
 import {
     Ticket, Plus, Loader2, X, Edit2, Power, PowerOff,
@@ -13,7 +17,7 @@ interface Plan {
     name: string;
     description: string | null;
     totalServices: number;
-    price: number;
+    priceMinor: number;
     validityDays: number | null;
     applicableServiceIds: string[];
     active: boolean;
@@ -29,14 +33,14 @@ interface Assignment {
     expiresAt: string | null;
     status: string;
     notes: string | null;
-    plan: { name: string; totalServices: number; price: number };
+    plan: { name: string; totalServices: number; priceMinor: number };
     client: { id: string; name: string | null; phoneNumber: string };
 }
 
 interface Service {
     id: string;
     name: string;
-    price: number;
+    priceMinor: number;
 }
 
 export default function MembershipsPage() {
@@ -127,7 +131,7 @@ export default function MembershipsPage() {
                     <div className="grid sm:grid-cols-2 gap-3 max-w-md mx-auto pt-2">
                         <div className="bg-gray-50 rounded-xl p-4 text-left">
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Cobro adelantado</p>
-                            <p className="text-xs text-gray-600">El cliente paga 5 cortes y los consume con el tiempo. Tú facturas hoy.</p>
+                            <p className="text-xs text-gray-600">El paciente paga 5 sesiones y las consume con el tiempo. Tú facturas hoy.</p>
                         </div>
                         <div className="bg-gray-50 rounded-xl p-4 text-left">
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Sin comisiones</p>
@@ -183,7 +187,7 @@ export default function MembershipsPage() {
                     <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
                         <Ticket className="h-10 w-10 text-gray-300 mx-auto mb-3" />
                         <p className="text-sm text-gray-500">Aún no has creado ningún plan.</p>
-                        <p className="text-xs text-gray-400 mt-1">Crea tu primer pack — ej. "5 cortes por RD$2.000".</p>
+                        <p className="text-xs text-gray-400 mt-1">Crea tu primer pack — ej. "5 limpiezas por RD$6.000".</p>
                     </div>
                 ) : (
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -203,7 +207,7 @@ export default function MembershipsPage() {
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Precio</p>
-                                        <p className="text-lg font-bold text-charcoal">RD${plan.price.toLocaleString()}</p>
+                                        <p className="text-lg font-bold text-charcoal">RD${plan.priceMinor.toLocaleString()}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Validez</p>
@@ -409,7 +413,7 @@ function AssignModal({ plans, onClose, onAssigned }: {
                             className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none"
                         >
                             {plans.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.price}</option>
+                                <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.priceMinor}</option>
                             ))}
                         </select>
                     </div>
@@ -458,7 +462,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
     const [name, setName] = useState(plan?.name || '');
     const [description, setDescription] = useState(plan?.description || '');
     const [totalServices, setTotalServices] = useState(plan?.totalServices || 5);
-    const [price, setPrice] = useState(plan?.price || 0);
+    const [price, setPrice] = useState(plan?.priceMinor || 0);
     const [validityDays, setValidityDays] = useState<number | ''>(plan?.validityDays ?? '');
     const [applicableServiceIds, setApplicableServiceIds] = useState<string[]>(plan?.applicableServiceIds || []);
     const [saving, setSaving] = useState(false);
@@ -521,7 +525,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="Pack 5 Cortes"
+                            placeholder="Pack 5 Limpiezas"
                             className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none"
                         />
                     </div>
@@ -530,7 +534,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                         <textarea
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Pack ahorro: 5 cortes con 10% de descuento"
+                            placeholder="Pack ahorro: 5 sesiones con 10% de descuento"
                             rows={2}
                             className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none resize-none"
                         />
@@ -584,7 +588,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                                         className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                                     />
                                     <span className="text-sm text-charcoal flex-1">{s.name}</span>
-                                    <span className="text-xs text-gray-400">RD${s.price}</span>
+                                    <span className="text-xs text-gray-400">RD${s.priceMinor}</span>
                                 </label>
                             ))}
                         </div>

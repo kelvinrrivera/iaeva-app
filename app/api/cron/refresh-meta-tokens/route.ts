@@ -10,6 +10,8 @@
  */
 
 import { NextResponse } from 'next/server';
+import { encryptSecret } from '@/lib/security/secret-box';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { prisma } from '@/lib/db';
 import { exchangeForLongLivedToken, shouldRefreshToken } from '@/lib/whatsapp/meta-token';
 
@@ -54,12 +56,16 @@ export async function GET(request: Request) {
       }
 
       try {
-        const { accessToken, expiresAt } = await exchangeForLongLivedToken(shop.metaAccessToken!);
+        // DEF-007: el token viaja cifrado en la base; Meta necesita el valor real.
+        const tokenActual = decryptShopSecrets(shop).metaAccessToken!;
+        const { accessToken, expiresAt } = await exchangeForLongLivedToken(tokenActual);
 
         await prisma.shop.update({
           where: { id: shop.id },
           data: {
-            metaAccessToken: accessToken,
+            metaAccessToken: encryptSecret(accessToken, {
+              shopId: shop.id, field: 'metaAccessToken',
+            }),
             metaTokenExpiresAt: expiresAt,
           },
         });

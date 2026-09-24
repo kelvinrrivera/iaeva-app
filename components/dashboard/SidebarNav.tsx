@@ -16,6 +16,7 @@ import {
     Zap,
     DollarSign,
     Ticket,
+    Inbox,
 } from "lucide-react";
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -32,6 +33,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
     Zap,
     DollarSign,
     Ticket,
+    Inbox,
 };
 
 export interface NavItem {

@@ -230,14 +230,29 @@ export async function GET(request: NextRequest) {
     details: results,
   });
 
-  return NextResponse.json({
-    success: true,
-    timestamp: now.toISOString(),
-    totalSent,
-    totalErrors,
-    totalDeferred,
-    cycles: results,
-  });
+  // T17/MSG-05: el código HTTP debe reflejar el resultado real.
+  //
+  // Antes se devolvía siempre 200 con `success: true`, aunque `totalErrors` fuera mayor
+  // que cero. Combinado con el `|| echo` de los workflows, un ciclo en el que fallaran
+  // TODOS los recordatorios se registraba como ejecución correcta. Ahora el cron usa
+  // `curl -f`, así que un 5xx sí hace fallar el job y el error es visible.
+  //
+  // `success` refleja ahora si hubo errores, no si el endpoint llegó al final.
+  const hasErrors = totalErrors > 0;
+
+  return NextResponse.json(
+    {
+      success: !hasErrors,
+      timestamp: now.toISOString(),
+      totalSent,
+      totalErrors,
+      totalDeferred,
+      cycles: results,
+    },
+    // 207 (Multi-Status): parte del trabajo se completó y parte falló. Distingue el
+    // fallo parcial de una caída total, que produciría un 500 desde el catch.
+    { status: hasErrors ? 207 : 200 },
+  );
 }
 
 // Also support POST for flexibility

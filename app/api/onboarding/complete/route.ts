@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { toMinorUnits } from '@/lib/localization/money';
 import { requireAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
@@ -55,7 +56,17 @@ const completeOnboardingSchema = z.object({
   whatsappAccessToken: z.string().optional(),
   whatsappWabaId: z.string().optional(),
   whatsappPhoneNumberId: z.string().optional(),
-  plan: z.enum(['SOLO', 'TEAM', 'BUSINESS']).default('TEAM'),
+  /**
+   * Plan que la persona dice querer (T09).
+   *
+   * **Ya no se escribe en `Shop.plan`.** Antes este campo llegaba en el cuerpo y se
+   * aplicaba tal cual: bastaba enviar `{"plan":"BUSINESS"}` para darse de alta con el
+   * plan más caro sin pagar. No hacía falta manipular nada.
+   *
+   * Se guarda en `requestedPlan` como intención comercial. El plan efectivo lo asigna el
+   * webhook de Stripe, que es quien sabe si alguien pagó.
+   */
+  plan: z.enum(['SOLO', 'TEAM', 'BUSINESS']).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -71,7 +82,7 @@ export async function POST(request: NextRequest) {
 
     // Parse and validate request body
     const body = await request.json();
-    console.log('[Onboarding] Body keys:', Object.keys(body), 'services count:', body.services?.length, 'plan:', body.plan);
+    console.log('[Onboarding] Body keys:', Object.keys(body), 'services count:', body.services?.length);
 
     let validatedData;
     try {
@@ -105,7 +116,8 @@ export async function POST(request: NextRequest) {
           longitude: validatedData.shopLongitude,
           placeId: validatedData.shopPlaceId,
           shopType: validatedData.shopType as ShopType,
-          plan: validatedData.plan,
+          // T09: `plan` NO se escribe desde el payload. Ver la nota del esquema.
+          ...(validatedData.plan ? { requestedPlan: validatedData.plan } : {}),
           ...(validatedData.shopLogo && { logoUrl: validatedData.shopLogo }),
         },
       });
@@ -132,7 +144,8 @@ export async function POST(request: NextRequest) {
           longitude: validatedData.shopLongitude,
           placeId: validatedData.shopPlaceId,
           shopType: validatedData.shopType as ShopType,
-          plan: validatedData.plan,
+          // T09: intención, no permiso.
+          ...(validatedData.plan ? { requestedPlan: validatedData.plan } : {}),
           ...(validatedData.shopLogo && { logoUrl: validatedData.shopLogo }),
         },
       });
@@ -162,7 +175,8 @@ export async function POST(request: NextRequest) {
           shopId,
           name: service.name,
           serviceType: service.type as any,
-          price: service.price,
+          // El catálogo de onboarding llega en unidades mayores.
+          priceMinor: toMinorUnits(service.price, 'DOP') ?? 0,
           duration: service.duration,
         },
       });
@@ -233,7 +247,13 @@ export async function POST(request: NextRequest) {
           where: { id: shopId },
           data: {
             whatsappPhoneNumber: validatedData.whatsappPhone,
-            whatsappEnabled: validatedData.whatsappVerified || false,
+            // T09: `whatsappEnabled` NO sale del payload.
+            //
+            // Antes se escribía `validatedData.whatsappVerified`, así que el cliente
+            // declaraba su propio número como verificado y el canal quedaba activo sin
+            // que Meta lo hubiera confirmado. La verificación llega por el flujo de
+            // Embedded Signup o por el webhook, nunca por el cuerpo de una petición.
+            whatsappEnabled: false,
           },
         });
       } catch (err: any) {

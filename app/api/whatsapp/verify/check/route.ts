@@ -3,7 +3,7 @@ import { db } from '@/lib/database';
 import twilio from 'twilio';
 import { getVerifyServiceSid } from '@/lib/whatsapp/verify-service';
 import { seedDefaultTemplates } from '@/lib/whatsapp/template-seeder';
-import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
+import { checkRateLimit, extractIP, rateLimitResponse , hashIdentifier } from '@/lib/rate-limit';
 
 /**
  * POST /api/whatsapp/verify/check
@@ -31,7 +31,8 @@ export async function POST(request: NextRequest) {
         const normalized = phoneNumber.startsWith('+') ? phoneNumber : `+${phoneNumber}`;
 
         // Rate limit by phone number — prevents brute-forcing a specific code
-        const phoneKey = normalized.replace(/\D/g, '');
+        // D-06: el teléfono no viaja en claro a Upstash. Ver `hashIdentifier`.
+        const phoneKey = hashIdentifier(normalized.replace(/\D/g, ''));
         const phoneRl = await checkRateLimit(`verify-check:phone:${phoneKey}`, 'auth');
         if (!phoneRl.success) return rateLimitResponse();
 

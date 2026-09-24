@@ -16,6 +16,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
 import { handleMessage } from '@/lib/whatsapp/chatbot-handler';
 import { transcribeMetaVoiceNote } from '@/lib/whatsapp/voice-transcriber';
+import { requiresWrittenConfirmation, confirmationPrompt } from '@/lib/audio/policy';
 import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
 import { log } from '@/lib/logger';
 
@@ -203,11 +204,74 @@ async function handleEchoes(value: any): Promise<void> {
 /**
  * Handle messages — inbound client message → AI chatbot.
  */
+/**
+ * Resuelve la clínica destinataria de un evento de Meta.
+ *
+ * Extraído para que la deduplicación (que necesita el tenant en su clave) y el
+ * procesamiento usen **el mismo criterio**: dos resoluciones distintas podrían discrepar y
+ * deduplicar contra una clínica mientras se procesa para otra.
+ *
+ * Se prefiere `phone_number_id` por ser estable; el número visible es respaldo porque
+ * puede llegar con distinto formato.
+ */
+async function resolveShopForEvent(
+  phoneNumberId: string | undefined,
+  businessNumber: string | undefined,
+): Promise<{ id: string } | null> {
+  const orClauses: object[] = [];
+  if (phoneNumberId) orClauses.push({ metaPhoneNumberId: phoneNumberId });
+  if (businessNumber) {
+    orClauses.push({ whatsappPhoneNumber: businessNumber });
+    orClauses.push({ whatsappPhoneNumber: businessNumber.replace(/\D/g, '') });
+    orClauses.push({ phoneNumber: businessNumber });
+  }
+  if (orClauses.length === 0) return null;
+
+  return db.shop.findFirst({ where: { OR: orClauses }, select: { id: true } });
+}
+
 async function handleIncoming(value: any): Promise<NextResponse> {
   const message = value.messages[0];
   const from = message.from;
   const contactName = value.contacts?.[0]?.profile?.name || 'Cliente';
   const businessNumber = value.metadata?.display_phone_number;
+
+  // ── DEF-009: deduplicar ANTES de trabajar ──────────────────────────────────
+  //
+  // Meta reintenta la entrega si no recibe 200 dentro de su ventana. Todo lo que hay
+  // debajo —descargar audio, transcribir, llamar al LLM, ejecutar herramientas, enviar—
+  // puede tardar más que esa ventana, así que sin esta comprobación el MISMO mensaje se
+  // procesaba varias veces: respuestas duplicadas al paciente y modelo pagado por cada
+  // reintento.
+  //
+  // La resolución del shop se adelanta aquí porque la clave de deduplicación incluye el
+  // tenant. Antes ocurría después de la transcripción, que es justo la parte lenta.
+  const phoneNumberIdEarly = value.metadata?.phone_number_id;
+  const shopForDedup = await resolveShopForEvent(phoneNumberIdEarly, businessNumber);
+
+  if (!shopForDedup) {
+    // Sin clínica asociada no hay nada que procesar. 200 para que Meta no reintente:
+    // el reintento tampoco encontraría destinatario.
+    log.warn('[Meta] Shop not found', { phoneNumberId: phoneNumberIdEarly });
+    return NextResponse.json({ success: true });
+  }
+
+  if (message.id) {
+    const { recordInboundEvent } = await import('@/lib/messaging/inbox');
+    const dedup = await recordInboundEvent(db, {
+      provider: 'meta',
+      providerAccountId: phoneNumberIdEarly || businessNumber || 'unknown',
+      eventId: message.id,
+      shopId: shopForDedup.id,
+    });
+
+    if (dedup.duplicate) {
+      // Reintento de Meta de un mensaje ya visto. 200 significa "conocido", no
+      // "procesado otra vez".
+      log.info('[Meta] Duplicate event ignored', { shopId: shopForDedup.id });
+      return NextResponse.json({ success: true, duplicate: true });
+    }
+  }
 
   // Extract text from text messages or transcribe voice notes
   let messageText = message.text?.body || null;
@@ -216,27 +280,54 @@ async function handleIncoming(value: any): Promise<NextResponse> {
   // We translate the structured `id` payload into a natural-language hint for
   // the LLM, so it has unambiguous context about what the client just chose
   // (the title is what the user actually saw and tapped).
+  // DEF-019 / AI-01: la procedencia del evento se conserva.
+  //
+  // Antes, una pulsación de botón se aplanaba a texto («[ACCIÓN DEL CLIENTE] … serviceId=X»)
+  // y el agente lo reconocía con una expresión regular sobre el mensaje. Como el paciente
+  // puede ESCRIBIR ese mismo texto, podía marcar como confirmado un servicio que nunca
+  // eligió — incluido uno de otra clínica.
+  //
+  // `verifiedPayloadId` solo se rellena desde `interactive.*_reply`, que garantiza la
+  // plataforma. El texto descriptivo se sigue pasando al modelo para que tenga contexto,
+  // pero **no** es lo que autoriza la acción.
+  let verifiedPayloadId: string | null = null;
+
   if (!messageText && message.type === 'interactive') {
     const interactive = message.interactive;
     if (interactive?.type === 'button_reply' && interactive.button_reply?.id) {
       const rawId = interactive.button_reply.id;
       const title = interactive.button_reply.title || '';
+      verifiedPayloadId = rawId;
       messageText = describeInteractiveSelection(rawId, title);
-      log.info('[Meta] Interactive button tap', { from: maskPhone(from), id: rawId, translated: messageText });
+      log.info('[Meta] Interactive button tap', { from: maskPhone(from), id: rawId });
     } else if (interactive?.type === 'list_reply' && interactive.list_reply?.id) {
       const rawId = interactive.list_reply.id;
       const title = interactive.list_reply.title || '';
+      verifiedPayloadId = rawId;
       messageText = describeInteractiveSelection(rawId, title);
-      log.info('[Meta] Interactive list selection', { from: maskPhone(from), id: rawId, translated: messageText });
+      log.info('[Meta] Interactive list selection', { from: maskPhone(from), id: rawId });
     }
   }
+
+  let voiceNeedsConfirmation = false;
 
   if (!messageText && message.type === 'audio' && message.audio?.id) {
     try {
       log.info('[Meta] Voice note received — transcribing', { from: maskPhone(from) });
       messageText = await transcribeMetaVoiceNote(message.audio.id);
       if (messageText) {
-        log.info('[Meta] Voice note transcribed', { preview: messageText.substring(0, 80) });
+        // DEF-035: aquí se registraban 80 caracteres de la transcripción. Es el mismo
+        // defecto que DEF-006 corrigió en el transcriptor, reaparecido en el webhook: una
+        // nota de voz a una clínica suele explicar el motivo de consulta, así que su
+        // contenido es un dato de salud. Solo la longitud.
+        log.info('[Meta] Voice note transcribed', { chars: messageText.length });
+
+        // T26: los datos cuya mala transcripción cambia la acción se confirman por
+        // escrito. «No canceles mi cita» mal entendido se convierte en «cancela mi cita»,
+        // y el resultado suena perfectamente correcto.
+        if (requiresWrittenConfirmation({ text: messageText, confidence: null })) {
+          voiceNeedsConfirmation = true;
+        }
       }
     } catch (transcribeErr: any) {
       log.error('[Meta] Voice transcription failed', { error: transcribeErr?.message, from: maskPhone(from) });
@@ -249,24 +340,26 @@ async function handleIncoming(value: any): Promise<NextResponse> {
     return NextResponse.json({ success: true });
   }
 
-  // Find shop — prefer the stable phone_number_id, fall back to display number
-  const phoneNumberId = value.metadata?.phone_number_id;
-  const orClauses: object[] = [];
-  if (phoneNumberId) orClauses.push({ metaPhoneNumberId: phoneNumberId });
-  if (businessNumber) {
-    orClauses.push({ whatsappPhoneNumber: businessNumber });
-    orClauses.push({ whatsappPhoneNumber: businessNumber.replace(/\D/g, '') });
-    orClauses.push({ phoneNumber: businessNumber });
-  }
-
-  const shop = await db.shop.findFirst({
-    where: { OR: orClauses },
+  // El shop ya se resolvió arriba para deduplicar; se reutiliza en lugar de repetir la
+  // consulta, para que no puedan divergir dos criterios de resolución.
+  const shop = await db.shop.findUniqueOrThrow({
+    where: { id: shopForDedup.id },
     include: { memberships: true },
   });
 
-  if (!shop) {
-    log.warn('[Meta] Shop not found', { phoneNumberId, businessNumber });
-    return NextResponse.json({ success: true });
+  // T26: una nota de voz con datos críticos se confirma ANTES de llegar al agente.
+  //
+  // Se responde repitiendo lo transcrito y se corta aquí: el agente no ve el mensaje, así
+  // que no puede reservar ni cancelar sobre una transcripción dudosa. La respuesta del
+  // paciente entra como texto normal en el siguiente turno, que es la vía fiable.
+  if (voiceNeedsConfirmation) {
+    const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
+    await sendWhatsAppMessage({
+      to: from,
+      message: confirmationPrompt(messageText),
+      shopId: shop.id,
+    });
+    return NextResponse.json({ success: true, awaitingVoiceConfirmation: true });
   }
 
   log.info('[Meta] Processing for shop', { shopId: shop.id, from: maskPhone(from) });
@@ -298,6 +391,28 @@ async function handleIncoming(value: any): Promise<NextResponse> {
     where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
     select: { id: true, closedAutoReplySentAt: true },
   });
+
+  // ── Bandeja de recepción (T45/T47) ───────────────────────────────────────
+  //
+  // El mensaje entrante se registra **antes** de los gates, no después. Si el bot está
+  // silenciado —fuera de horario, en pausa, o porque una persona tomó el control— ese
+  // mensaje es justo el que recepción necesita ver. Registrarlo después de los gates
+  // dejaría la bandeja vacía precisamente cuando hace falta.
+  //
+  // Idempotente por `providerMessageId`: un reenvío del webhook no duplica el mensaje.
+  if (conversation?.id) {
+    const { recordInboundMessage } = await import('@/lib/inbox/ingest');
+    await recordInboundMessage(db as never, {
+      shopId: shop.id,
+      conversationId: conversation.id,
+      providerMessageId: message.id ?? null,
+      body: messageText,
+    }).catch((e) => {
+      // Nunca bloquea la atención: perder una entrada de bandeja es peor que no
+      // responder al paciente, pero mucho menos peor.
+      log.error('[Meta] No se pudo registrar en bandeja', { error: e?.message, shopId: shop.id });
+    });
+  }
   const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);
   if (!decision.allowed) {
     if (decision.courtesyReply && decision.reason !== 'human_control' && decision.reason !== 'paused') {
@@ -326,6 +441,8 @@ async function handleIncoming(value: any): Promise<NextResponse> {
       phoneNumber: from,
       clientName: contactName,
       shop,
+      // Solo presente si vino de una interacción real con la plataforma (DEF-019).
+      verifiedPayloadId: verifiedPayloadId ?? undefined,
     });
   } catch (aiErr: any) {
     log.error('[Meta] Chatbot handler error', { error: aiErr?.message, shopId: shop.id });
@@ -334,6 +451,22 @@ async function handleIncoming(value: any): Promise<NextResponse> {
 
   if (!chatbotResponse) {
     return NextResponse.json({ success: true });
+  }
+
+  // T21/DEF-018: la política de seguridad cortó el turno (urgencia o consulta clínica).
+  //
+  // El mensaje fijo ya se enviará abajo, pero además hay que pasar la conversación a una
+  // persona: el aviso dice «aviso al equipo de la clínica», y eso tiene que ser cierto.
+  // Prometer atención humana sin activarla sería exactamente el tipo de afirmación falsa
+  // que el plan prohíbe.
+  if (chatbotResponse.policyAction) {
+    await markHumanTakeover(shop.id, from, 'safety_policy').catch((err) =>
+      log.error('[Meta] No se pudo escalar tras política de seguridad', {
+        shopId: shop.id, error: err?.message })
+    );
+    log.warn('[Meta] Política de seguridad activada — conversación escalada', {
+      shopId: shop.id, action: chatbotResponse.policyAction,
+    });
   }
 
   const sender = await import('@/lib/whatsapp/sender');
@@ -381,6 +514,24 @@ async function handleIncoming(value: any): Promise<NextResponse> {
   if (!sendResult.success) {
     log.error('[Meta] Failed to send response', { error: sendResult.error, shopId: shop.id });
     return NextResponse.json({ success: false, error: 'send_failed' });
+  }
+
+  // La respuesta de la IA también va a la bandeja (T45/T47).
+  //
+  // Solo si se envió: registrar un mensaje que falló mostraría a recepción algo que el
+  // paciente nunca recibió, y la llevaría a no repetirlo.
+  if (conversation?.id) {
+    const { recordAiReply } = await import('@/lib/inbox/ingest');
+    await recordAiReply(db as never, {
+      shopId: shop.id,
+      conversationId: conversation.id,
+      body: chatbotResponse.message,
+      providerMessageId: sendResult.messageId ?? null,
+    }).catch((e) => {
+      log.error('[Meta] No se pudo registrar la respuesta en bandeja', {
+        error: e?.message, shopId: shop.id,
+      });
+    });
   }
 
   log.info('[Meta] Response sent', { shopId: shop.id });

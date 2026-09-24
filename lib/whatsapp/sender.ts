@@ -7,6 +7,8 @@
  * Meta Documentation: https://developers.facebook.com/docs/whatsapp/cloud-api/messages/send
  */
 import { db } from '@/lib/database';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
+import { resolveSendCredentials } from '@/lib/whatsapp/credentials';
 import twilio from 'twilio';
 
 export interface WhatsAppMessage {
@@ -86,6 +88,7 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
       const shop = await db.shop.findUnique({
         where: { id: shopId },
         select: {
+          id: true,
           whatsappProvider: true,
           twilioAccountSid: true,
           twilioAuthToken: true,
@@ -93,20 +96,57 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
           metaPhoneNumberId: true,
         },
       });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
       if (shop) {
         provider = shop.whatsappProvider || 'TWILIO';
-        // Use shop's Twilio credentials if available
-        if (shop.twilioAccountSid && shop.twilioAuthToken) {
-          twilioAccountSid = shop.twilioAccountSid;
-          twilioAuthToken = shop.twilioAuthToken;
+
+        // DEF-014: cada clínica envía con SUS credenciales.
+        //
+        // Antes, las variables se inicializaban con los valores globales y solo se
+        // sobrescribían si la clínica tenía los suyos, de modo que una clínica sin
+        // configurar enviaba con el token global — desde el número de otra cuenta. El
+        // paciente veía un remitente ajeno, sus respuestas iban al webhook equivocado y
+        // el consumo se facturaba a esa otra cuenta.
+        //
+        // `resolveSendCredentials` falla cerrado. El fallback global solo se activa con
+        // una señal explícita, pensada para desarrollo local.
+        const resolved = resolveSendCredentials({
+          provider: provider === 'META' ? 'META' : 'TWILIO',
+          shop: {
+            metaAccessToken: shopSecrets?.metaAccessToken,
+            metaPhoneNumberId: shop.metaPhoneNumberId,
+            twilioAccountSid: shop.twilioAccountSid,
+            twilioAuthToken: shopSecrets?.twilioAuthToken,
+          },
+          global: {
+            metaAccessToken: process.env.WHATSAPP_ACCESS_TOKEN,
+            metaPhoneNumberId: process.env.PHONE_NUMBER_ID,
+            twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
+            twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
+          },
+          allowGlobalFallback: process.env.ALLOW_GLOBAL_WHATSAPP_CREDENTIALS === 'true',
+        });
+
+        if (!resolved.ok) {
+          throw new Error(
+            `WhatsApp credentials not configured for this shop (${resolved.provider}). ` +
+            'Global credentials are NOT used as fallback: a message would be sent from ' +
+            'another account\'s number.'
+          );
         }
-        // Use shop's Meta credentials if available
-        if (shop.metaAccessToken) {
-          metaAccessToken = shop.metaAccessToken;
+
+        if (resolved.usedGlobalFallback) {
+          console.warn(
+            '[WhatsApp] Enviando con credenciales GLOBALES por ALLOW_GLOBAL_WHATSAPP_CREDENTIALS. ' +
+            'Solo para desarrollo local; nunca en producción.'
+          );
         }
-        if (shop.metaPhoneNumberId) {
-          metaPhoneNumberId = shop.metaPhoneNumberId;
-        }
+
+        twilioAccountSid = resolved.credentials.twilioAccountSid ?? twilioAccountSid;
+        twilioAuthToken = resolved.credentials.twilioAuthToken ?? twilioAuthToken;
+        metaAccessToken = resolved.credentials.metaAccessToken ?? metaAccessToken;
+        metaPhoneNumberId = resolved.credentials.metaPhoneNumberId ?? metaPhoneNumberId;
       }
     }
 
@@ -269,6 +309,7 @@ export async function sendWhatsAppTemplate({
       const shop = await db.shop.findUnique({
         where: { id: shopId },
         select: {
+          id: true,
           whatsappProvider: true,
           twilioAccountSid: true,
           twilioAuthToken: true,
@@ -276,16 +317,18 @@ export async function sendWhatsAppTemplate({
           metaPhoneNumberId: true,
         },
       });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
       if (shop) {
         provider = shop.whatsappProvider || 'TWILIO';
         // Use shop's Twilio credentials if available
-        if (shop.twilioAccountSid && shop.twilioAuthToken) {
+        if (shop.twilioAccountSid && shopSecrets?.twilioAuthToken) {
           twilioAccountSid = shop.twilioAccountSid;
-          twilioAuthToken = shop.twilioAuthToken;
+          twilioAuthToken = shopSecrets?.twilioAuthToken;
         }
         // Use shop's Meta credentials if available
-        if (shop.metaAccessToken) {
-          metaAccessToken = shop.metaAccessToken;
+        if (shopSecrets?.metaAccessToken) {
+          metaAccessToken = shopSecrets?.metaAccessToken;
         }
         if (shop.metaPhoneNumberId) {
           metaPhoneNumberId = shop.metaPhoneNumberId;
@@ -394,12 +437,23 @@ export async function sendTemplateByPurpose({
   purpose,
   variables,
   fallbackText,
+  strictTemplate = false,
 }: {
   shopId: string;
   to: string;
   purpose: string;
   variables: Record<string, string>;
   fallbackText: string;
+  /**
+   * Prohíbe caer a texto libre si no hay plantilla utilizable (T16).
+   *
+   * El fallback a texto plano es correcto **dentro** de la ventana de servicio de 24 h.
+   * Fuera de ella, Meta solo admite plantillas aprobadas: caer a texto libre produce un
+   * rechazo o, peor, una infracción de política que arriesga el número de la clínica.
+   * Quien llama desde fuera de ventana pasa `strictTemplate: true` y recibe un fallo
+   * explícito en vez de un envío que no debía salir.
+   */
+  strictTemplate?: boolean;
 }): Promise<{ success: boolean; messageId?: string; error?: string; usedTemplate: boolean }> {
   try {
     const { getApprovedTemplate } = await import('./template-manager');
@@ -431,11 +485,31 @@ export async function sendTemplateByPurpose({
       }
     }
 
+    // T16: fuera de la ventana de servicio no hay fallback posible.
+    if (strictTemplate) {
+      return {
+        success: false,
+        error: `Sin plantilla aprobada para "${purpose}" y no se permite texto libre.`,
+        usedTemplate: false,
+      };
+    }
+
     // Fallback to plain text
     const result = await sendWhatsAppMessage({ to, message: fallbackText, shopId });
     return { ...result, usedTemplate: false };
   } catch (error: any) {
     console.error('[sendTemplateByPurpose] Error:', error);
+
+    if (strictTemplate) {
+      // Un error al enviar la plantilla no autoriza a mandar otra cosa: el mensaje
+      // vuelve a la cola y alguien decide.
+      return {
+        success: false,
+        error: error?.message ?? 'fallo al enviar la plantilla',
+        usedTemplate: false,
+      };
+    }
+
     // Last resort: send plain text
     const result = await sendWhatsAppMessage({ to, message: fallbackText, shopId });
     return { ...result, usedTemplate: false };
@@ -508,16 +582,19 @@ export async function sendTypingIndicator(
     const shop = await db.shop.findUnique({
       where: { id: shopId },
       select: {
+          id: true,
         whatsappProvider: true,
         metaAccessToken: true,
         metaPhoneNumberId: true,
       },
     });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
 
     // Only Meta supports typing indicators (Twilio does not expose this)
     if (!shop || shop.whatsappProvider !== 'META') return;
 
-    const token = shop.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+    const token = shopSecrets?.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
     const phoneId = shop.metaPhoneNumberId || process.env.PHONE_NUMBER_ID;
     if (!token || !phoneId) return;
 
@@ -591,8 +668,11 @@ export async function sendInteractiveButtons(params: {
 
   const shop = await db.shop.findUnique({
     where: { id: shopId },
-    select: { whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
+    select: {
+          id: true, whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
   });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
 
   // Twilio doesn't support raw Cloud API interactive messages — fallback to text
   if (!shop || shop.whatsappProvider !== 'META') {
@@ -600,7 +680,7 @@ export async function sendInteractiveButtons(params: {
     return sendWhatsAppMessage({ to, message: fallback, shopId });
   }
 
-  const token = shop.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+  const token = shopSecrets?.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = shop.metaPhoneNumberId || process.env.PHONE_NUMBER_ID;
   if (!token || !phoneId) {
     return { success: false, error: 'Meta credentials missing' };
@@ -665,8 +745,11 @@ export async function sendInteractiveList(params: {
 
   const shop = await db.shop.findUnique({
     where: { id: shopId },
-    select: { whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
+    select: {
+          id: true, whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
   });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
 
   if (!shop || shop.whatsappProvider !== 'META') {
     const allRows = sections.flatMap(s => s.rows);
@@ -674,7 +757,7 @@ export async function sendInteractiveList(params: {
     return sendWhatsAppMessage({ to, message: fallback, shopId });
   }
 
-  const token = shop.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+  const token = shopSecrets?.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = shop.metaPhoneNumberId || process.env.PHONE_NUMBER_ID;
   if (!token || !phoneId) {
     return { success: false, error: 'Meta credentials missing' };
@@ -740,8 +823,11 @@ export async function sendLocation(params: {
 
   const shop = await db.shop.findUnique({
     where: { id: shopId },
-    select: { whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
+    select: {
+          id: true, whatsappProvider: true, metaAccessToken: true, metaPhoneNumberId: true },
   });
+      // DEF-007: los tokens se guardan cifrados; se descifran al usarlos.
+      const shopSecrets = shop ? decryptShopSecrets(shop) : null;
 
   // Twilio doesn't support raw Cloud API location messages → text fallback
   if (!shop || shop.whatsappProvider !== 'META') {
@@ -750,7 +836,7 @@ export async function sendLocation(params: {
     return sendWhatsAppMessage({ to, message: text, shopId });
   }
 
-  const token = shop.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+  const token = shopSecrets?.metaAccessToken || process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneId = shop.metaPhoneNumberId || process.env.PHONE_NUMBER_ID;
   if (!token || !phoneId) {
     return { success: false, error: 'Meta credentials missing' };

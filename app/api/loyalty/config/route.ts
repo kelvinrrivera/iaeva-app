@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
     const config = await db.loyaltyConfig.findUnique({
       where: { shopId },
-      include: { rewardService: { select: { id: true, name: true, price: true } } },
+      include: { rewardService: { select: { id: true, name: true, priceMinor: true } } },
     });
 
     return NextResponse.json(

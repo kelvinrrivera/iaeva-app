@@ -1,5 +1,21 @@
 "use client";
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import {
+    toMinorUnits,
+    fromMinorUnits,
+    formatMinorUnits,
+} from "@/lib/localization/money";
+
+/**
+ * Moneda de presentación de esta pantalla.
+ *
+ * Provisional: la moneda real es por clínica y debe venir de su configuración (T24). Se
+ * declara aquí como constante única para que el día que se conecte haya un solo sitio que
+ * cambiar, en vez de un literal "RD$" repetido por la plantilla.
+ */
+
+
 import { useState, useEffect } from "react";
 import {
     Scissors,
@@ -26,7 +42,8 @@ interface Service {
     id: string;
     name: string;
     description: string;
-    price: number;
+    /** Unidades menores (DEF-002): 180000 = RD$1.800. Se convierte al mostrar. */
+    priceMinor: number;
     duration: number;
     bufferTime: number;
     prepInstructions: string | null;
@@ -34,6 +51,8 @@ interface Service {
 }
 
 export default function ServicesPage() {
+    // T24: la moneda viene de la clínica, no cableada.
+    const currency = useShopCurrency();
     const [services, setServices] = useState<Service[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -87,7 +106,8 @@ export default function ServicesPage() {
             const payload = {
                 name: formData.name,
                 description: formData.description || undefined,
-                price: parseFloat(formData.price),
+                // La persona escribe pesos; la API espera unidades menores.
+                priceMinor: toMinorUnits(parseFloat(formData.price), currency) ?? 0,
                 duration: parseInt(formData.duration, 10),
                 bufferTime: parseInt(formData.bufferTime, 10) || 0,
                 prepInstructions: formData.prepInstructions || undefined,
@@ -128,7 +148,7 @@ export default function ServicesPage() {
         setFormData({
             name: service.name,
             description: service.description || "",
-            price: service.price.toString(),
+            price: fromMinorUnits(service.priceMinor, currency).toString(),
             duration: service.duration.toString(),
             bufferTime: (service.bufferTime || 0).toString(),
             prepInstructions: service.prepInstructions || "",
@@ -219,8 +239,7 @@ export default function ServicesPage() {
                                 )}
                             </div>
                             <div className="flex items-center gap-1.5 text-2xl font-black text-primary">
-                                <span className="text-xs font-black text-gray-300 uppercase tracking-tighter">RD$</span>
-                                {service.price}
+                                {formatMinorUnits(service.priceMinor, currency)}
                             </div>
                         </div>
                     </div>
@@ -255,7 +274,7 @@ export default function ServicesPage() {
                                     <input
                                         required
                                         className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all"
-                                        placeholder="Ej: Corte Degradado"
+                                        placeholder="Ej: Limpieza dental"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     />

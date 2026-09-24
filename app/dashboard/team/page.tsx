@@ -405,7 +405,7 @@ export default function TeamPage() {
                                     onChange={(e) => setNewRole(e.target.value as any)}
                                     className="w-full mt-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal transition-all"
                                 >
-                                    <option value="PROFESSIONAL">Profesional (barbero, estilista...)</option>
+                                    <option value="PROFESSIONAL">Profesional (dentista, terapeuta...)</option>
                                     <option value="TEAM_LEADER">Lider de Equipo</option>
                                 </select>
                             </div>

@@ -1,0 +1,14 @@
+-- T09: separar el plan solicitado del plan efectivo.
+--
+-- `app/api/onboarding/complete/route.ts` aceptaba el plan en el cuerpo de la petición y lo
+-- escribía en `Shop.plan`:
+--
+--   plan: z.enum(['SOLO', 'TEAM', 'BUSINESS']).default('TEAM'),
+--   data: { plan: validatedData.plan }
+--
+-- Cualquiera podía darse de alta con BUSINESS sin pagar. No hacía falta manipular nada:
+-- bastaba con enviar el JSON.
+--
+-- `requestedPlan` recoge lo que la persona dice querer —útil para el flujo de pago— sin
+-- otorgar nada. `plan` sigue siendo el efectivo y solo lo asigna Stripe.
+ALTER TABLE "Shop" ADD COLUMN "requestedPlan" TEXT;

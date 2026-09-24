@@ -1,4 +1,5 @@
 import { db } from '@/lib/database';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { getPhoneNumberStatus, getWabaInfo, getSubscribedApps, verifyToken } from './meta-graph';
 import type { HealthCheckResult, Blocker, Issue } from './health-types';
 
@@ -13,13 +14,16 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
   const warnings: Blocker[] = [];
   const recoverable: Issue[] = [];
 
-  const shop = await db.shop.findUnique({
+  const shopRow = await db.shop.findUnique({
     where: { id: shopId },
     select: {
       id: true, metaPhoneNumberId: true, metaBusinessAccountId: true,
       metaAccessToken: true, coexistenceMode: true,
     },
   });
+
+  // DEF-007: los tokens se guardan cifrados.
+  const shop = shopRow ? decryptShopSecrets(shopRow) : null;
 
   if (!shop || !shop.metaPhoneNumberId || !shop.metaBusinessAccountId) {
     critical.push({

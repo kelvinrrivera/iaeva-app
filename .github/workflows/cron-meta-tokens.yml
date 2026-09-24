@@ -10,9 +10,13 @@ jobs:
     name: Refresh Meta WhatsApp tokens
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: Call meta token refresh endpoint
         run: |
-          curl -sf -X GET "${{ secrets.APP_URL }}/api/cron/refresh-meta-tokens" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -w "\nHTTP %{http_code}" || echo "Request failed"
+          set -euo pipefail
+          curl -sf -X GET "$APP_URL/api/cron/refresh-meta-tokens" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"

@@ -1,0 +1,255 @@
+/**
+ * Bandeja de recepción (T47).
+ *
+ * Une lista, hilo y contexto. La selección vive en la URL para poder enviar un enlace a un
+ * compañero y recargar sin perder el sitio.
+ *
+ * Los datos se recargan cuando llega un evento de la conversación abierta, no en cada
+ * evento: un mensaje en otra conversación solo actualiza la lista.
+ */
+
+'use client';
+
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Inbox as InboxIcon } from 'lucide-react';
+import InboxLayout from '@/components/inbox/InboxLayout';
+import ConversationList from '@/components/inbox/ConversationList';
+import ConversationThread from '@/components/inbox/ConversationThread';
+import ContextPanel, { type ContextData } from '@/components/inbox/ContextPanel';
+import Composer from '@/components/inbox/Composer';
+import { useConversationEvents } from '@/hooks/inbox/useConversationEvents';
+import type {
+  ConversationFilter,
+  ConversationListItem,
+  InboxMessageView,
+  MessageCursor,
+} from '@/lib/inbox/types';
+
+export default function InboxPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-gray-500">Cargando bandeja…</p>}>
+      <InboxContent />
+    </Suspense>
+  );
+}
+
+function InboxContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const selectedId = params.get('c');
+  const filterParam = params.get('f') as ConversationFilter | null;
+
+  const [shopId, setShopId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ConversationListItem[]>([]);
+  const [messages, setMessages] = useState<InboxMessageView[]>([]);
+  const [cursor, setCursor] = useState<MessageCursor | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [context, setContext] = useState<(ContextData & { assigneeId: string | null }) | null>(null);
+  const [me, setMe] = useState<string | null>(null);
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const { events, connection, refetch, refetchToken } = useConversationEvents(shopId);
+
+  // ── Identidad y clínica ────────────────────────────────────────────────────
+  useEffect(() => {
+    fetch('/api/auth/profile')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        // La clínica activa sale de la membresía, que es donde vive el vínculo.
+        const shop = d?.memberships?.[0]?.shopId ?? null;
+        if (shop) setShopId(shop);
+        if (d?.id) setMe(d.id);
+      })
+      .catch(() => { /* la bandeja se queda sin tiempo real; sigue usable */ });
+  }, []);
+
+  // ── Lista ──────────────────────────────────────────────────────────────────
+  const loadList = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const qs = filterParam ? `?filter=${filterParam}` : '';
+      const r = await fetch(`/api/inbox/conversations${qs}`);
+      if (r.ok) setConversations((await r.json()).conversations ?? []);
+    } finally {
+      setLoadingList(false);
+    }
+  }, [filterParam]);
+
+  useEffect(() => { loadList(); }, [loadList, refetchToken, events.length]);
+
+  // ── Hilo ───────────────────────────────────────────────────────────────────
+  const loadMessages = useCallback(async (id: string, from?: MessageCursor | null) => {
+    const qs = from ? `?cursor=${encodeCursorParam(from)}` : '';
+    const r = await fetch(`/api/inbox/conversations/${id}/messages${qs}`);
+    if (!r.ok) return null;
+    return r.json();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setMessages([]);
+      setContext(null);
+      return;
+    }
+
+    let cancelado = false;
+
+    (async () => {
+      const page = await loadMessages(selectedId);
+      if (cancelado || !page) return;
+
+      // Llegan del más reciente al más antiguo; el hilo los pinta al revés.
+      setMessages([...page.messages].reverse());
+      setCursor(page.nextCursor);
+      setHasMore(page.hasMore);
+
+      // Marcar leído: es «leído por recepción», no «leído en WhatsApp».
+      fetch(`/api/inbox/conversations/${selectedId}/messages`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ lastReadMessageId: page.messages[0]?.id }),
+      }).catch(() => {});
+
+      const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
+      if (!cancelado && c.ok) setContext(await c.json());
+    })();
+
+    return () => { cancelado = true; };
+  }, [selectedId, loadMessages, refetchToken]);
+
+  // Un evento de **esta** conversación recarga el hilo. Uno de otra, solo la lista.
+  const eventosDeEsta = useMemo(
+    () => events.filter((e) => e.conversationId === selectedId).length,
+    [events, selectedId],
+  );
+
+  useEffect(() => {
+    if (!selectedId || eventosDeEsta === 0) return;
+    loadMessages(selectedId).then((page) => {
+      if (page) setMessages([...page.messages].reverse());
+    });
+  }, [eventosDeEsta, selectedId, loadMessages]);
+
+  const onLoadMore = useCallback(async () => {
+    if (!selectedId || !cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await loadMessages(selectedId, cursor);
+      if (page) {
+        setMessages((prev) => [...[...page.messages].reverse(), ...prev]);
+        setCursor(page.nextCursor);
+        setHasMore(page.hasMore);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [selectedId, cursor, loadingMore, loadMessages]);
+
+  // ── Acciones ───────────────────────────────────────────────────────────────
+  const onSend = useCallback(async (body: string, clientMessageId: string) => {
+    if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
+
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/reply`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ body, clientMessageId }),
+    });
+
+    if (r.ok) {
+      const page = await loadMessages(selectedId);
+      if (page) setMessages([...page.messages].reverse());
+      return { ok: true };
+    }
+
+    const err = await r.json().catch(() => ({}));
+    return { ok: false, detail: err?.detail ?? 'No se pudo enviar.' };
+  }, [selectedId, loadMessages]);
+
+  const onAddNote = useCallback(async (body: string) => {
+    if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
+
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/notes`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ body }),
+    });
+
+    if (r.ok) return { ok: true };
+    const err = await r.json().catch(() => ({}));
+    return { ok: false, detail: err?.detail ?? 'No se pudo guardar la nota.' };
+  }, [selectedId]);
+
+  const select = useCallback((id: string) => {
+    const q = new URLSearchParams(params.toString());
+    q.set('c', id);
+    router.push(`/dashboard/inbox?${q.toString()}`);
+  }, [params, router]);
+
+  const setFilter = useCallback((f: ConversationFilter | null) => {
+    const q = new URLSearchParams(params.toString());
+    if (f) q.set('f', f); else q.delete('f');
+    q.delete('c');
+    router.push(`/dashboard/inbox?${q.toString()}`);
+  }, [params, router]);
+
+  // La ventana se deduce del último entrante: si pasaron 24 h, Meta no admite texto libre.
+  const windowOpen = useMemo(() => {
+    const ultimoEntrante = [...messages].reverse().find((m) => m.direction === 'inbound');
+    if (!ultimoEntrante) return false;
+    return Date.now() - new Date(ultimoEntrante.createdAt).getTime() < 24 * 60 * 60 * 1000;
+  }, [messages]);
+
+  const canSend = !context?.assigneeId || context.assigneeId === me;
+
+  return (
+    <div className="flex flex-col h-full">
+      <header className="flex items-center gap-2 px-4 py-3 border-b border-gray-200 bg-white">
+        <InboxIcon className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+        <h1 className="text-lg font-semibold text-gray-900">Bandeja</h1>
+      </header>
+
+      <InboxLayout
+        selectedId={selectedId}
+        onBack={() => setFilter(filterParam)}
+        connection={connection}
+        onRefetch={refetch}
+        list={
+          <ConversationList
+            conversations={conversations}
+            selectedId={selectedId}
+            filter={filterParam}
+            onSelect={select}
+            onFilterChange={setFilter}
+            loading={loadingList}
+          />
+        }
+        thread={
+          <>
+            <ConversationThread
+              messages={messages}
+              loadingMore={loadingMore}
+              hasMore={hasMore}
+              onLoadMore={onLoadMore}
+            />
+            <Composer
+              windowOpen={windowOpen}
+              canSend={canSend}
+              cannotSendReason={
+                canSend ? null : 'Otra persona tiene aceptada esta conversación.'
+              }
+              onSend={onSend}
+              onAddNote={onAddNote}
+            />
+          </>
+        }
+        context={context ? <ContextPanel data={context} /> : null}
+      />
+    </div>
+  );
+}
+
+function encodeCursorParam(c: MessageCursor): string {
+  return btoa(`${c.createdAt}|${c.id}`).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}

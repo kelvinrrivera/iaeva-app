@@ -27,7 +27,7 @@ export async function getTotalRevenue(
     },
   });
 
-  return appointments.reduce((total, apt) => total + apt.service.price, 0);
+  return appointments.reduce((total, apt) => total + apt.service.priceMinor, 0);
 }
 
 /**
@@ -96,7 +96,7 @@ export async function getTopServices(
     const existing = serviceMap.get(serviceName) || { count: 0, revenue: 0 };
     serviceMap.set(serviceName, {
       count: existing.count + 1,
-      revenue: existing.revenue + apt.service.price,
+      revenue: existing.revenue + apt.service.priceMinor,
     });
   }
 
@@ -137,7 +137,7 @@ export async function getProfessionalPerformance(
     const existing = professionalMap.get(professionalName) || { appointments: 0, revenue: 0 };
     professionalMap.set(professionalName, {
       appointments: existing.appointments + 1,
-      revenue: existing.revenue + apt.service.price,
+      revenue: existing.revenue + apt.service.priceMinor,
     });
   }
 
@@ -180,7 +180,7 @@ export async function getDailyRevenue(
   for (const apt of appointments) {
     const dateKey = apt.startTime.toISOString().split('T')[0];
     const existing = dailyMap.get(dateKey) || 0;
-    dailyMap.set(dateKey, existing + apt.service.price);
+    dailyMap.set(dateKey, existing + apt.service.priceMinor);
   }
 
   // Fill in missing days with 0
@@ -203,12 +203,12 @@ export async function getDailyRevenue(
  */
 export async function getPendingDebt(shopId: string): Promise<{ totalDebt: number; clientsWithDebt: number }> {
   const clients = await prisma.client.findMany({
-    where: { shopId, debtAmount: { gt: 0 } },
-    select: { debtAmount: true },
+    where: { shopId, debtAmountMinor: { gt: 0 } },
+    select: { debtAmountMinor: true },
   });
 
   return {
-    totalDebt: clients.reduce((sum, c) => sum + c.debtAmount, 0),
+    totalDebt: clients.reduce((sum, c) => sum + c.debtAmountMinor, 0),
     clientsWithDebt: clients.length,
   };
 }

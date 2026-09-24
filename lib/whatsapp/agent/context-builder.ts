@@ -1,8 +1,8 @@
 /**
  * Builds the "living memory" the agent sees in every turn.
  *
- * One query batch loads everything the LLM needs to answer like a barber
- * who knows their shop and their clients: services, hours, team, the calling
+ * One query batch loads everything the LLM needs to answer like the shop's
+ * front-desk receptionist who knows their clients: services, hours, team, the calling
  * client's profile + history, FAQs, loyalty status, upcoming appointments,
  * recent chat history.
  *
@@ -17,6 +17,8 @@ import { formatDateTime12h } from '@/lib/whatsapp/time-format';
 export interface BuiltContext {
   // Shop
   shopName: string;
+  /** T24/LOC-01: moneda de la clínica. Antes el símbolo RD$ estaba fijo en el código. */
+  currency: string;
   shopAddress: string | null;
   shopTimezone: string;
   shopCountry: string;
@@ -30,7 +32,7 @@ export interface BuiltContext {
   todayDate: string;    // "yyyy-MM-dd"
 
   // Services & operations
-  services: Array<{ id: string; name: string; price: number; duration: number; type: string; prepInstructions: string | null }>;
+  services: Array<{ id: string; name: string; priceMinor: number; duration: number; type: string; prepInstructions: string | null }>;
   hours: Array<{ dayOfWeek: number; startTime: string; endTime: string }>;
   todayHours: { startTime: string; endTime: string } | null;
   professionals: Array<{ id: string; name: string }>;
@@ -38,12 +40,20 @@ export interface BuiltContext {
   // Client
   clientId: string | null;
   clientName: string;          // best-known display name
+  /** T41: idioma pedido por la persona. `null` = el de la clínica. */
+  clientPreferredLocale: string | null;
+  /** T41: `tu` | `usted` | `vos`. `null` = el de la clínica. */
+  clientPreferredAddress: string | null;
   isReturning: boolean;
   visitCount: number;
   lastService: string | null;
   lastVisitDate: string | null;
   preferences: string | null;
-  notes: string | null;
+  /**
+   * DEF-033: **retirado del contexto del agente**. Se conserva el campo en el tipo para
+   * no romper llamadas, pero siempre vale `null`. Ver la nota en la consulta.
+   */
+  notes: null;
   loyaltyVisits: number;       // visits accumulated towards reward
   loyaltyTarget: number | null; // threshold for reward (if config exists)
 
@@ -93,6 +103,7 @@ export async function buildAgentContext(input: {
           address: true,
           country: true,
           timezone: true,
+          currency: true,
           chatbotPersonality: true,
           chatbotJerga: true,
           chatbotModelId: true,
@@ -100,8 +111,8 @@ export async function buildAgentContext(input: {
       }),
       db.service.findMany({
         where: { shopId, isActive: true },
-        orderBy: { price: 'asc' },
-        select: { id: true, name: true, price: true, duration: true, serviceType: true, prepInstructions: true },
+        orderBy: { priceMinor: 'asc' },
+        select: { id: true, name: true, priceMinor: true, duration: true, serviceType: true, prepInstructions: true },
       }),
       db.shopAvailability.findMany({
         where: { shopId },
@@ -117,7 +128,19 @@ export async function buildAgentContext(input: {
           id: true,
           name: true,
           preferences: true,
-          notes: true,
+          // T41: preferencia lingüística individual. Gana sobre el default de la
+          // clínica y NO cambia la jurisdicción, que la fija dónde opera la clínica.
+          preferredLocale: true,
+          preferredAddress: true,
+          // DEF-033: `notes` NO se carga.
+          //
+          // Es un campo libre del equipo sobre su propio trabajo —el marcador de la
+          // interfaz es «Pagado en efectivo el 28 abr»—, así que contiene cosas como «no
+          // pagó la última vez» o «llama mucho». Entraba en el prompt con un «(NO
+          // compartir literalmente)» al lado, que es precisamente la protección que T21
+          // estableció que no sirve: una instrucción en el prompt es una sugerencia que el
+          // modelo puede ignorar, y aquí el coste de que la ignore es que el paciente lea
+          // lo que el equipo escribió sobre él.
         },
       }),
       db.appointment.findMany({
@@ -131,8 +154,18 @@ export async function buildAgentContext(input: {
         take: 5,
         include: { service: true, professional: true },
       }),
+      // T23: solo FAQ **aprobadas y vigentes**.
+      //
+      // Antes se cargaban todas: un borrador a medio escribir, o una respuesta que alguien
+      // dejó a mitad, llegaba literalmente a un paciente. Y una aprobada hace tres años
+      // puede ser sencillamente falsa —un horario que cambió—, así que la caducidad se
+      // filtra aquí y no después: un filtro en memoria se olvida al añadir un llamador.
       db.fAQ.findMany({
-        where: { shopId },
+        where: {
+          shopId,
+          status: 'approved',
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         take: 20,
         select: { question: true, answer: true },
       }),
@@ -266,6 +299,8 @@ export async function buildAgentContext(input: {
 
   return {
     shopName: shop?.name ?? 'el negocio',
+    // Sin moneda configurada se usa DOP, que es el default del esquema.
+    currency: shop?.currency ?? 'DOP',
     shopAddress: shop?.address ?? null,
     shopTimezone: timezone,
     shopCountry: shop?.country ?? 'DO',
@@ -278,7 +313,7 @@ export async function buildAgentContext(input: {
     services: services.map(s => ({
       id: s.id,
       name: s.name,
-      price: s.price,
+      priceMinor: s.priceMinor,
       duration: s.duration,
       type: String(s.serviceType),
       prepInstructions: s.prepInstructions ?? null,
@@ -290,12 +325,15 @@ export async function buildAgentContext(input: {
     professionals: professionals.map(s => ({ id: s.id, name: s.name })),
     clientId: client?.id ?? null,
     clientName: client?.name ?? fallbackClientName ?? 'Cliente',
+    clientPreferredLocale: client?.preferredLocale ?? null,
+    clientPreferredAddress: client?.preferredAddress ?? null,
     isReturning: visitCount > 0,
     visitCount,
     lastService,
     lastVisitDate,
     preferences: client?.preferences ?? null,
-    notes: client?.notes ?? null,
+    // DEF-033: nunca se expone al agente. Ver la consulta.
+    notes: null,
     loyaltyVisits,
     loyaltyTarget: (loyaltyConfig as any)?.visitsRequired ?? null,
     upcomingAppointments: upcoming.map(a => ({

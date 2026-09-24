@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-23",
+  "warning": "CATALOGO VACIO A PROPOSITO. No hay proveedor de sintesis de voz contratado ni evaluado. El plan (T27) exige que la funcion permanezca desactivada hasta evaluacion propia y contrato aprobado. Anadir una entrada aqui NO habilita nada: la funcion `tts` del mercado correspondiente sigue mandando.",
+  "voices": []
+}

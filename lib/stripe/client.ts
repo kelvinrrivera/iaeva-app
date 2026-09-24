@@ -97,7 +97,7 @@ export const PLAN_DETAILS = {
     currency: 'USD',
     interval: 'month' as const,
     stripePriceId: STRIPE_PRICE_IDS.SOLO,
-    tagline: 'Para barberos independientes',
+    tagline: 'Para profesionales de la salud independientes',
     features: [
       '1 profesional',
       'Hasta 1,000 mensajes WhatsApp/mes',
@@ -115,7 +115,7 @@ export const PLAN_DETAILS = {
     interval: 'month' as const,
     stripePriceId: STRIPE_PRICE_IDS.TEAM,
     popular: true,
-    tagline: 'Para salones con equipo',
+    tagline: 'Para clínicas con equipo',
     features: [
       'Hasta 5 profesionales',
       'Hasta 3,000 mensajes WhatsApp/mes',

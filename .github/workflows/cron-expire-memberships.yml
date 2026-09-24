@@ -16,6 +16,7 @@ jobs:
     steps:
       - name: Call expire memberships endpoint
         run: |
+          set -euo pipefail
           curl -sf -X GET "$APP_URL/api/cron/expire-memberships" \
             -H "Authorization: Bearer $CRON_SECRET" \
-            -w "\nHTTP %{http_code}" || echo "Request failed"
+            -w "\nHTTP %{http_code}"

@@ -1,0 +1,145 @@
+/**
+ * Salud del canal oficial (T43).
+ *
+ *   GET  /api/whatsapp/health            → incidentes abiertos y si se puede enviar
+ *   POST /api/whatsapp/health            → «comprobar ahora»
+ *
+ * El GET **no** consulta a Meta: lee lo que el cron ya registró. Consultar en cada carga
+ * del panel sería una petición a la Graph API por cada refresco de cada operador, que es
+ * justo lo que el plan llama verificación no acotada.
+ *
+ * El POST sí consulta, y por eso exige permiso de administración: es una llamada externa
+ * que consume cuota.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import type { Role } from '@prisma/client';
+import { prisma } from '@/lib/db';
+import { db } from '@/lib/database';
+import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { runHealthCheck } from '@/lib/whatsapp/health-check';
+import {
+  listOpenIncidents,
+  canSendOnOfficialChannel,
+  openIncident,
+  resolveAbsentIncidents,
+  causesFromHealthCheck,
+  causeFromError,
+  shouldRunActiveCheck,
+} from '@/lib/whatsapp/connection-health';
+
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+const ADMIN_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN'];
+
+export async function GET(request: NextRequest) {
+  return withAuth(async (user: AuthenticatedUser) => {
+    if (!user.shopId) {
+      return NextResponse.json({ error: 'TENANT_REQUIRED' }, { status: 403 });
+    }
+    if (!user.role || !STAFF_ROLES.includes(user.role)) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    const ctx = { shopId: user.shopId };
+    const [incidents, sending, shop] = await Promise.all([
+      listOpenIncidents(prisma, ctx),
+      canSendOnOfficialChannel(prisma, ctx),
+      db.shop.findUnique({
+        where: { id: user.shopId },
+        select: { whatsappLastHealthCheckAt: true },
+      }),
+    ]);
+
+    return NextResponse.json({
+      incidents,
+      canSend: sending.allowed,
+      blockedBy: sending.blockedBy ?? null,
+      // **El estado guardado no prueba conectividad**: se devuelve cuándo se comprobó por
+      // última vez para que el panel no presente un dato de hace horas como si fuera de
+      // ahora.
+      lastCheckedAt: shop?.whatsappLastHealthCheckAt ?? null,
+      staleCheck: shouldRunActiveCheck(shop?.whatsappLastHealthCheckAt),
+    });
+  }, request);
+}
+
+export async function POST(request: NextRequest) {
+  return withAuth(async (user: AuthenticatedUser) => {
+    if (!user.shopId) {
+      return NextResponse.json({ error: 'TENANT_REQUIRED' }, { status: 403 });
+    }
+    if (!user.role || !ADMIN_ROLES.includes(user.role)) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    const ctx = { shopId: user.shopId };
+    const shop = await db.shop.findUnique({
+      where: { id: user.shopId },
+      select: { whatsappLastHealthCheckAt: true, metaPhoneNumberId: true },
+    });
+
+    // `force` existe para cuando alguien acaba de arreglar algo en Meta y está mirando.
+    const body = await request.json().catch(() => ({}));
+    const force = body?.force === true;
+
+    if (!shouldRunActiveCheck(shop?.whatsappLastHealthCheckAt, { force })) {
+      return NextResponse.json(
+        {
+          error: 'TOO_SOON',
+          detail: 'La comprobación se hizo hace menos de cinco minutos.',
+          lastCheckedAt: shop?.whatsappLastHealthCheckAt,
+        },
+        { status: 429 },
+      );
+    }
+
+    try {
+      const health = await runHealthCheck(user.shopId);
+      const causas = causesFromHealthCheck(health);
+
+      for (const causa of causas) {
+        await openIncident(prisma, ctx, {
+          cause: causa,
+          phoneNumberId: shop?.metaPhoneNumberId ?? null,
+        });
+      }
+
+      await resolveAbsentIncidents(
+        prisma, ctx, causas,
+        `comprobación manual por ${user.id} ${new Date().toISOString()}`,
+        { checkSucceeded: true },
+      );
+
+      await db.shop.update({
+        where: { id: user.shopId },
+        data: { whatsappLastHealthCheckAt: new Date() },
+      });
+
+      return NextResponse.json({
+        checked: true,
+        incidents: await listOpenIncidents(prisma, ctx),
+        canSend: (await canSendOnOfficialChannel(prisma, ctx)).allowed,
+      });
+    } catch (err) {
+      // No se pudo preguntar. Se registra la causa real y **no se cierra nada**: no saber
+      // si Meta responde no es saber que todo está bien.
+      const causa = causeFromError(err);
+      if (causa) {
+        await openIncident(prisma, ctx, {
+          cause: causa,
+          phoneNumberId: shop?.metaPhoneNumberId ?? null,
+          detail: err instanceof Error ? err.message : null,
+        }).catch(() => null);
+      }
+
+      return NextResponse.json(
+        {
+          error: 'CHECK_FAILED',
+          detail: 'No se pudo comprobar el estado con Meta. Se reintenta automáticamente.',
+          incidents: await listOpenIncidents(prisma, ctx),
+        },
+        { status: 503 },
+      );
+    }
+  }, request);
+}

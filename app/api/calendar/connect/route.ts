@@ -15,13 +15,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate state parameter for security
-    const state = crypto.randomBytes(16).toString('hex');
+    // State de uso único contra CSRF (T18). 32 bytes: el valor viaja en una URL que
+    // queda en el historial del navegador y en los logs de Google.
+    const state = crypto.randomBytes(32).toString('hex');
 
-    // Store state in shop temporarily (for verification in callback)
+    // Campo propio, con caducidad. Antes se guardaba en `language` —el idioma con el que
+    // el bot escribe a los pacientes—, así que conectar el calendario lo sobrescribía.
     await prisma.shop.update({
       where: { id: user.shopId },
-      data: { language: state }, // Using language field temporarily to store state
+      data: {
+        googleOauthState: state,
+        // 10 minutos: lo que tarda una persona en autorizar. Un state sin plazo es un
+        // vale de canje indefinido que queda en el historial del navegador.
+        googleOauthStateExpiresAt: new Date(Date.now() + 10 * 60_000),
+      },
     });
 
     // Generate authorization URL

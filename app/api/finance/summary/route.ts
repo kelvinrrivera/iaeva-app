@@ -55,10 +55,10 @@ export async function GET(request: NextRequest) {
                 select: {
                     id: true,
                     clientName: true,
-                    paidAmount: true,
+                    paidAmountMinor: true,
                     paidAt: true,
                     paymentMethod: true,
-                    service: { select: { name: true, price: true } },
+                    service: { select: { name: true, priceMinor: true } },
                     professional: { select: { name: true } },
                 },
                 orderBy: { paidAt: 'desc' },
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
                     clientName: true,
                     startTime: true,
                     status: true,
-                    service: { select: { name: true, price: true } },
+                    service: { select: { name: true, priceMinor: true } },
                     professional: { select: { name: true } },
                 },
                 orderBy: { startTime: 'asc' },
@@ -87,15 +87,15 @@ export async function GET(request: NextRequest) {
             const clientsWithDebt = await db.client.findMany({
                 where: {
                     shopId,
-                    debtAmount: { gt: 0 },
+                    debtAmountMinor: { gt: 0 },
                 },
                 select: {
                     id: true,
                     name: true,
                     phoneNumber: true,
-                    debtAmount: true,
+                    debtAmountMinor: true,
                 },
-                orderBy: { debtAmount: 'desc' },
+                orderBy: { debtAmountMinor: 'desc' },
             });
 
             // 4. Totales por método de pago
@@ -103,16 +103,16 @@ export async function GET(request: NextRequest) {
             let totalCollected = 0;
 
             for (const apt of paidAppointments) {
-                const amount = apt.paidAmount ?? apt.service?.price ?? 0;
+                const amount = apt.paidAmountMinor ?? apt.service?.priceMinor ?? 0;
                 const method = apt.paymentMethod ?? 'OTHER';
                 byMethod[method] = (byMethod[method] ?? 0) + amount;
                 totalCollected += amount;
             }
 
             const totalPending = pendingAppointments.reduce(
-                (sum, apt) => sum + (apt.service?.price ?? 0), 0
+                (sum, apt) => sum + (apt.service?.priceMinor ?? 0), 0
             );
-            const totalDebt = clientsWithDebt.reduce((sum, c) => sum + c.debtAmount, 0);
+            const totalDebt = clientsWithDebt.reduce((sum, c) => sum + c.debtAmountMinor, 0);
 
             // 5. Gráfico diario (solo para week y month)
             let dailyChart: { date: string; label: string; collected: number; pending: number }[] = [];
@@ -126,19 +126,19 @@ export async function GET(request: NextRequest) {
                     const [dayPaid, dayPending] = await Promise.all([
                         db.appointment.findMany({
                             where: { shopId, paidAt: { gte: dayStart, lte: dayEnd } },
-                            select: { paidAmount: true, service: { select: { price: true } } }
+                            select: { paidAmountMinor: true, service: { select: { priceMinor: true } } }
                         }),
                         db.appointment.findMany({
                             where: { shopId, startTime: { gte: dayStart, lte: dayEnd }, paidAt: null, status: { notIn: ['CANCELLED', 'NO_SHOW'] } },
-                            select: { service: { select: { price: true } } }
+                            select: { service: { select: { priceMinor: true } } }
                         })
                     ]);
 
                     return {
                         date: format(day, 'yyyy-MM-dd'),
                         label: format(day, 'EEE d', { locale: es }),
-                        collected: dayPaid.reduce((s, a) => s + (a.paidAmount ?? a.service?.price ?? 0), 0),
-                        pending: dayPending.reduce((s, a) => s + (a.service?.price ?? 0), 0),
+                        collected: dayPaid.reduce((s, a) => s + (a.paidAmountMinor ?? a.service?.priceMinor ?? 0), 0),
+                        pending: dayPending.reduce((s, a) => s + (a.service?.priceMinor ?? 0), 0),
                     };
                 }));
             }

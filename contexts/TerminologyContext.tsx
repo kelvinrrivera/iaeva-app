@@ -5,7 +5,7 @@
  *
  * This context provides dynamic terminology based on the shop type.
  * Components can consume this context to display appropriate terminology
- * for barbershops, beauty salons, or nail salons.
+ * for dental clinics, aesthetic centers, therapy centers, or wellness centers.
  */
 
 import React, { createContext, useContext, ReactNode } from 'react';
@@ -65,8 +65,8 @@ export function TerminologyProvider({ children, shopType }: TerminologyProviderP
  *
  * @example
  * const { terminology, getProfessional } = useTerminology();
- * console.log(terminology.professional.professional); // "Barbero" | "Estilista" | "Manicurista"
- * console.log(getProfessional('female')); // "Barbera" | "Estilista" | "Manicurista"
+ * console.log(terminology.professional.professional); // "Dentista" | "Especialista" | "Terapeuta"
+ * console.log(getProfessional('female')); // "Dentista" | "Especialista" | "Terapeuta"
  */
 export function useTerminology() {
   const context = useContext(TerminologyContext);
@@ -83,7 +83,7 @@ export function useTerminology() {
  *
  * @example
  * const professionalLabel = useTerminologyLabel('professional');
- * console.log(professionalLabel); // "Barbero" | "Estilista" | "Manicurista"
+ * console.log(professionalLabel); // "Dentista" | "Especialista" | "Terapeuta"
  */
 export function useTerminologyLabel(label: keyof ReturnType<typeof getTerminology>) {
   const { terminology } = useTerminology();
@@ -95,7 +95,7 @@ export function useTerminologyLabel(label: keyof ReturnType<typeof getTerminolog
  *
  * @example
  * <ProfessionalLabel gender="female" />
- * // Renders: "Barbera" | "Estilista" | "Manicurista"
+ * // Renders: "Dentista" | "Especialista" | "Terapeuta"
  */
 export function ProfessionalLabel({
   gender = 'neutral',
@@ -140,8 +140,8 @@ export function ClientLabel({
  * Component to format a template string with terminology
  *
  * @example
- * <Template template="{professionalWithArticle} {mainAction} el cabello" />
- * // Renders: "el barbero corta el cabello" | "la estilista estiliza el cabello"
+ * <Template template="{professionalWithArticle} {mainAction} a {clientWithArticle}" />
+ * // Renders: "el dentista atiende a la paciente"
  */
 export function Template({
   template,

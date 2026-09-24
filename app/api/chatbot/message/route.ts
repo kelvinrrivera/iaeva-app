@@ -106,7 +106,7 @@ export async function POST(request: Request) {
 
             // Construir prompt optimizado
             const servicesContext = shop.services.map(s =>
-                `- ${s.name}: ${s.price} RD$, ${s.duration} min` +
+                `- ${s.name}: ${s.priceMinor} RD$, ${s.duration} min` +
                 (s.description ? ` - ${s.description}` : '')
             ).join('\n');
 
@@ -308,7 +308,7 @@ async function handleBookingFlow(params: {
 
             return NextResponse.json({
                 response: `¡Perfecto! 🎉 ¿Qué servicio te gustaría agendar?\n\n` +
-                    services.map((s, i) => `${i + 1}. **${s.name}** - ${s.price} RD$ (${s.duration} min)`).join('\n'),
+                    services.map((s, i) => `${i + 1}. **${s.name}** - ${s.priceMinor} RD$ (${s.duration} min)`).join('\n'),
                 source: 'booking_flow',
                 bookingContext: { step: 'service' },
                 responseTime: Date.now() - startTime

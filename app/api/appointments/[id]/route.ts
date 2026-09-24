@@ -3,6 +3,7 @@ import { db } from "@/lib/database";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from "@/lib/integrations/google-calendar";
 import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
+import { recordOutcome } from "@/lib/outcomes/events";
 import type { Role, Prisma } from "@prisma/client";
 
 /**
@@ -66,7 +67,27 @@ export async function PATCH(
             if (data.clientName !== undefined)     updateData.clientName     = data.clientName;
             if (data.clientWhatsApp !== undefined) updateData.clientWhatsApp = data.clientWhatsApp;
             if (data.serviceId !== undefined)      updateData.serviceId      = data.serviceId;
-            if (data.startTime !== undefined)      updateData.startTime      = new Date(data.startTime);
+            if (data.startTime !== undefined) {
+                updateData.startTime = new Date(data.startTime);
+
+                // T17: reprogramar reinicia los recordatorios.
+                //
+                // El cron busca citas con la marca del ciclo en `null`. Si se mueve una
+                // cita del lunes al viernes y el aviso de 24 h ya salió, sin limpiar las
+                // marcas el paciente **no recibe ningún recordatorio de la hora nueva**:
+                // el sistema cree que ya avisó, y avisó de una hora que ya no existe.
+                //
+                // Se comparan los instantes, no las referencias: guardar el mismo valor
+                // no es reprogramar, y reiniciar por una edición de notas reenviaría un
+                // recordatorio que el paciente ya recibió.
+                const nuevaHora = updateData.startTime.getTime();
+                if (nuevaHora !== existingAppointment.startTime.getTime()) {
+                    updateData.reminder24hSentAt = null;
+                    updateData.reminder6hSentAt = null;
+                    updateData.reminder2hSentAt = null;
+                    updateData.reminder1hSentAt = null;
+                }
+            }
             if (data.endTime !== undefined)        updateData.endTime        = new Date(data.endTime);
             if (data.status !== undefined)         updateData.status         = data.status;
 
@@ -78,12 +99,12 @@ export async function PATCH(
                 }
                 updateData.paymentMethod = data.paymentMethod;
             }
-            if (data.paidAmount !== undefined) {
-                const amount = Number(data.paidAmount);
+            if (data.paidAmountMinor !== undefined) {
+                const amount = Number(data.paidAmountMinor);
                 if (!Number.isFinite(amount) || amount < 0) {
                     return NextResponse.json({ error: 'paidAmount must be a non-negative number' }, { status: 400 });
                 }
-                updateData.paidAmount = amount;
+                updateData.paidAmountMinor = amount;
             }
             if (data.paidAt !== undefined) updateData.paidAt = data.paidAt ? new Date(data.paidAt) : null;
 
@@ -119,7 +140,7 @@ export async function PATCH(
                     }
                     updateData.clientMembershipId = data.clientMembershipId;
                     updateData.paymentMethod = 'MEMBERSHIP';
-                    updateData.paidAmount = 0;
+                    updateData.paidAmountMinor = 0;
                     updateData.paidAt = updateData.paidAt ?? new Date();
                 }
             }
@@ -160,6 +181,44 @@ export async function PATCH(
                 }
             }
 
+            // ── Eventos de resultado (T42) ────────────────────────────────────
+            //
+            // Se registran aquí, después del `update`, porque hasta ahora no se sabía el
+            // resultado real. Y se registran **por separado**: asistir y pagar son dos
+            // hechos, y la diferencia entre reservas y asistencias es justo la métrica
+            // que importa.
+            //
+            // `recordOutcome` es idempotente por `(shopId, kind, sourceType, sourceId)`,
+            // así que reabrir la cita y volver a guardar no duplica nada.
+            //
+            // Nunca bloquea la respuesta: un fallo al contabilizar no puede impedir que
+            // se guarde una cita. Se pierde una métrica, no el trabajo de la clínica.
+            if (data.status === 'COMPLETED') {
+                recordOutcome(db as never, { shopId }, {
+                    kind: 'attendance',
+                    sourceType: 'appointment',
+                    sourceId: id,
+                    occurredAt: appointment.startTime,
+                }).catch((err) => console.error('[outcomes] attendance:', err?.message));
+            }
+
+            // Solo lo **cobrado**. Un presupuesto no es un ingreso, y una redención de
+            // bono con `paidAmountMinor: 0` tampoco lo es: no entró dinero ahora.
+            //
+            // La moneda se lee de la clínica: sumar importes sin ella mezcla países.
+            if (appointment.paidAt && (appointment.paidAmountMinor ?? 0) > 0) {
+                db.shop.findUnique({ where: { id: shopId }, select: { currency: true } })
+                    .then((s) => recordOutcome(db as never, { shopId }, {
+                        kind: 'payment',
+                        sourceType: 'appointment',
+                        sourceId: id,
+                        occurredAt: appointment.paidAt!,
+                        amountMinor: appointment.paidAmountMinor!,
+                        currency: s?.currency ?? null,
+                    }))
+                    .catch((err) => console.error('[outcomes] payment:', err?.message));
+            }
+
             // 📅 Sync to Google Calendar (fire-and-forget)
             if (data.status === 'CANCELLED' || data.status === 'NO_SHOW') {
                 deleteAppointmentFromCalendar(id).catch((err) =>
@@ -183,13 +242,14 @@ export async function PATCH(
 
             // If marked as DEBT (fía), add unpaid balance to client's debt
             if (data.paymentMethod === 'DEBT' && appointment.clientId) {
-                const servicePrice = appointment.service?.price ?? 0;
-                const amountPaid   = data.paidAmount ?? 0;
-                const debtAdded    = servicePrice - amountPaid;
+                // Toda la aritmética de esta ruta va en unidades menores (enteros).
+                const servicePriceMinor = appointment.service?.priceMinor ?? 0;
+                const amountPaid   = data.paidAmountMinor ?? 0;
+                const debtAdded    = servicePriceMinor - amountPaid;
                 if (debtAdded > 0) {
                     await db.client.update({
                         where: { id: appointment.clientId },
-                        data: { debtAmount: { increment: debtAdded } }
+                        data: { debtAmountMinor: { increment: debtAdded } }
                     });
                 }
             }

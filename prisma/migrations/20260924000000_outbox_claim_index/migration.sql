@@ -1,0 +1,33 @@
+-- T30: índice para reclamar mensajes de la outbox.
+--
+-- ## Lo medido
+--
+-- Con 200.000 mensajes y 5.000 pendientes, la consulta de `claimOutboxMessage` tardaba
+-- **35 ms** y usaba un patrón que empeora con la cola: recuperaba las 5.000 filas
+-- candidatas y las ordenaba en memoria (`top-N heapsort`) para devolver **una**.
+--
+--   Bitmap Heap Scan ... rows=5000  →  Sort (top-N heapsort)  →  LIMIT 1
+--   Execution Time: 35.047 ms
+--
+-- El índice existente `(status, nextAttemptAt)` sirve para filtrar, pero no para ordenar:
+-- el planificador no puede leer en orden de `createdAt` y parar en el primero.
+--
+-- ## Con este índice
+--
+--   Index Scan using OutboxMessage_claimable_idx ... rows=1
+--   Execution Time: 0.016 ms
+--
+-- Y con la cola atascada a 50.000 pendientes —el escenario de incidente que T29 quiere
+-- simular— se mantiene en **0,013 ms**: no degrada con el volumen, que es lo que importa.
+-- El anterior habría subido a ~350 ms, justo cuando más rápido hay que vaciar la cola.
+--
+-- ## Por qué parcial
+--
+-- Solo indexa lo reclamable. Los mensajes `sent`, `blocked` y `dead` son la inmensa
+-- mayoría de la tabla y nunca se reclaman: incluirlos multiplicaría el tamaño del índice y
+-- el coste de cada escritura sin ganar nada.
+--
+-- CONCURRENTLY para no bloquear la tabla al aplicarlo sobre datos existentes.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "OutboxMessage_claimable_idx"
+    ON "OutboxMessage" ("createdAt")
+    WHERE "status" IN ('pending', 'leased') AND "attempts" < 5;

@@ -1,4 +1,3 @@
-◇ injected env (29) from .env.local // tip: ⌁ auth for agents [www.vestauth.com]
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 

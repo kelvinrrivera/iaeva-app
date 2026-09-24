@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { db } from "@/lib/database";
 import { pushAppointmentToCalendar } from "@/lib/integrations/google-calendar";
+import { toBookingErrorResponse } from "@/lib/booking/errors";
+import { createBooking } from "@/lib/booking/service";
 import type { Role } from "@prisma/client";
 
 interface CreateOptimizedAppointmentRequest {
@@ -57,7 +59,7 @@ export async function POST(request: Request) {
                 );
             }
 
-            // 2. Obtener barbero
+            // 2. Obtener profesional
             const professional = await db.professional.findFirst({
                 where: {
                     id: professionalId,
@@ -133,20 +135,32 @@ export async function POST(request: Request) {
                 });
             }
 
-            // 6. Crear cita
-            const appointment = await db.appointment.create({
-                data: {
-                    clientName,
-                    clientWhatsApp,
-                    serviceId,
-                    professionalId,
-                    startTime,
-                    endTime,
-                    clientId: client.id,
-                    shopId,
-                    status: 'CONFIRMED',
-                    notes: data.notes || `Agendado vía Chatbot IA - Horario optimizado`
-                },
+            // 6. Crear cita a través del servicio único de reservas (T10).
+            //
+            // La comprobación de solape del paso 4 sigue siendo útil para responder pronto,
+            // pero tiene una ventana de carrera. El servicio se apoya en la restricción de
+            // exclusión de la base de datos, que es la garantía real.
+            const booking = await createBooking(db, { shopId }, {
+                professionalId,
+                serviceId,
+                clientName,
+                clientPhone: clientWhatsApp,
+                startTime,
+                notes: data.notes || `Agendado vía Chatbot IA - Horario optimizado`,
+            });
+
+            if (!booking.ok) {
+                const status = booking.code === 'SLOT_TAKEN' ? 409
+                    : booking.code === 'FORBIDDEN' ? 404
+                    : 400;
+                return NextResponse.json(
+                    { error: booking.code, code: booking.code },
+                    { status }
+                );
+            }
+
+            const appointment = await db.appointment.findUniqueOrThrow({
+                where: { id: booking.appointmentId },
                 include: {
                     service: true,
                     client: true,
@@ -217,6 +231,15 @@ export async function POST(request: Request) {
             });
 
         } catch (error) {
+            // DEF-001: la restricción de exclusión en BD es la defensa real contra la
+            // doble reserva. Cuando dispara, la petición perdió una carrera legítima: el
+            // hueco se ocupó primero. Eso es 409, no 500 — el servidor no falló, y un 500
+            // invitaría al cliente a reintentar como si fuera un fallo transitorio.
+            const conflict = toBookingErrorResponse(error);
+            if (conflict) {
+                return NextResponse.json(conflict.body, { status: conflict.status });
+            }
+
             console.error("[Create Optimized Appointment] Error:", error);
             return NextResponse.json(
                 { error: "Failed to create appointment" },

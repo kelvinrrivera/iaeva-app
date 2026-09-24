@@ -17,31 +17,30 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "IAEVA - Tu WhatsApp se convierte en tu recepcionista para barberías, salones de belleza y unisex en RD",
+    default: "IAEVA - Tu WhatsApp se convierte en tu recepcionista para clínicas y centros de estética en RD",
     template: "%s | IAEVA"
   },
-  description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para barberías, salones de belleza y unisex. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
+  description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para clínicas dentales, centros de estética y centros de terapia. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
   keywords: [
     "chatbot whatsapp republica dominicana",
-    "bot para barberias",
-    "bot para salones de belleza",
-    "bot para peluquerias",
+    "bot para clinicas dentales",
+    "bot para centros de estetica",
     "citas automaticas por whatsapp",
-    "recepcionista virtual barberia",
-    "recepcionista virtual salon de belleza",
+    "recepcionista virtual clinica dental",
+    "recepcionista virtual centro de estetica",
     "agenda citas whatsapp santo domingo",
-    "chatbot salones de belleza rd",
-    "chatbot peluqueria republica dominicana",
-    "software barberia republica dominicana",
-    "software salon de belleza republica dominicana",
+    "chatbot clinicas rd",
+    "chatbot clinica dental republica dominicana",
+    "software clinica dental republica dominicana",
+    "software centro de estetica republica dominicana",
     "whatsapp bot citas",
-    "automatizar barberia",
-    "automatizar salon de belleza",
+    "automatizar clinica dental",
+    "automatizar centro de estetica",
     "sistema de reservas whatsapp",
-    "bot citas peluqueria",
+    "bot citas medicas",
     "chatbot dominicano",
     "agendar citas whatsapp",
-    "agenda online salon unisex"
+    "agenda online clinica"
   ],
   authors: [{ name: "IAEVA", url: "https://iaevas.do" }],
   creator: "IAEVA",
@@ -69,7 +68,7 @@ export const metadata: Metadata = {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "IAEVA - Chatbot de WhatsApp para barberías y salones en RD"
+        alt: "IAEVA - Chatbot de WhatsApp para clínicas y centros de estética en RD"
       }
     ]
   },

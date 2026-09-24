@@ -4,7 +4,7 @@
  * Multi-Nicho Onboarding Flow
  *
  * 6-step wizard for new shop setup:
- * 1. Shop Type Selection (Barbería, Salón de Belleza, Centro de Uñas, Híbrido)
+ * 1. Shop Type Selection (Clínica Dental, Centro de Estética, Centro de Terapia, Centro de Bienestar)
  * 2. Shop Information (name, phone, address, logo)
  * 3. Services Setup (pre-configured by niche)
  * 4. Team Setup (add staff members)
@@ -20,6 +20,10 @@
  */
 
 import React, { useState, useEffect, Suspense } from 'react';
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { formatMoney, formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Loader2, Check, Settings2 } from 'lucide-react';
@@ -56,7 +60,7 @@ interface OnboardingData {
 interface Service {
   name: string;
   type?: string;
-  price: number;
+  priceMinor: number;
   duration: number;
 }
 
@@ -68,9 +72,16 @@ const STEPS = [
   { id: 5, title: 'Plan', description: 'Elige tu plan' },
 ];
 
-/** Convert catalog item to Service for onboarding data */
-function catalogToService(item: CatalogService): Service {
-  return { name: item.name, type: item.serviceType, price: item.price, duration: item.duration };
+/**
+ * Convierte un elemento del catálogo en un servicio.
+ *
+ * La moneda llega como parámetro porque esta función vive fuera del componente y no puede
+ * usar un hook. El exponente depende de ella: el peso chileno no tiene fracción, así que
+ * fijarla aquí produciría precios cien veces mayores o menores según el caso.
+ */
+function catalogToService(item: CatalogService, currency: string): Service {
+  // El catálogo se declara en unidades mayores; el servicio guardado va en menores.
+  return { name: item.name, type: item.serviceType, priceMinor: toMinorUnits(item.price, currency) ?? 0, duration: item.duration };
 }
 
 /**
@@ -86,6 +97,9 @@ export default function OnboardingPage() {
 }
 
 function OnboardingInner() {
+  // T24: la moneda viene de la clínica, no cableada. El exponente depende de ella —el
+  // peso chileno no tiene fracción— así que fijarla daría precios cien veces desviados.
+  const currency = useShopCurrency();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
@@ -104,14 +118,14 @@ function OnboardingInner() {
 
       // If we have shopType but no services, initialize defaults from catalog
       if (parsedData.shopType && !parsedData.services) {
-        const defaults = getDefaultServices(parsedData.shopType).map(catalogToService);
+        const defaults = getDefaultServices(parsedData.shopType).map((it) => catalogToService(it, currency));
         setData((prev) => ({ ...prev, services: defaults }));
       }
     } else {
       // Fresh start: check ?type= in URL to pre-select shop type and skip step 1
       const urlType = searchParams.get('type');
       if (urlType === 'DENTAL_CLINIC' || urlType === 'AESTHETIC_CENTER' || urlType === 'THERAPY_CENTER') {
-        const defaults = getDefaultServices(urlType).map(catalogToService);
+        const defaults = getDefaultServices(urlType).map((it) => catalogToService(it, currency));
         setData({ shopType: urlType as ShopType, services: defaults });
         setCurrentStep(2); // jump straight to "Shop Info"
       }
@@ -133,7 +147,7 @@ function OnboardingInner() {
 
       // Initialize default services from catalog when shopType is selected
       if (updates.shopType && !prev.services) {
-        newData.services = getDefaultServices(updates.shopType).map(catalogToService);
+        newData.services = getDefaultServices(updates.shopType).map((it) => catalogToService(it, currency));
       }
 
       return newData;
@@ -503,7 +517,7 @@ function Step2ShopInfo({ data, onUpdate, errors }: any) {
           type="text"
           value={data.shopName || ''}
           onChange={(e) => onUpdate({ shopName: e.target.value })}
-          placeholder="Ej: Barbería Santiago"
+          placeholder="Ej: Clínica Dental Sonrisas"
           className={`
             w-full px-4 py-3 rounded-xl border-2 text-charcoal font-semibold
             ${errors.shopName ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-primary'}
@@ -539,6 +553,8 @@ function Step2ShopInfo({ data, onUpdate, errors }: any) {
 }
 
 function Step3Services({ shopType, services, onUpdate, error }: any) {
+  // T24: moneda de la clínica. Ver la nota en `OnboardingInner`.
+  const currency = useShopCurrency();
   const [showAdjust, setShowAdjust] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [customName, setCustomName] = React.useState('');
@@ -553,7 +569,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
     if (selectedNames.has(item.name)) {
       onUpdate((services as Service[]).filter((s: Service) => s.name !== item.name));
     } else {
-      onUpdate([...services, catalogToService(item)]);
+      onUpdate([...services, catalogToService(item, currency)]);
     }
   };
 
@@ -614,7 +630,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-charcoal text-sm leading-tight">{item.name}</p>
-                      <p className="text-xs text-gray-500">RD${item.price} · {item.duration} min</p>
+                      <p className="text-xs text-gray-500">{formatMoney(item.price, currency)} · {item.duration} min</p>
                     </div>
                   </button>
                 );
@@ -684,7 +700,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-charcoal text-sm leading-tight">{s.name}</p>
-                  <p className="text-xs text-gray-500">RD${s.price} · {s.duration} min</p>
+                  <p className="text-xs text-gray-500">RD${s.priceMinor} · {s.duration} min</p>
                 </div>
                 <button
                   type="button"
@@ -721,7 +737,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
                       <span className="text-xs text-gray-400">RD$</span>
                       <input
                         type="number"
-                        value={service.price}
+                        value={service.priceMinor}
                         onChange={(e) => handleUpdateService(index, 'price', parseInt(e.target.value) || 0)}
                         className="w-20 px-2 py-1.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-0 text-sm text-center font-semibold"
                       />

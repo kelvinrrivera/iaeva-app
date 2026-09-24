@@ -77,7 +77,7 @@ export default function LoginPage() {
                         <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">C</div>
                         <div>
                             <p className="text-white font-semibold text-sm">Carlos Rodriguez</p>
-                            <p className="text-white/50 text-xs">Barberia Elite, Santo Domingo</p>
+                            <p className="text-white/50 text-xs">Clínica Dental Sonrisas, Santo Domingo</p>
                         </div>
                     </div>
                 </div>

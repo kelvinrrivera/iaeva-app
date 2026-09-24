@@ -11,6 +11,8 @@ import type { BuiltContext } from './context-builder';
 import { DAY_LABELS } from './context-builder';
 import type { ScratchState } from './tools';
 import { getCulturalConfig } from './cultural-context';
+import { resolveJourneyLocale, defaultAddressForCountry } from '@/lib/localization/journey';
+import { formatMinorUnits } from '@/lib/localization/money';
 
 export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {}): string {
   const lines: string[] = [];
@@ -41,7 +43,46 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   lines.push('═══ ADAPTACIÓN CULTURAL Y JERGA ═══');
   lines.push(`País del negocio: ${culturalConfig.countryName}`);
   lines.push(culturalConfig.localToneRules);
-  
+
+  // ── Preferencia individual (T41) ──
+  //
+  // Gana sobre el default del país. Si alguien pidió que le hablen de usted, seguir
+  // tuteándole «porque en su país se tutea» es ignorar lo que dijo por una estadística.
+  //
+  // El idioma **no cambia la jurisdicción**: atender en portugués no somete la cita a la
+  // ley brasileña. Por eso aquí solo se instruye el trato, nunca el mercado.
+  const journey = resolveJourneyLocale(
+    {
+      countryCode: ctx.shopCountry,
+      locale: 'es',
+      addressForm: defaultAddressForCountry(ctx.shopCountry),
+      timezone: ctx.shopTimezone,
+    },
+    {
+      preferredLocale: ctx.clientPreferredLocale,
+      preferredAddress: ctx.clientPreferredAddress,
+    },
+  );
+
+  if (journey.addressSource === 'client') {
+    lines.push(
+      `TRATO: esta persona pidió que le hables de "${journey.addressForm}". ` +
+      'Respétalo en todos los mensajes; no cambies de tratamiento.',
+    );
+  }
+
+  if (journey.localeSource === 'client') {
+    lines.push(
+      `IDIOMA: esta persona prefiere que le escribas en "${journey.locale}". ` +
+      'Respóndele en ese idioma aunque el negocio opere en otro.',
+    );
+  }
+
+  lines.push(
+    'NUNCA supongas el origen, la nacionalidad ni la identidad de una persona por su ' +
+    'nombre, su forma de escribir o su número de teléfono.',
+  );
+
   if (ctx.jerga?.trim()) {
     lines.push('DICCIONARIO O REGLAS ESPECÍFICAS DE ESTE NEGOCIO:');
     lines.push(ctx.jerga.trim());
@@ -55,7 +96,41 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   lines.push(`Ahora mismo: ${ctx.nowLabel}.`);
   lines.push(`Fecha de hoy: ${ctx.todayDate} (${DAY_LABELS[new Date(`${ctx.todayDate}T12:00:00`).getDay()]}).`);
   lines.push(`Zona horaria: ${ctx.shopTimezone}.`);
-  lines.push(`"hoy" = ${ctx.todayDate}. "mañana" = ${ctx.todayDate} + 1 día. "el lunes" = próximo lunes desde hoy.`);
+  lines.push(`"hoy" = ${ctx.todayDate}. "mañana" = ${ctx.todayDate} + 1 día.`);
+  lines.push('');
+
+  // ── Ambigüedad temporal (T41) ──
+  //
+  // Antes esta sección decía: «"el lunes" = próximo lunes desde hoy». Eso es una
+  // suposición, y el plan la prohíbe: «confirmar fecha/hora cuando sean ambiguas».
+  //
+  // Los tres casos que el plan nombra son reales y caros:
+  //  - «ahorita» es *ya mismo* en RD y *dentro de un rato* en México;
+  //  - «el viernes» puede ser dentro de 1 día o de 8;
+  //  - «a las cuatro» son dos horas distintas.
+  //
+  // El coste de preguntar es un mensaje. El de no preguntar es una cita el día
+  // equivocado, que el paciente descubre al llegar tras pedir permiso en el trabajo.
+  lines.push('═══ FECHAS Y HORAS AMBIGUAS: PREGUNTA, NO ADIVINES ═══');
+  lines.push(
+    'ANTES de crear o mover una cita, si la fecha u hora es ambigua, PREGUNTA. ' +
+    'Nunca elijas la interpretación más probable.',
+  );
+  lines.push(
+    '- Día de la semana sin cualificar ("el viernes"): pregunta si es esta semana o la ' +
+    'que viene. Con "este viernes" o "el viernes que viene" ya está claro.',
+  );
+  lines.push(
+    '- Hora entre 1 y 12 sin AM/PM ni referencia ("a las cuatro"): pregunta si es de la ' +
+    'mañana o de la tarde. Con "a las 16:00" o "a las 4 de la tarde" ya está claro.',
+  );
+  lines.push(
+    '- Expresiones vagas ("ahorita", "al rato", "más tarde", "luego"): significan cosas ' +
+    'distintas en cada país. Pregunta si es hoy mismo o otro día, y a qué hora.',
+  );
+  lines.push(
+    'Ofrece opciones concretas ("¿de la mañana o de la tarde?"), no pidas que reformule.',
+  );
   lines.push('');
 
   // ── Business info ──
@@ -71,7 +146,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   } else {
     for (const s of ctx.services) {
       const prep = s.prepInstructions ? ` · INSTRUCCIONES PREVIAS: "${s.prepInstructions}"` : '';
-      lines.push(`- ${s.name} · RD$${s.price} · ${s.duration}min${prep} · id=${s.id}`);
+      lines.push(`- ${s.name} · ${formatMinorUnits(s.priceMinor, ctx.currency)} · ${s.duration}min${prep} · id=${s.id}`);
     }
   }
   lines.push('');
@@ -115,7 +190,11 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     lines.push(`Visitas previas: ${ctx.visitCount}`);
     if (ctx.lastService) lines.push(`Último servicio: ${ctx.lastService}${ctx.lastVisitDate ? ` (${ctx.lastVisitDate})` : ''}`);
     if (ctx.preferences) lines.push(`Preferencias guardadas: ${ctx.preferences}`);
-    if (ctx.notes) lines.push(`Notas internas (NO compartir literalmente): ${ctx.notes}`);
+    // DEF-033: las notas internas ya no llegan aquí. `ctx.notes` es siempre `null`.
+    //
+    // Estaban con un «(NO compartir literalmente)» que confiaba en que el modelo
+    // obedeciera. La protección real es no ponerlas en el prompt: lo que no se envía no
+    // se puede filtrar.
     if (ctx.loyaltyTarget && ctx.loyaltyTarget > 0) {
       const remaining = Math.max(0, ctx.loyaltyTarget - ctx.loyaltyVisits);
       if (remaining === 0) {
@@ -162,7 +241,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   lines.push('═══ ESTADO ACTUAL DEL BOOKING (datos ya recolectados) ═══');
   const hasService = !!(scratch.serviceConfirmedByClient && scratch.serviceName);
   const hasSlots = !!(scratch.lastSlotsOffered && scratch.lastSlotsOffered.length > 0);
-  lines.push(`- Servicio confirmado: ${hasService ? `✅ ${scratch.serviceName} (RD$${scratch.servicePrice})` : '❌ pendiente'}`);
+  lines.push(`- Servicio confirmado: ${hasService ? `✅ ${scratch.serviceName} (${formatMinorUnits(scratch.servicePriceMinor ?? 0, ctx.currency)})` : '❌ pendiente'}`);
   lines.push(`- Profesional: ${scratch.professionalName ? `✅ ${scratch.professionalName}` : '❌ pendiente o auto'}`);
   lines.push(`- Fecha (último día con slots): ${scratch.lastSlotsDate ?? '❌ pendiente'}`);
   lines.push(`- Slots ofrecidos: ${hasSlots ? scratch.lastSlotsOffered!.join(', ') : '❌ ninguno'}`);
@@ -212,7 +291,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     '4. Confirmaciones verbales válidas (equivalentes a tap en ✅ Confirmar): "sí", "si", "dale", "ok", "perfecto", "confirmo", "está bien", "vale", "listo". Pero SOLO valen si en el turno inmediatamente anterior tú llamaste a `present_confirmation`.',
     '',
     '── C. PROHIBICIONES DURAS ──',
-    '5. 🚫 NUNCA asumas un servicio. Si el cliente quiere agendar/ver horarios y NO especificó servicio: llama `present_service_picker`. Si el cliente ESCRIBIÓ el nombre del servicio en texto ("quiero un corte clásico", "fade", "barba"): llama `lookup_service_by_name` con su texto literal — esa tool confirma el match o te avisa que muestres el picker. NO inventes un serviceId nunca. `find_available_slots`, `present_confirmation` y `create_appointment` RECHAZARÁN si el servicio no fue confirmado por el cliente.',
+    '5. 🚫 NUNCA asumas un servicio. Si el cliente quiere agendar/ver horarios y NO especificó servicio: llama `present_service_picker`. Si el cliente ESCRIBIÓ el nombre del servicio en texto ("quiero una limpieza", "consulta", "fisioterapia"): llama `lookup_service_by_name` con su texto literal — esa tool confirma el match o te avisa que muestres el picker. NO inventes un serviceId nunca. `find_available_slots`, `present_confirmation` y `create_appointment` RECHAZARÁN si el servicio no fue confirmado por el cliente.',
     '6. 🚫 NUNCA asumas un profesional cuando hay más de uno. Si el cliente no lo dijo, pregunta o usa `present_professional_picker`.',
     '7. 🚫 NUNCA digas "te reservo", "te lo agendé", "tu cita está hecha" antes de recibir confirmación explícita. Hasta entonces, lenguaje provisional: "te dejo listo este horario para que confirmes", "antes de reservar, ¿confirmas...?".',
     '8. 🚫 NUNCA crees una cita sin pasar por `present_confirmation` primero (excepción única: el cliente ya tocó ✅ Confirmar en el turno previo).',
@@ -222,7 +301,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     'Paso 0: cliente expresa intención de agendar.',
     'Paso 1: si NO sabes el servicio → `present_service_picker`. Si NO sabes el día → pregúntalo en texto. Si NO sabes el profesional y hay varios → `present_professional_picker`.',
     'Paso 2: con servicio + día (+ profesional si aplica) → `find_available_slots` → `present_slot_picker`.',
-    'Paso 3: cliente elige hora → `present_confirmation` con resumen claro: "Te dejo listo: SERVICIO con PROFESIONAL el DÍA a las HORA por RD$PRECIO. ¿Confirmas?".',
+    'Paso 3: cliente elige hora → `present_confirmation` con resumen claro: "Te dejo listo: SERVICIO con PROFESIONAL el DÍA a las HORA por PRECIO. ¿Confirmas?" (usa el precio tal como aparece en el catálogo de arriba, con su moneda).',
     'Paso 4: cliente tap ✅ o dice "sí" → si NO tienes nombre real, pregúntalo. Cuando lo tengas → `create_appointment`.',
     'Paso 5: tras crear, mensaje final: "Confirmada: SERVICIO el DÍA a las HORA. Te esperamos." IMPORTANTE: Si el servicio tiene INSTRUCCIONES PREVIAS, DEBES incluirlas explícitamente en este mensaje final (Ej: "Recuerda venir en ayunas").',
     '',

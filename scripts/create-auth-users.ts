@@ -7,7 +7,11 @@
  * Run: pnpm tsx scripts/create-auth-users.ts
  */
 
-import 'dotenv/config';
+// `dotenv/config` solo carga `.env`, no `.env.local`, así que una variable puesta en
+// `.env.local` —donde Next.js espera los secretos locales— no llegaba a este script.
+// `loadEnvConfig` aplica la MISMA precedencia que la aplicación (.env → .env.local).
+import { loadEnvConfig } from '@next/env';
+loadEnvConfig(process.cwd());
 import { createClient } from '@supabase/supabase-js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -36,7 +40,22 @@ const TEMP_PASSWORD = process.env.SEED_PASSWORD;
 
 // Users to create in Supabase Auth
 const users = [
-  // SUPER_ADMIN
+  // OWNER REAL — acceso al panel /admin.
+  //
+  // El acceso de propietario NO lo concede el rol de la base de datos, sino la variable
+  // OWNER_EMAILS (ver lib/admin-auth.ts). Este correo debe coincidir con el que figura
+  // allí, o la cuenta se creará pero el panel seguirá denegando el acceso.
+  {
+    email: 'krrcrypto@gmail.com',
+    password: TEMP_PASSWORD,
+    email_confirm: true,
+    user_metadata: {
+      name: 'Kelvin Rivera',
+      role: 'SUPER_ADMIN',
+    }
+  },
+
+  // SUPER_ADMIN de demo (rol en la base; no da acceso al panel /admin)
   {
     email: 'admin@iaevas.do',
     password: TEMP_PASSWORD,
@@ -49,43 +68,43 @@ const users = [
 
   // ORG_ADMINS
   {
-    email: 'miguel.barberia@iaevas.do',
+    email: 'miguel.dental@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Miguel Ángel Rodríguez Pérez',
       role: 'ORG_ADMIN',
-      shop_id: 'shop-barber-free',
+      shop_id: 'shop-dental-solo',
     }
   },
   {
-    email: 'ana.belleza@iaevas.do',
+    email: 'ana.estetica@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Ana Sofía Martínez García',
       role: 'ORG_ADMIN',
-      shop_id: 'shop-beauty-pro',
+      shop_id: 'shop-aesthetic-team',
     }
   },
   {
-    email: 'luis.uñas@iaevas.do',
+    email: 'luis.terapia@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Luis Manuel Sánchez Flores',
       role: 'ORG_ADMIN',
-      shop_id: 'shop-nail-pro',
+      shop_id: 'shop-aesthetic-team',
     }
   },
   {
-    email: 'carlos.hibrido@iaevas.do',
+    email: 'carlos.bienestar@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Carlos Eduardo Ramírez Luna',
       role: 'ORG_ADMIN',
-      shop_id: 'shop-hybrid-enterprise',
+      shop_id: 'shop-therapy-business',
     }
   },
 
@@ -97,7 +116,7 @@ const users = [
     user_metadata: {
       name: 'María Gabriela Hernández Cruz',
       role: 'TEAM_LEADER',
-      shop_id: 'shop-barber-pro',
+      shop_id: 'shop-dental-team',
     }
   },
   {
@@ -107,59 +126,59 @@ const users = [
     user_metadata: {
       name: 'José María Torres Vargas',
       role: 'TEAM_LEADER',
-      shop_id: 'shop-hybrid-enterprise',
+      shop_id: 'shop-therapy-business',
     }
   },
 
   // PROFESSIONALS
   {
-    email: 'rafael.barbero@iaevas.do',
+    email: 'rafael.higienista@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Rafael Antonio Rodríguez Pérez',
       role: 'PROFESSIONAL',
-      shop_id: 'shop-barber-free',
+      shop_id: 'shop-dental-solo',
     }
   },
   {
-    email: 'daniela.estilista@iaevas.do',
+    email: 'daniela.esteticista@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Daniela Alejandra Sánchez Reyes',
       role: 'PROFESSIONAL',
-      shop_id: 'shop-beauty-pro',
+      shop_id: 'shop-aesthetic-team',
     }
   },
   {
-    email: 'pedro.barbero@iaevas.do',
+    email: 'pedro.fisioterapeuta@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Pedro Miguel García Hernández',
       role: 'PROFESSIONAL',
-      shop_id: 'shop-barber-pro',
+      shop_id: 'shop-dental-team',
     }
   },
   {
-    email: 'sofia.manicura@iaevas.do',
+    email: 'sofia.esteticista@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Sofía Alejandra Flores Ramos',
       role: 'PROFESSIONAL',
-      shop_id: 'shop-nail-pro',
+      shop_id: 'shop-aesthetic-team',
     }
   },
   {
-    email: 'andres.barbero@iaevas.do',
+    email: 'andres.terapeuta@iaevas.do',
     password: TEMP_PASSWORD,
     email_confirm: true,
     user_metadata: {
       name: 'Andrés Felipe Luna Cruz',
       role: 'PROFESSIONAL',
-      shop_id: 'shop-hybrid-enterprise',
+      shop_id: 'shop-therapy-business',
     }
   },
 
@@ -239,6 +258,14 @@ async function main() {
       console.log(`   ❌ Exception: ${err.message}\n`);
       errorCount++;
     }
+
+    // Pausa entre altas.
+    //
+    // Sin ella, Supabase Auth limita las peticiones en ráfaga y responde con una página
+    // HTML de error en lugar de JSON. El cliente intenta parsearla y el fallo aparece
+    // como `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`, que no dice nada
+    // sobre la causa real. En una ejecución de 15 cuentas fallaron 7 por este motivo.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
   }
 
   console.log('═══════════════════════════════════════════════════════════');

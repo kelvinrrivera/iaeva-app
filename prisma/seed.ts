@@ -64,19 +64,19 @@ const DOMINICAN_NEIGHBORHOODS: Record<string, string[]> = {
 
 const SHOP_NAMES = {
   DENTAL_CLINIC: [
-    "Barbería El Caballero", "Corte Clase", "La Barbería de Piantini",
-    "Estilo Dominicano", "Corte Perfecto SD", "Barbería Santiago Premium",
-    "Estilo Capital", "La Barbería del Pueblo", "Corte Moderno"
+    "Clínica Dental Sonrisas", "Dental Care Piantini", "Odontología Integral SD",
+    "Clínica Dental Smile", "Centro Odontológico Santiago", "Dental Studio Capital",
+    "Clínica Dental Bella Vista", "Sonrisas & Salud", "Odontología Moderna"
   ],
   AESTHETIC_CENTER: [
-    "Belleza Premium", "Salón Victoria", "Estilo Glamour",
-    "La Belleza de Gabriela", "Salón Piantini", "Belleza Caribe",
-    "Estilo Sofía", "Salón Elegante", "Belleza Natural"
+    "Centro Estético Lumina", "Estética BellaVida", "Spa & Estética Victoria",
+    "Centro de Estética Gabriela", "Estética Piantini", "Belleza Integral Caribe",
+    "Estética Sofía", "Centro Estético Elegante", "Estética Natural"
   ],
   THERAPY_CENTER: [
-    "Salón Unisex Elite", "Estilo Unisex", "Unisex Beauty",
-    "Salón Mixto", "Unisex Studio", "Belleza Unisex",
-    "Salón Completo", "Unisex Style", "Estilo Total"
+    "Centro de Terapia Física Vital", "Fisioterapia Integral", "Centro Terapéutico Elite",
+    "Terapia y Rehabilitación SD", "FisioVital", "Centro de Terapias Studio",
+    "Rehabilitación Completa", "Centro Terapéutico del Caribe", "Terapia Total"
   ]
 };
 
@@ -86,45 +86,41 @@ const SHOP_NAMES = {
 
 const SERVICES = {
   CONSULTATION: [
-    { name: 'Corte Clásico', price: 500, duration: 30 },
-    { name: 'Corte Moderno', price: 700, duration: 45 },
-    { name: 'Corte Premium', price: 1000, duration: 60 },
-    { name: 'Corte Infantil', price: 400, duration: 25 },
-    { name: 'Corte + Barba', price: 800, duration: 45 },
-    { name: 'Degradado', price: 600, duration: 40 },
-    { name: 'Diseño Especial', price: 1200, duration: 60 }
+    { name: 'Consulta General', priceMinor: 80000, duration: 30 },
+    { name: 'Evaluación y Diagnóstico', priceMinor: 100000, duration: 30 },
+    { name: 'Consulta de Emergencia', priceMinor: 120000, duration: 30 },
+    { name: 'Consulta de Seguimiento', priceMinor: 60000, duration: 20 },
+    { name: 'Consulta Pediátrica', priceMinor: 90000, duration: 30 },
+    { name: 'Segunda Opinión', priceMinor: 100000, duration: 30 },
+    { name: 'Consulta de Nutrición', priceMinor: 150000, duration: 45 }
   ],
   TREATMENT: [
-    { name: 'Recorte de Barba', price: 300, duration: 20 },
-    { name: 'Perfilado de Barba', price: 400, duration: 25 },
-    { name: 'Barba Hot Towel', price: 600, duration: 30 },
-    { name: 'Rasurado Tradicional', price: 500, duration: 30 }
+    { name: 'Blanqueamiento Dental', priceMinor: 500000, duration: 60 },
+    { name: 'Facial Hidratante', priceMinor: 200000, duration: 60 },
+    { name: 'Masaje Terapéutico', priceMinor: 180000, duration: 45 },
+    { name: 'Tratamiento Antiedad', priceMinor: 400000, duration: 60 },
+    { name: 'Plan de Rehabilitación', priceMinor: 250000, duration: 60 }
   ],
   CHECKUP: [
-    { name: 'Tinte Completo', price: 2500, duration: 120 },
-    { name: 'Mechas', price: 3500, duration: 180 },
-    { name: 'Balayage', price: 4000, duration: 210 },
-    { name: 'Tinte Raíz', price: 1500, duration: 90 },
-    { name: 'Decoloración', price: 2000, duration: 120 }
+    { name: 'Revisión General', priceMinor: 80000, duration: 30 },
+    { name: 'Chequeo Anual', priceMinor: 150000, duration: 45 },
+    { name: 'Revisión de Ortodoncia', priceMinor: 100000, duration: 30 },
+    { name: 'Control de Tratamiento', priceMinor: 70000, duration: 20 },
+    { name: 'Evaluación Post-Tratamiento', priceMinor: 90000, duration: 30 }
   ],
   CLEANING: [
-    { name: 'Secado y Peinado', price: 800, duration: 45 },
-    { name: 'Alisado', price: 3500, duration: 180 },
-    { name: 'Rulos', price: 2500, duration: 150 },
-    { name: 'Tratamiento Keratina', price: 4000, duration: 120 },
-    { name: 'Botox Capilar', price: 3000, duration: 90 }
+    { name: 'Limpieza Dental', priceMinor: 150000, duration: 45 },
+    { name: 'Limpieza Profunda', priceMinor: 250000, duration: 60 },
+    { name: 'Limpieza Facial Profunda', priceMinor: 150000, duration: 60 },
+    { name: 'Profilaxis', priceMinor: 120000, duration: 30 },
+    { name: 'Higiene Facial', priceMinor: 130000, duration: 45 }
   ],
   PROCEDURE: [
-    { name: 'Limpieza Facial', price: 1500, duration: 60 },
-    { name: 'Hidratación Facial', price: 2000, duration: 75 },
-    { name: 'Masaje Facial', price: 1200, duration: 45 },
-    { name: 'Tratamiento Acné', price: 2500, duration: 90 }
-  ],
-  TREATMENT: [
-    { name: 'Tratamiento Capilar', price: 2000, duration: 90 },
-    { name: 'Hidratación Profunda', price: 1500, duration: 60 },
-    { name: 'Botox Capilar', price: 3000, duration: 90 },
-    { name: 'Reparación Cabello', price: 2500, duration: 75 }
+    { name: 'Resina (Restauración)', priceMinor: 200000, duration: 45 },
+    { name: 'Extracción Simple', priceMinor: 250000, duration: 45 },
+    { name: 'Microdermoabrasión', priceMinor: 300000, duration: 45 },
+    { name: 'Peeling Químico', priceMinor: 250000, duration: 45 },
+    { name: 'Depilación con Cera', priceMinor: 80000, duration: 30 }
   ]
 };
 
@@ -191,6 +187,15 @@ async function main() {
 
   // Clean existing data
   console.log('🧹 Cleaning existing data...');
+  // Orden inverso a las dependencias: las filas hijas primero, o las claves foráneas
+  // impiden borrar la clínica y el seed falla a medias.
+  //
+  // Tablas añadidas en T08/T15. Sin estas líneas el reseed rompe con violación de FK
+  // en cuanto exista un solo evento de consentimiento o de mensajería.
+  await prisma.consentEvent.deleteMany();
+  await prisma.inboundEvent.deleteMany();
+  await prisma.outboxMessage.deleteMany();
+  await prisma.appointmentService.deleteMany();
   await prisma.chatHistory.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.client.deleteMany();
@@ -230,7 +235,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-001',
-          email: 'miguel.barberia@iaevas.do',
+          email: 'miguel.dental@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -238,7 +243,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-002',
-          email: 'ana.belleza@iaevas.do',
+          email: 'ana.estetica@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -246,7 +251,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-003',
-          email: 'ana.estilista@iaevas.do',
+          email: 'juan.terapia@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -254,7 +259,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'org-admin-004',
-          email: 'carlos.hibrido@iaevas.do',
+          email: 'carlos.bienestar@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -281,12 +286,12 @@ async function main() {
       }),
     ],
 
-    // PROFESSIONALS (Professionals/Barbers)
+    // PROFESSIONALS (personal sanitario y de atención)
     professionals: [
       await prisma.user.create({
         data: {
           id: 'prof-001',
-          email: 'rafael.barbero@iaevas.do',
+          email: 'rafael.higienista@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -294,7 +299,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-002',
-          email: 'daniela.estilista@iaevas.do',
+          email: 'daniela.esteticista@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -302,7 +307,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-003',
-          email: 'pedro.barbero@iaevas.do',
+          email: 'pedro.fisioterapeuta@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -310,7 +315,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-004',
-          email: 'sofia.estilista@iaevas.do',
+          email: 'sofia.esteticista@iaevas.do',
           name: generateFullName('female'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -318,7 +323,7 @@ async function main() {
       await prisma.user.create({
         data: {
           id: 'prof-005',
-          email: 'andres.barbero@iaevas.do',
+          email: 'andres.terapeuta@iaevas.do',
           name: generateFullName('male'),
           phoneNumber: getRandomPhoneNumber(),
         }
@@ -357,7 +362,7 @@ async function main() {
     // DENTAL_CLINIC - FREE Plan
     await prisma.shop.create({
       data: {
-        id: 'shop-barber-free',
+        id: 'shop-dental-solo',
         name: getRandomElement(SHOP_NAMES.DENTAL_CLINIC),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
@@ -373,7 +378,7 @@ async function main() {
     // DENTAL_CLINIC - PROFESSIONAL Plan
     await prisma.shop.create({
       data: {
-        id: 'shop-barber-pro',
+        id: 'shop-dental-team',
         name: getRandomElement(SHOP_NAMES.DENTAL_CLINIC),
         address: generateAddress('Santiago'),
         phoneNumber: getRandomPhoneNumber(),
@@ -393,7 +398,7 @@ async function main() {
     // AESTHETIC_CENTER - PROFESSIONAL Plan
     await prisma.shop.create({
       data: {
-        id: 'shop-beauty-pro',
+        id: 'shop-aesthetic-team',
         name: getRandomElement(SHOP_NAMES.AESTHETIC_CENTER),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
@@ -411,7 +416,7 @@ async function main() {
     // THERAPY_CENTER - ENTERPRISE Plan (Multi-location)
     await prisma.shop.create({
       data: {
-        id: 'shop-hybrid-enterprise',
+        id: 'shop-therapy-business',
         name: getRandomElement(SHOP_NAMES.THERAPY_CENTER),
         address: generateAddress('Santo Domingo'),
         phoneNumber: getRandomPhoneNumber(),
@@ -623,7 +628,7 @@ async function main() {
         data: servicesToCreate.map(service => ({
           name: service.name,
           description: `Servicio profesional de ${service.name.toLowerCase()} en ${shop.name}`,
-          price: service.price,
+          price: service.priceMinor,
           duration: service.duration,
           serviceType: type,
           shopId: shop.id,
@@ -830,8 +835,8 @@ async function main() {
       shopId: shops[0].id
     },
     {
-      question: '¿Cuánto cuesta un corte de cabello?',
-      answer: 'Nuestros cortes comienzan desde RD$ 500. Los precios varían según el estilo y el barbero.',
+      question: '¿Cuánto cuesta una limpieza dental?',
+      answer: 'La limpieza dental comienza desde RD$ 2,500. El precio puede variar según el tratamiento que indique el profesional.',
       shopId: shops[0].id
     },
     {
@@ -885,17 +890,17 @@ async function main() {
   await prisma.invitation.createMany({
     data: [
       {
-        code: 'BARBER-2024-NEW',
+        code: 'CLINICA-2026-NEW',
         shopId: shops[0].id,
         role: 'PROFESSIONAL',
-        email: 'nuevo.barbero@gmail.com',
+        email: 'nuevo.profesional@gmail.com',
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
       {
         code: 'BEAUTY-TEAM-2024',
         shopId: shops[2].id,
         role: 'TEAM_LEADER',
-        email: 'manager.belleza@gmail.com',
+        email: 'manager.estetica@gmail.com',
         expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       },
     ]
@@ -909,8 +914,8 @@ async function main() {
   console.log('💬 Creating chat history...');
 
   const chatMessages = [
-    { role: 'user', content: 'Hola, ¿cuáles son los precios de los cortes?' },
-    { role: 'assistant', content: '¡Hola! 👋 Nuestros cortes comienzan desde RD$ 500. ¿Te gustaría agendar una cita?' },
+    { role: 'user', content: 'Hola, ¿cuáles son los precios de las limpiezas?' },
+    { role: 'assistant', content: '¡Hola! 👋 La limpieza dental comienza desde RD$ 2,500. ¿Te gustaría agendar una cita?' },
     { role: 'user', content: 'Sí, ¿tienen disponibilidad para mañana?' },
     { role: 'assistant', content: '¡Por supuesto! ¿A qué hora te gustaría venir? Tenemos horarios de 9 AM a 9 PM.' },
   ];
@@ -953,9 +958,9 @@ async function main() {
   console.log(`   • THERAPY_CENTER: ${shops.filter(s => s.shopType === 'THERAPY_CENTER').length}`);
   console.log('\n🔐 Test Credentials:');
   console.log(`   • Super Admin: admin@iaevas.do`);
-  console.log(`   • Shop Owner (Barber): miguel.barberia@iaevas.do`);
-  console.log(`   • Shop Owner (Beauty): ana.belleza@iaevas.do`);
-  console.log(`   • Professional: rafael.barbero@iaevas.do`);
+  console.log(`   • Shop Owner: miguel.dental@iaevas.do`);
+  console.log(`   • Shop Owner (Estética): ana.estetica@iaevas.do`);
+  console.log(`   • Professional: rafael.higienista@iaevas.do`);
   console.log(`   • Customer: juan.cliente@gmail.com`);
   console.log('\n═══════════════════════════════════════════════════════════\n');
 }

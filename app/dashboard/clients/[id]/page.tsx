@@ -1,6 +1,10 @@
 'use client';
 
+import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+
+
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -19,7 +23,7 @@ interface ClientData {
     email: string | null;
     notes: string | null;
     isActive: boolean;
-    debtAmount: number;
+    debtAmountMinor: number;
     visitCount: number;
     createdAt: string;
     preferredContact: string | null;
@@ -40,7 +44,7 @@ interface Stats {
 interface FavoriteService {
     id: string;
     name: string;
-    price: number;
+    priceMinor: number;
     count: number;
     revenue: number;
 }
@@ -62,16 +66,16 @@ interface Membership {
     expiresAt: string | null;
     status: string;
     notes: string | null;
-    plan: { id: string; name: string; totalServices: number; price: number };
+    plan: { id: string; name: string; totalServices: number; priceMinor: number };
 }
 
 interface Appointment {
     id: string;
     startTime: string;
     status: string;
-    paidAmount: number | null;
+    paidAmountMinor: number | null;
     paymentMethod: string | null;
-    service: { id: string; name: string; price: number } | null;
+    service: { id: string; name: string; priceMinor: number } | null;
     professional: { id: string; name: string } | null;
 }
 
@@ -96,7 +100,7 @@ interface Plan {
     id: string;
     name: string;
     totalServices: number;
-    price: number;
+    priceMinor: number;
     active: boolean;
 }
 
@@ -218,9 +222,9 @@ export default function ClientDetailPage() {
                             {!client.isActive && (
                                 <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">Inactivo</span>
                             )}
-                            {client.debtAmount > 0 && (
+                            {client.debtAmountMinor > 0 && (
                                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                                    Fía {fmtRD(client.debtAmount)}
+                                    Fía {fmtRD(client.debtAmountMinor)}
                                 </span>
                             )}
                         </div>
@@ -426,9 +430,9 @@ export default function ClientDetailPage() {
                                                         <span className={`inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${status.color}`}>{status.label}</span>
                                                     </td>
                                                     <td className="px-2 py-3 text-right text-xs">
-                                                        {a.paidAmount !== null ? (
+                                                        {a.paidAmountMinor !== null ? (
                                                             <div>
-                                                                <p className="font-bold text-charcoal">{a.paymentMethod === 'MEMBERSHIP' ? 'Bono' : fmtRD(a.paidAmount)}</p>
+                                                                <p className="font-bold text-charcoal">{a.paymentMethod === 'MEMBERSHIP' ? 'Bono' : fmtRD(a.paidAmountMinor)}</p>
                                                                 {a.paymentMethod && a.paymentMethod !== 'MEMBERSHIP' && (
                                                                     <p className="text-[10px] text-gray-400">{PAYMENT_LABELS[a.paymentMethod] || a.paymentMethod}</p>
                                                                 )}
@@ -841,7 +845,7 @@ function AssignModal({ clientId, clientLabel, plans, onClose, onAssigned }: {
                     <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Plan</label>
                         <select value={planId} onChange={(e) => setPlanId(e.target.value)} className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
-                            {plans.map(p => <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.price}</option>)}
+                            {plans.map(p => <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.priceMinor}</option>)}
                         </select>
                     </div>
                     <div>

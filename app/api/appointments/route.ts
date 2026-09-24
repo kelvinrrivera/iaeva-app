@@ -6,6 +6,8 @@ import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-mi
 import { validateCreateAppointment, validateAppointmentQuery } from "@/lib/validations";
 import { sendWhatsAppMessage } from "@/lib/whatsapp/sender";
 import { pushAppointmentToCalendar } from "@/lib/integrations/google-calendar";
+import { toBookingErrorResponse } from "@/lib/booking/errors";
+import { createBooking } from "@/lib/booking/service";
 import { notifyOwnerNewBooking } from "@/lib/whatsapp/owner-notifier";
 import type { Role, Prisma } from "@prisma/client";
 
@@ -163,20 +165,32 @@ export async function POST(request: Request) {
                 });
             }
 
-            // Create appointment
-            const appointment = await db.appointment.create({
-                data: {
-                    clientName: appointmentData.clientName,
-                    clientWhatsApp: appointmentData.clientWhatsApp,
-                    serviceId: appointmentData.serviceId,
-                    professionalId: appointmentData.professionalId,
-                    startTime: new Date(appointmentData.startTime),
-                    endTime: new Date(appointmentData.endTime),
-                    clientId: client.id,
-                    shopId, // 🔒 SECURITY: Assign to user's shop
-                    status: appointmentData.status || 'CONFIRMED',
-                    notes: appointmentData.notes,
-                },
+            // Create appointment through the single booking service (T10).
+            //
+            // Antes esta ruta insertaba directamente y NO comprobaba solapes, además de
+            // aceptar `endTime` del cliente. El servicio recalcula el fin con la duración
+            // del catálogo y traduce el conflicto a SLOT_TAKEN.
+            const booking = await createBooking(db, { shopId }, {
+                professionalId: appointmentData.professionalId,
+                serviceId: appointmentData.serviceId,
+                clientName: appointmentData.clientName,
+                clientPhone: appointmentData.clientWhatsApp,
+                startTime: new Date(appointmentData.startTime),
+                notes: appointmentData.notes,
+            });
+
+            if (!booking.ok) {
+                const status = booking.code === 'SLOT_TAKEN' ? 409
+                    : booking.code === 'FORBIDDEN' ? 404
+                    : 400;
+                return NextResponse.json(
+                    { error: booking.code, code: booking.code },
+                    { status }
+                );
+            }
+
+            const appointment = await db.appointment.findUniqueOrThrow({
+                where: { id: booking.appointmentId },
                 include: {
                     service: true,
                     client: true,
@@ -214,6 +228,14 @@ export async function POST(request: Request) {
 
             return NextResponse.json(appointment, { status: 201 });
         } catch (error) {
+            // DEF-001. Esta ruta NO comprueba solapes antes de crear, así que la
+            // restricción de exclusión en BD es aquí la única defensa. Cuando dispara, el
+            // hueco ya estaba ocupado: la respuesta correcta es 409, no 500.
+            const conflict = toBookingErrorResponse(error);
+            if (conflict) {
+                return NextResponse.json(conflict.body, { status: conflict.status });
+            }
+
             console.error("Create Appointment Error:", error);
             return NextResponse.json(
                 { error: "Failed to create appointment" },

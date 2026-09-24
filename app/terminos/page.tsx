@@ -37,7 +37,7 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold text-slate-900 mb-3">2. Descripción del Servicio</h2>
             <p className="text-slate-600 leading-relaxed">
               IAEVA es una plataforma SaaS (Software como Servicio) diseñada para la gestión de citas y comunicación
-              con clientes a través de WhatsApp, dirigida a barberías, salones de belleza y negocios similares en
+              con clientes a través de WhatsApp, dirigida a clínicas dentales, centros de estética, centros de terapia y negocios de salud en
               República Dominicana. La Plataforma ofrece:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mt-3">

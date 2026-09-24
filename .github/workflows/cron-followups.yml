@@ -1,0 +1,30 @@
+name: Cron — Followups and slot offers
+
+# T38/T39: evalúa los seguimientos vencidos y caduca las ofertas de hueco pasadas de
+# plazo. No envía nada: encola en la outbox, que tiene su propio cron.
+#
+# Cada 30 minutos. Los seguimientos se miden en horas —48 entre contactos—, así que más
+# frecuencia no adelanta nada y multiplica el trabajo en vacío.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Process due followups
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call followups endpoint
+        run: |
+          set -euo pipefail
+          curl -sf -X GET "$APP_URL/api/cron/followups" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"

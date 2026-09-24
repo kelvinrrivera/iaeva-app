@@ -11,6 +11,9 @@
 
 import { generateText, stepCountIs } from 'ai';
 import { db } from '@/lib/database';
+import { redactPhone } from '@/lib/privacy/redaction';
+import { classifyPatientMessage, type PolicyAction } from '@/lib/ai/policy';
+import { parseVerifiedAction } from '@/lib/ai/provenance';
 import { DEFAULT_MODEL } from '@/lib/gemini';
 import { createOpenAI } from '@ai-sdk/openai';
 import { buildAgentContext } from './context-builder';
@@ -28,6 +31,11 @@ export interface AgentInput {
   phoneNumber: string;
   clientName: string;
   message: string;
+  /**
+   * DEF-019/AI-01: identificador del botón pulsado. SOLO lo rellena el webhook desde
+   * `interactive.*_reply`. Un texto que imite el formato interno no lo produce.
+   */
+  verifiedPayloadId?: string;
 }
 
 export interface AgentResponse {
@@ -35,6 +43,12 @@ export interface AgentResponse {
   interactive?: PendingInteractive | undefined;
   appointmentCreated?: boolean;
   appointmentId?: string;
+  /**
+   * T21: presente cuando la política de seguridad cortó el turno antes de invocar al
+   * modelo. El webhook lo usa para escalar a una persona: una urgencia o una consulta
+   * clínica no se resuelven con una respuesta automática.
+   */
+  policyAction?: PolicyAction;
 }
 
 const MAX_STEPS = 10; // Booking flow can need: picker → slots → picker → confirmation → create
@@ -47,6 +61,47 @@ function getModelInstance(modelId: string) {
 
 export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   const { shopId, phoneNumber, clientName, message } = input;
+
+  // ── T21/DEF-018: política de seguridad ANTES de invocar al modelo ──────────
+  //
+  // El prompt del agente no tenía ninguna restricción clínica: cero menciones a
+  // diagnóstico, medicación o urgencias. «Me duele el pecho y no puedo respirar» recibía
+  // lo que el modelo decidiera generar.
+  //
+  // La comprobación vive aquí y no en el prompt a propósito (G4: «restricciones clínicas
+  // aplicadas fuera del prompt»). Un prompt es una sugerencia: el modelo puede ignorarla,
+  // una inyección contradecirla y el editor de personalidad del tenant sobrescribirla.
+  // Esto se ejecuta siempre.
+  //
+  // Ante urgencia o consulta clínica el modelo NO redacta: se devuelve un texto fijo
+  // aprobado y ninguna herramienta, de modo que no puede agendar ni improvisar una
+  // valoración.
+  // El país de la clínica, solo para dar el número de emergencias verificado. Consulta
+  // mínima a propósito: la política corre antes de construir el contexto completo, para no
+  // gastar trabajo —ni llamar al modelo— ante una posible urgencia.
+  const clinicCountry = (
+    await db.shop.findUnique({ where: { id: shopId }, select: { country: true } })
+  )?.country ?? null;
+
+  const policy = classifyPatientMessage(message, 'es', clinicCountry);
+
+  if (policy.mandatoryReply) {
+    console.warn('[agent] Política de seguridad aplicada', {
+      shopId,
+      phone: redactPhone(phoneNumber),
+      action: policy.action,
+      reasonCode: policy.reasonCode,
+    });
+
+    return {
+      message: policy.mandatoryReply,
+      interactive: undefined,
+      appointmentCreated: false,
+      appointmentId: undefined,
+      // El webhook usa esto para escalar a una persona.
+      policyAction: policy.action,
+    };
+  }
 
   // 1. Build everything the agent will see
   const ctx = await buildAgentContext({ shopId, phoneNumber, fallbackClientName: clientName });
@@ -71,24 +126,30 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     /* keep empty scratch on parse failure */
   }
 
-  // Pre-parse the incoming message for structured client actions. If the
-  // user tapped a service in present_service_picker, the webhook translated
-  // it into "[ACCIÓN DEL CLIENTE] Eligió el servicio "X" (serviceId=Y)". Mark
-  // serviceConfirmedByClient = true here so the agent tools accept downstream
-  // calls. The LLM cannot set this flag — that's the whole point.
-  const serviceTapMatch = message.match(/\[ACCIÓN DEL CLIENTE\][^]*serviceId=([\w-]+)/);
-  if (serviceTapMatch) {
-    scratch.serviceId = serviceTapMatch[1];
+  // DEF-019 / AI-01: la confirmación depende de la PROCEDENCIA del evento, no del texto.
+  //
+  // Antes esto era `message.match(/\[ACCIÓN DEL CLIENTE\][^]*serviceId=([\w-]+)/)`. El
+  // comentario decía «The LLM cannot set this flag — that's the whole point», y era cierto
+  // para el modelo; pero **el paciente sí podía**, escribiendo ese texto en WhatsApp. Y
+  // `serviceConfirmedByClient` es justo la bandera que las herramientas exigen para
+  // aceptar una reserva.
+  //
+  // `verifiedPayloadId` solo lo rellena el webhook desde `interactive.*_reply`, que
+  // garantiza la plataforma.
+  const verifiedAction = input.verifiedPayloadId
+    ? parseVerifiedAction({ kind: 'button', payloadId: input.verifiedPayloadId, title: '' })
+    : null;
+
+  if (verifiedAction?.type === 'service_selected') {
+    scratch.serviceId = verifiedAction.value;
     scratch.serviceConfirmedByClient = true;
   }
-  const professionalTapMatch = message.match(/\[ACCIÓN DEL CLIENTE\][^]*professionalId=([\w-]+)/);
-  if (professionalTapMatch) {
-    scratch.professionalId = professionalTapMatch[1];
+  if (verifiedAction?.type === 'professional_selected') {
+    scratch.professionalId = verifiedAction.value;
   }
 
-  // If the client tapped ❌ Cancelar (the cancel-this-booking button), reset
-  // the service confirmation so they can start a fresh flow.
-  if (message.includes('[ACCIÓN DEL CLIENTE] Tocó ❌ Cancelar')) {
+  // Cancelar reinicia el flujo. También exige botón verificado.
+  if (verifiedAction?.type === 'booking_cancelled') {
     scratch.serviceConfirmedByClient = false;
     scratch.serviceId = undefined;
     scratch.serviceName = undefined;
@@ -102,6 +163,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     phoneNumber,
     clientId: ctx.clientId,
     shopTimezone: ctx.shopTimezone,
+    shopCurrency: ctx.currency,
     scratch,
     pendingInteractive: null,
   };
@@ -135,7 +197,11 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   // 7. Run the LLM with tools
   let finalText = '';
   let createdApptId: string | undefined;
-  console.log('[agent] Starting LLM call', { shopId, phoneNumber, modelId, msgs: messages.length });
+  // DEF-006: `phoneNumber` identifica al paciente. Se conserva enmascarado para poder
+  // correlacionar una incidencia sin exponer el número en logs ni en Sentry.
+  console.log('[agent] Starting LLM call', {
+    shopId, phone: redactPhone(phoneNumber), modelId, msgs: messages.length,
+  });
   try {
     const result = await generateText({
       model,

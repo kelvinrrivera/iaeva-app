@@ -50,14 +50,14 @@ async function main() {
 
   // ── 2. Servicios ─────────────────────────────────────────────
   const serviceData = [
-    { name: 'Corte Clásico',        price: 500,  duration: 30, description: 'Corte tradicional con tijera y máquina' },
-    { name: 'Fade / Degradado',     price: 700,  duration: 45, description: 'Degradado profesional bajo, medio o alto' },
-    { name: 'Corte + Barba',        price: 900,  duration: 50, description: 'Corte completo más perfilado de barba' },
-    { name: 'Recorte de Barba',     price: 350,  duration: 20, description: 'Perfilado y recorte de barba con navaja' },
-    { name: 'Barba Hot Towel',      price: 600,  duration: 30, description: 'Rasurado con toalla caliente y navaja tradicional' },
-    { name: 'Diseño de Líneas',     price: 400,  duration: 20, description: 'Diseño personalizado de líneas y patrones' },
-    { name: 'Corte Infantil',       price: 400,  duration: 25, description: 'Corte para niños hasta 12 años' },
-    { name: 'Tratamiento Capilar',  price: 800,  duration: 40, description: 'Hidratación profunda y nutrición del cabello' },
+    { name: 'Corte Clásico',        priceMinor: 50000,  duration: 30, description: 'Corte tradicional con tijera y máquina' },
+    { name: 'Fade / Degradado',     priceMinor: 70000,  duration: 45, description: 'Degradado profesional bajo, medio o alto' },
+    { name: 'Corte + Barba',        priceMinor: 90000,  duration: 50, description: 'Corte completo más perfilado de barba' },
+    { name: 'Recorte de Barba',     priceMinor: 35000,  duration: 20, description: 'Perfilado y recorte de barba con navaja' },
+    { name: 'Barba Hot Towel',      priceMinor: 60000,  duration: 30, description: 'Rasurado con toalla caliente y navaja tradicional' },
+    { name: 'Diseño de Líneas',     priceMinor: 40000,  duration: 20, description: 'Diseño personalizado de líneas y patrones' },
+    { name: 'Corte Infantil',       priceMinor: 40000,  duration: 25, description: 'Corte para niños hasta 12 años' },
+    { name: 'Tratamiento Capilar',  priceMinor: 80000,  duration: 40, description: 'Hidratación profunda y nutrición del cabello' },
   ];
 
   for (const svc of serviceData) {
@@ -66,12 +66,12 @@ async function main() {
         // Use a composite if available, otherwise just create
         id: `demo-svc-${svc.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`,
       },
-      update: { price: svc.price, duration: svc.duration },
+      update: { price: svc.priceMinor, duration: svc.duration },
       create: {
         id: `demo-svc-${svc.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`,
         name: svc.name,
         description: svc.description,
-        price: svc.price,
+        price: svc.priceMinor,
         duration: svc.duration,
         serviceType: 'CONSULTATION' as any,
         shopId: DEMO_SHOP_ID,

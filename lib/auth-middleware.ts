@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/server';
 import type { Role } from '@prisma/client';
+import { resolveTenant } from '@/lib/tenancy/context';
 
 /**
  * Authenticated user with shop info
@@ -41,61 +42,27 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
     throw new Error('Unauthorized');
   }
 
-  console.log('[requireAuth] Supabase Auth user:', { id: user.id, email: user.email });
+  // DEF-006: el correo identifica a la persona y no aporta nada para diagnosticar; el
+  // id de sesión basta para correlacionar.
+  console.log('[requireAuth] Sesión verificada', { userId: user.id });
 
-  // Get user's active shop (first one)
   const { prisma } = await import('@/lib/db');
 
-  // First, try to find membership by userId
-  let membership = await prisma.membership.findFirst({
-    where: {
-      userId: user.id,
-    },
-    include: {
-      shop: true,
-    },
+  // El tenant se resuelve en `resolveAuthenticatedTenant`, que delega en
+  // `lib/tenancy/context.ts`. Ver allí por qué la resolución anterior era insegura.
+  // `request.headers` puede no existir si el llamador pasa un objeto parcial; leerlo a
+  // ciegas convertiría eso en un 500 en vez de una respuesta de autorización.
+  const requestedShopId = request?.headers?.get?.(ACTIVE_SHOP_HEADER) ?? undefined;
+
+  const { shopId, role } = await resolveAuthenticatedTenant(prisma, {
+    userId: user.id,
+    requestedShopId,
   });
 
-  // If not found, try to find User by phone and then get membership
-  if (!membership && user.phone) {
-    console.log('[requireAuth] Membership not found by userId, trying phone lookup...');
-
-    const dbUser = await prisma.user.findUnique({
-      where: { phoneNumber: user.phone },
-      select: { id: true }
-    });
-
-    if (dbUser) {
-      console.log('[requireAuth] Found DB user by phone:', { supabaseId: user.id, dbId: dbUser.id });
-
-      membership = await prisma.membership.findFirst({
-        where: {
-          userId: dbUser.id,
-        },
-        include: {
-          shop: true,
-        },
-      });
-
-      if (membership) {
-        console.log('[requireAuth] Found membership via phone lookup');
-      }
-    }
-  }
-
-  if (!membership) {
-    console.error('[requireAuth] ✗ NO MEMBERSHIP FOUND for user:', {
-      supabaseId: user.id,
-      email: user.email
-    });
-  } else {
-    console.log('[requireAuth] ✓ User authenticated:', {
-      userId: user.id,
-      email: user.email,
-      shopId: membership.shopId,
-      role: membership.role,
-      shopName: membership.shop?.name
-    });
+  if (!shopId) {
+    // Sin identificadores de persona en el log: un correo en los registros es un dato
+    // personal que no hace falta para diagnosticar esto.
+    console.warn('[requireAuth] Sin membresía activa resuelta para la sesión');
   }
 
   return {
@@ -103,10 +70,57 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
     email: user.email || '',
     phone: user.phone || '',
     name: user.user_metadata?.name || null,
-    shopId: membership?.shopId || null,
-    role: membership?.role || null,
+    shopId,
+    role,
   };
 }
+
+/** Cabecera con la que el cliente indica sobre qué clínica quiere operar. */
+export const ACTIVE_SHOP_HEADER = 'x-iaeva-shop-id';
+
+/**
+ * Resuelve el tenant y el rol de una sesión ya autenticada.
+ *
+ * Sustituye a la resolución anterior, que tenía dos defectos registrados:
+ *
+ * **DEF-003 (P0) — suplantación por teléfono.** Si no había membresía por `userId`, se
+ * buscaba *otro* usuario por número de teléfono y se usaba SU membresía. Compartir número
+ * —una reasignación de la operadora, el número de recepción— daba acceso a la clínica
+ * ajena con su rol, `ORG_ADMIN` incluido. Esa vía **no se reimplementa**: el plan exige
+ * «vinculación por teléfono/email solo tras prueba de titularidad», y una coincidencia de
+ * número no lo es.
+ *
+ * **DEF-004 — tenant indeterminado.** `findFirst` sin `orderBy` devolvía lo que
+ * PostgreSQL tuviera a mano, y ese orden cambia tras un `UPDATE`. Quien trabaja en dos
+ * clínicas podía acabar operando sobre la equivocada.
+ *
+ * Además, ahora solo cuentan las membresías `ACTIVE`: una revocada deja de autorizar en la
+ * siguiente operación, conservando el historial (SEC-02).
+ *
+ * Compatibilidad: `AuthenticatedUser.shopId` es `string | null`, así que cuando hay varias
+ * membresías activas y el cliente no indica cuál, se devuelve `null` en lugar de adivinar.
+ * El llamador lo trata como «sin acceso», que es el comportamiento seguro; la selección
+ * explícita viaja en la cabecera `x-iaeva-shop-id`.
+ */
+export async function resolveAuthenticatedTenant(
+  prisma: PrismaClientLike,
+  input: { userId: string; requestedShopId?: string; phone?: string },
+): Promise<{ shopId: string | null; role: Role | null }> {
+  const resolution = await resolveTenant(prisma as never, {
+    userId: input.userId,
+    requestedShopId: input.requestedShopId,
+  });
+
+  if (!resolution.ok) return { shopId: null, role: null };
+
+  return {
+    shopId: resolution.context.shopId,
+    role: resolution.context.role,
+  };
+}
+
+/** Forma mínima del cliente Prisma que necesita la resolución de tenant. */
+type PrismaClientLike = Parameters<typeof resolveTenant>[0];
 
 /**
  * Verify user has one of the required roles
@@ -145,10 +159,13 @@ export async function requireShopAccess(
 
   const { prisma } = await import('@/lib/db');
 
+  // SEC-02: solo una membresía ACTIVE autoriza. Sin este filtro, revocar el acceso de
+  // alguien no surtía efecto aquí y la persona seguiría entrando en la clínica.
   const membership = await prisma.membership.findFirst({
     where: {
       userId: user.id,
       shopId: shopId,
+      status: 'ACTIVE',
     },
   });
 

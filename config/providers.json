@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-23",
+  "warning": "INVENTARIO TÉCNICO, NO APROBACIÓN JURÍDICA. `dpaSigned` y `region` reflejan lo que está verificado documentalmente; hoy es `false`/`unknown` en todos porque D-06 sigue abierto. Un proveedor aquí listado NO está autorizado a recibir datos: la autorización la da `approvedProviders` del mercado correspondiente en config/markets/registry.json.",
+  "providers": [
+    {
+      "id": "meta",
+      "name": "Meta (WhatsApp Cloud API)",
+      "capabilities": [
+        "messaging"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "phone",
+        "message_content",
+        "audio"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "unknown",
+      "notes": "Canal único autorizado por decisión de producto (D-07). Sin alternativa."
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio",
+      "capabilities": [
+        "messaging"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "phone",
+        "message_content"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "unknown",
+      "notes": "Canal heredado de Domicita. No se usa para mercados nuevos."
+    },
+    {
+      "id": "deepgram",
+      "name": "Deepgram",
+      "capabilities": [
+        "asr"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "audio"
+      ],
+      "region": "unknown (por defecto EE.UU.; existen endpoints api.eu / api.au / api.in)",
+      "dpaSigned": false,
+      "trainingOptOut": "yes (mip_opt_out=true, aplicado 2026-09-23)",
+      "notes": "El audio puede contener el motivo de consulta. DEF-031: participaba por defecto en el Model Improvement Program y retenia audio + transcripcion para entrenar; corregido con mip_opt_out. El audio NO se persiste en infraestructura propia: buffer en memoria, transcrito y descartado. Pendiente: DPA y eleccion de endpoint regional."
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "capabilities": [
+        "llm"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "message_content",
+        "shop_context"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "unknown",
+      "notes": "Requiere confirmar por endpoint qué opciones de no entrenamiento y retención cero admite."
+    },
+    {
+      "id": "google_gemini",
+      "name": "Google (Gemini)",
+      "capabilities": [
+        "llm"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "message_content",
+        "shop_context"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "unknown",
+      "notes": "Modelo alternativo."
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "capabilities": [
+        "database",
+        "auth",
+        "storage"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "all"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Encargado principal: almacena todo. Su región determina la del tratamiento."
+    },
+    {
+      "id": "google_calendar",
+      "name": "Google Calendar",
+      "capabilities": [
+        "calendar"
+      ],
+      "receivesPatientData": true,
+      "dataCategories": [
+        "appointment_times"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Contenido mínimo por política (DEF-016): sin nombre de paciente ni tratamiento."
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "capabilities": [
+        "payments"
+      ],
+      "receivesPatientData": false,
+      "dataCategories": [
+        "billing_contact"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Cobra a la clínica, no al paciente. No recibe datos de salud."
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry",
+      "capabilities": [
+        "error_tracking"
+      ],
+      "receivesPatientData": false,
+      "dataCategories": [
+        "error_traces_scrubbed"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Estaba sin beforeSend: los errores viajaban enteros. Saneado desde 2026-09-23 (lib/observability/sentry-scrub.ts, 20 pruebas). receivesPatientData pasa a false PORQUE el saneado lo impide, no porque no pudiera recibirlos."
+    },
+    {
+      "id": "upstash",
+      "name": "Upstash (Redis)",
+      "capabilities": [
+        "rate_limiting"
+      ],
+      "receivesPatientData": false,
+      "dataCategories": [
+        "hashed_identifiers"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Recibía teléfonos en claro como clave (send-otp:phone:18095551234). Hasheados con sal desde 2026-09-23. Sin el hash, su base sería un padrón de quién usa el sistema."
+    },
+    {
+      "id": "resend",
+      "name": "Resend",
+      "capabilities": [
+        "email"
+      ],
+      "receivesPatientData": false,
+      "dataCategories": [
+        "staff_email"
+      ],
+      "region": "unknown",
+      "dpaSigned": false,
+      "trainingOptOut": "n/a",
+      "notes": "Correo transaccional al equipo de la clinica (avisos de pago, invitaciones). No se envia correo a pacientes."
+    }
+  ]
+}

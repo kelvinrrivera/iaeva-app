@@ -279,7 +279,7 @@ export default function ChatbotConfigPage() {
                                     className="w-full h-56 bg-gray-50 border border-gray-200 rounded-xl p-6 text-xs font-mono leading-relaxed text-gray-600 outline-none focus:ring-4 focus:ring-violet-500/10 focus:border-violet-400 transition-all resize-none"
                                     value={jerga}
                                     onChange={(e) => setJerga(e.target.value)}
-                                    placeholder='Ej: - "El final" = Algo excelente, un corte perfecto'
+                                    placeholder='Ej: - "Ahorita" = Puede ser ya o en un rato: conviene confirmar la hora'
                                 />
                                 <p className="text-xs text-gray-400 font-medium flex items-center gap-2 italic">
                                     <Sparkles className="h-3 w-3 text-violet-500" />

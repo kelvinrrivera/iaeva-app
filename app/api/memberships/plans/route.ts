@@ -8,7 +8,7 @@ const createPlanSchema = z.object({
     name: z.string().min(1).max(100),
     description: z.string().max(500).optional(),
     totalServices: z.number().int().min(1).max(100),
-    price: z.number().nonnegative(),
+    priceMinor: z.number().nonnegative(),
     validityDays: z.number().int().positive().nullable().optional(),
     applicableServiceIds: z.array(z.string()).default([]),
     active: z.boolean().default(true),

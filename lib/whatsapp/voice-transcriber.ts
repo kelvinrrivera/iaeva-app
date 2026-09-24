@@ -8,6 +8,9 @@
  */
 
 import { createClient } from '@deepgram/sdk';
+import { GRAPH_BASE } from '@/lib/whatsapp/meta-graph';
+import { MAX_AUDIO_BYTES, transcriptionLanguage } from '@/lib/audio/policy';
+import { redactText } from '@/lib/privacy/redaction';
 
 const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
 
@@ -48,7 +51,7 @@ export async function downloadMetaAudio(mediaId: string): Promise<Buffer> {
   if (!accessToken) throw new Error('WHATSAPP_ACCESS_TOKEN not set');
 
   // Step 1: Get the temporary download URL
-  const metaRes = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
+  const metaRes = await fetch(`${GRAPH_BASE}/${mediaId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(15000),
   });
@@ -75,7 +78,23 @@ export async function downloadMetaAudio(mediaId: string): Promise<Buffer> {
     throw new Error(`Meta audio download failed: ${audioRes.status}`);
   }
 
+  // T26: se comprueba el tamaño ANTES de materializar el cuerpo.
+  //
+  // `arrayBuffer()` carga todo en memoria. Sin tope, un audio de 200 MB —enviado a
+  // propósito o por error— consume la memoria del proceso que atiende a todas las
+  // clínicas. La cabecera puede mentir, así que después se vuelve a comprobar el tamaño
+  // real.
+  const declaredLength = Number(audioRes.headers.get('content-length') ?? 0);
+  if (declaredLength > MAX_AUDIO_BYTES) {
+    throw new Error(`Audio demasiado grande: ${declaredLength} bytes`);
+  }
+
   const arrayBuffer = await audioRes.arrayBuffer();
+
+  if (arrayBuffer.byteLength > MAX_AUDIO_BYTES) {
+    throw new Error(`Audio demasiado grande: ${arrayBuffer.byteLength} bytes`);
+  }
+
   return Buffer.from(arrayBuffer);
 }
 
@@ -115,7 +134,18 @@ export async function downloadTwilioAudio(mediaUrl: string): Promise<Buffer> {
  * Uses Nova-3 model with Spanish language for best Dominican Spanish accuracy.
  * Deepgram accepts OGG/Opus natively — no conversion needed.
  */
-export async function transcribeAudio(audioBuffer: Buffer, mimeType: string = 'audio/ogg'): Promise<string | null> {
+export async function transcribeAudio(
+  audioBuffer: Buffer,
+  mimeType: string = 'audio/ogg',
+  /**
+   * Idiomas que la clínica declara atender (T26).
+   *
+   * Antes se fijaba `language: 'es'` para todos. Una frase en criollo producía una
+   * transcripción castellana **plausible y equivocada**, que es peor que un error: el
+   * agente la trata como si fuera lo que la persona dijo.
+   */
+  clinicLocales?: string[] | null,
+): Promise<string | null> {
   if (!DEEPGRAM_API_KEY) {
     console.error('[Voice Transcriber] DEEPGRAM_API_KEY not set');
     return null;
@@ -126,9 +156,27 @@ export async function transcribeAudio(audioBuffer: Buffer, mimeType: string = 'a
 
     const { result } = await deepgram.listen.prerecorded.transcribeFile(audioBuffer, {
       model: 'nova-3',
-      language: 'es',
+      // `null` = detección automática. Ver `transcriptionLanguage`.
+      ...(transcriptionLanguage(clinicLocales) !== null
+        ? { language: transcriptionLanguage(clinicLocales)! }
+        : { detect_language: true }),
       smart_format: true,
       punctuate: true,
+
+      // DEF-031 — Retención cero en el proveedor.
+      //
+      // Deepgram participa por defecto en su «Model Improvement Program»: sin este
+      // parámetro **retiene el audio y la transcripción para entrenar sus modelos**. Una
+      // nota de voz a una clínica lleva el motivo de consulta dicho en voz alta, con tono
+      // incluido; es el dato más sensible que maneja el producto.
+      //
+      // Con `mip_opt_out`, su documentación afirma que no almacena audio ni transcripción
+      // una vez devuelta la respuesta. Los metadatos de uso sí se conservan, pero no
+      // contienen contenido.
+      //
+      // Nota: esto es una afirmación del proveedor. Lo verificable desde aquí es que el
+      // parámetro se envía; lo que hace con él es materia del DPA (D-06).
+      mip_opt_out: true,
     });
 
     const transcript = result?.results?.channels?.[0]?.alternatives?.[0]?.transcript;
@@ -138,7 +186,10 @@ export async function transcribeAudio(audioBuffer: Buffer, mimeType: string = 'a
       return null;
     }
 
-    console.log('[Voice Transcriber] Transcribed:', transcript.substring(0, 100) + (transcript.length > 100 ? '...' : ''));
+    // DEF-006: antes se registraban 100 caracteres de la transcripción. Una nota de voz
+    // a una clínica suele explicar el motivo de consulta, así que su contenido es un dato
+    // de salud y no puede acabar en logs ni en Sentry.
+    console.log('[Voice Transcriber] Transcribed:', redactText(transcript));
     return transcript;
   } catch (error) {
     console.error('[Voice Transcriber] Deepgram transcription error:', error);

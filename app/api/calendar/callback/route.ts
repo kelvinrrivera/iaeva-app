@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { encryptSecret } from '@/lib/security/secret-box';
 import { getTokensFromCode } from '@/lib/integrations/google-calendar';
 import { prisma } from '@/lib/db';
 
@@ -23,12 +24,17 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get tokens from Google
-    const { refreshToken } = await getTokensFromCode(code);
+    if (!state) {
+      return NextResponse.redirect(
+        new URL('/dashboard/settings?calendar_error=missing_state', request.url)
+      );
+    }
 
-    // Find shop by state (temporary storage)
+    // El state se valida ANTES de canjear el código: pedirle tokens a Google para una
+    // petición que no vamos a aceptar regala un refresh token a quien lanzó el ataque.
     const shop = await prisma.shop.findFirst({
-      where: { language: state || undefined },
+      where: { googleOauthState: state },
+      select: { id: true, googleOauthStateExpiresAt: true },
     });
 
     if (!shop) {
@@ -37,14 +43,48 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (
+      !shop.googleOauthStateExpiresAt ||
+      shop.googleOauthStateExpiresAt.getTime() < Date.now()
+    ) {
+      // Caducado: se limpia para que no quede colgando.
+      await prisma.shop.update({
+        where: { id: shop.id },
+        data: { googleOauthState: null, googleOauthStateExpiresAt: null },
+      });
+      return NextResponse.redirect(
+        new URL('/dashboard/settings?calendar_error=state_expired', request.url)
+      );
+    }
+
+    // Uso único: se consume con compare-and-swap. Si dos callbacks llegan a la vez —o
+    // alguien reenvía el enlace—, solo el primero encuentra el state y sigue.
+    const consumed = await prisma.shop.updateMany({
+      where: { id: shop.id, googleOauthState: state },
+      data: { googleOauthState: null, googleOauthStateExpiresAt: null },
+    });
+
+    if (consumed.count !== 1) {
+      return NextResponse.redirect(
+        new URL('/dashboard/settings?calendar_error=state_already_used', request.url)
+      );
+    }
+
+    // Ya con el state consumido, se canjea el código.
+    const { refreshToken } = await getTokensFromCode(code);
+
     // Update shop with refresh token and enable sync
     await prisma.shop.update({
       where: { id: shop.id },
       data: {
-        googleCalendarRefreshToken: refreshToken,
+        // DEF-007: no se guarda en claro.
+        googleCalendarRefreshToken: encryptSecret(refreshToken, {
+          shopId: shop.id, field: 'googleCalendarRefreshToken',
+        }),
         googleCalendarSyncEnabled: true,
         googleCalendarSyncDirection: 'BIDIRECTIONAL',
-        language: 'es', // Reset language to default
+        // `language` ya no se toca: es el idioma con el que el bot escribe a los
+        // pacientes, no un almacén temporal.
       },
     });
 

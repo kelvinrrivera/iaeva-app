@@ -4,6 +4,7 @@
  */
 
 import { NextResponse, NextRequest } from 'next/server';
+import { evaluateJobHealth, summariseHealth, MONITORED_JOBS } from '@/lib/monitoring/cron-health';
 import { withOwnerAuth, type AdminUser } from '@/lib/admin-auth';
 import { db } from '@/lib/database';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
@@ -125,10 +126,34 @@ async function handler(admin: AdminUser, _req: NextRequest) {
     checkDeepgram(),
     checkSupabaseAuth(),
   ]);
+  // T29/MSG-05: salud de los trabajos programados.
+  //
+  // Un cron que FALLA deja una fila que alguien puede mirar. Un cron que NO CORRE no deja
+  // nada, y el silencio se parece demasiado a que todo va bien. Aquí se evalúa lo
+  // contrario: cuándo se esperaba una ejecución y no la hubo.
+  const cronHealth = await Promise.all(
+    MONITORED_JOBS.map(async (job) => {
+      const lastRun = await db.cronRun.findFirst({
+        where: { name: job.name },
+        orderBy: { startedAt: 'desc' },
+        select: { startedAt: true, finishedAt: true, status: true, itemsErrors: true },
+      });
+      return evaluateJobHealth(job, lastRun, new Date());
+    }),
+  );
+
+  const cronSummary = summariseHealth(cronHealth);
   const anyDown = results.some(r => r.status === 'down');
+
   return NextResponse.json({
-    overall: anyDown ? 'degraded' : 'ok',
+    // Un trabajo atrasado degrada el conjunto: si los recordatorios llevan dos días sin
+    // correr, el sistema no está «ok» aunque todos los proveedores respondan.
+    overall: anyDown || !cronSummary.healthy ? 'degraded' : 'ok',
     checks: results,
+    cron: {
+      healthy: cronSummary.healthy,
+      jobs: cronHealth,
+    },
     timestamp: new Date().toISOString(),
   });
 }

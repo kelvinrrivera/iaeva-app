@@ -1,0 +1,32 @@
+name: Cron — Dispatch outbox
+
+# T15: los mensajes se encolaban y nadie los consumía. Este workflow es la llave de
+# contacto de la cola.
+#
+# Cada 5 minutos: más frecuente no aporta —el encolado no es en tiempo real— y menos
+# retrasaría recordatorios que dependen de la hora.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Dispatch pending outbox messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call dispatch endpoint
+        run: |
+          set -euo pipefail
+          # `-f` hace que un 5xx sea un fallo del workflow: un cron que falla debe
+          # fallar de forma visible (DEF-015).
+          curl -sf -X GET "$APP_URL/api/cron/dispatch-outbox" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"

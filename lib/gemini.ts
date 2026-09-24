@@ -95,7 +95,7 @@ export const extractAppointmentInfo = async (text: string) => {
         date:    z.string().nullable().describe("Date in YYYY-MM-DD format"),
         time:    z.string().nullable().describe("Time in HH:mm format"),
         service: z.string().nullable().describe("Type of service"),
-        barber:  z.string().nullable().describe("Name of the barber"),
+        professional: z.string().nullable().describe("Name of the professional (dentist, therapist, specialist)"),
       }),
       prompt: `Extract appointment details from this Spanish text: "${text}"`,
     });

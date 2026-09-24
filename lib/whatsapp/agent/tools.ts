@@ -22,7 +22,10 @@ import { db } from '@/lib/database';
 import { getOptimizedSlots } from '@/lib/whatsapp/slot-optimizer';
 import { markHumanTakeover } from '@/lib/whatsapp/bot-control';
 import { to12h, formatDateTime12h, formatHHmm, formatYMD } from '@/lib/whatsapp/time-format';
+import { isSlotOverlapError } from '@/lib/booking/errors';
+import { createBooking } from '@/lib/booking/service';
 import { logToolCall } from '@/lib/tool-tracker';
+import { formatMoney, formatMinorUnits } from '@/lib/localization/money';
 
 // ──────────────────────────────────────────────────────────────────────────
 // Runtime context passed to every tool handler
@@ -33,6 +36,8 @@ export interface ToolContext {
   phoneNumber: string;
   clientId: string | null;
   shopTimezone: string;
+  /** T24/LOC-01: moneda de la clínica. Antes «RD$» estaba fijo en el código. */
+  shopCurrency: string;
   /**
    * Collected by the orchestrator across tool calls within one turn.
    * Mutable: tools update this so the LLM sees the latest state when
@@ -46,7 +51,8 @@ export interface ToolContext {
 export interface ScratchState {
   serviceId?: string;
   serviceName?: string;
-  servicePrice?: number;
+  /** Precio en unidades menores (DEF-002). Formatear con `formatMinorUnits`. */
+  servicePriceMinor?: number;
   serviceDuration?: number;
   /**
    * True ONLY when the client confirmed the service explicitly:
@@ -199,7 +205,7 @@ export function buildTools(ctx: ToolContext) {
 
           const service = await db.service.findFirst({
             where: { id: serviceId, shopId: ctx.shopId, isActive: true },
-            select: { id: true, name: true, price: true, duration: true },
+            select: { id: true, name: true, priceMinor: true, duration: true },
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
@@ -241,7 +247,7 @@ export function buildTools(ctx: ToolContext) {
 
           ctx.scratch.serviceId = service.id;
           ctx.scratch.serviceName = service.name;
-          ctx.scratch.servicePrice = service.price;
+          ctx.scratch.servicePriceMinor = service.priceMinor;
           ctx.scratch.serviceDuration = service.duration;
           ctx.scratch.professionalId = professionalRes.professional.id;
           ctx.scratch.professionalName = professionalRes.professional.name || undefined;
@@ -250,7 +256,7 @@ export function buildTools(ctx: ToolContext) {
 
           return {
             ok: true,
-            service: { id: service.id, name: service.name, price: service.price, duration: service.duration },
+            service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
             professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
             date,
             dateLabel: format(parseISO(`${date}T12:00:00`), "EEEE d 'de' MMMM", { locale: es }),
@@ -285,7 +291,7 @@ export function buildTools(ctx: ToolContext) {
           }
           const service = await db.service.findFirst({
             where: { id: serviceId, shopId: ctx.shopId, isActive: true },
-            select: { id: true, name: true, price: true, duration: true },
+            select: { id: true, name: true, priceMinor: true, duration: true },
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
@@ -306,7 +312,7 @@ export function buildTools(ctx: ToolContext) {
             if (slots.length > 0) {
               ctx.scratch.serviceId = service.id;
               ctx.scratch.serviceName = service.name;
-              ctx.scratch.servicePrice = service.price;
+              ctx.scratch.servicePriceMinor = service.priceMinor;
               ctx.scratch.serviceDuration = service.duration;
               ctx.scratch.professionalId = professionalRes.professional.id;
               ctx.scratch.professionalName = professionalRes.professional.name || undefined;
@@ -314,7 +320,7 @@ export function buildTools(ctx: ToolContext) {
               ctx.scratch.lastSlotsDate = dateStr;
               return {
                 ok: true,
-                service: { id: service.id, name: service.name, price: service.price, duration: service.duration },
+                service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
                 professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
                 firstAvailableDate: dateStr,
                 dateLabel: format(d, "EEEE d 'de' MMMM", { locale: es }),
@@ -402,34 +408,29 @@ export function buildTools(ctx: ToolContext) {
           });
           if (conflict) return { ok: false, error: 'slot_taken' };
 
-          const client = await db.client.upsert({
-            where: {
-              shopId_phoneNumber: {
-                shopId: ctx.shopId,
-                phoneNumber: ctx.phoneNumber,
-              },
-            },
-            update: { name: clientName },
-            create: {
-              shopId: ctx.shopId,
-              phoneNumber: ctx.phoneNumber,
-              name: clientName,
-              preferredContact: 'WHATSAPP',
-            },
+          // Reserva a través del servicio único (T10). El servicio recalcula el fin con
+          // la duración del catálogo y devuelve SLOT_TAKEN si la restricción de exclusión
+          // detecta que el hueco se ocupó entre la guarda de arriba y el insert.
+          const booking = await createBooking(db, { shopId: ctx.shopId }, {
+            professionalId: professionalRes.professional.id,
+            serviceId: service.id,
+            clientName,
+            clientPhone: ctx.phoneNumber,
+            startTime: start,
           });
 
-          const appt = await db.appointment.create({
-            data: {
-              shopId: ctx.shopId,
-              clientId: client.id,
-              clientName,
-              clientWhatsApp: ctx.phoneNumber,
-              serviceId: service.id,
-              professionalId: professionalRes.professional.id,
-              startTime: start,
-              endTime: end,
-              status: 'CONFIRMED',
-            },
+          if (!booking.ok) {
+            return {
+              ok: false,
+              error: booking.code === 'SLOT_TAKEN' ? 'slot_taken' : 'create_failed',
+            };
+          }
+
+          const appt = { id: booking.appointmentId };
+
+          const client = await db.client.findFirstOrThrow({
+            where: { shopId: ctx.shopId, phoneNumber: ctx.phoneNumber },
+            select: { id: true },
           });
 
           await db.client.update({
@@ -444,7 +445,7 @@ export function buildTools(ctx: ToolContext) {
           ctx.scratch.serviceId = undefined;
           ctx.scratch.serviceName = undefined;
           ctx.scratch.serviceDuration = undefined;
-          ctx.scratch.servicePrice = undefined;
+          ctx.scratch.servicePriceMinor = undefined;
 
           return {
             ok: true,
@@ -454,6 +455,14 @@ export function buildTools(ctx: ToolContext) {
             professional: professionalRes.professional.name,
           };
         } catch (err: any) {
+          // DEF-001. La guarda de conflicto de arriba deja una ventana de carrera; la
+          // restricción de exclusión en BD la cierra. Cuando dispara, el resultado de
+          // negocio es el mismo que el de la guarda previa: el hueco ya está ocupado.
+          // Devolver 'slot_taken' permite al agente ofrecer otro horario en lugar de
+          // responder con un fallo genérico al paciente.
+          if (isSlotOverlapError(err)) {
+            return { ok: false, error: 'slot_taken' };
+          }
           return { ok: false, error: 'create_failed', details: err?.message };
         }
       },
@@ -535,7 +544,7 @@ export function buildTools(ctx: ToolContext) {
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
           ctx.scratch.serviceId = appt.service?.id;
           ctx.scratch.serviceName = appt.service?.name;
-          ctx.scratch.servicePrice = appt.service?.price;
+          ctx.scratch.servicePriceMinor = appt.service?.priceMinor;
           ctx.scratch.serviceDuration = appt.service?.duration;
           ctx.scratch.professionalId = appt.professional?.id;
           ctx.scratch.professionalName = appt.professional?.name ?? undefined;
@@ -555,7 +564,7 @@ export function buildTools(ctx: ToolContext) {
 
     /**
      * Resolve a service the client mentioned by name (text). Use this when the
-     * client writes the service literally — "quiero un corte clásico", "fade",
+     * client writes the service literally — "quiero una limpieza dental", "consulta",
      * "barba y corte". Returns the matched service AND sets the confirmation
      * flag in scratch so downstream tools accept it.
      *
@@ -567,12 +576,12 @@ export function buildTools(ctx: ToolContext) {
       inputSchema: z.object({
         clientText: z
           .string()
-          .describe('Texto literal del cliente con el nombre del servicio (ej. "quiero un fade", "corte clásico").'),
+          .describe('Texto literal del cliente con el nombre del servicio (ej. "quiero una limpieza", "consulta general").'),
       }),
       execute: async ({ clientText }) => {
         const services = await db.service.findMany({
           where: { shopId: ctx.shopId, isActive: true },
-          select: { id: true, name: true, price: true, duration: true },
+          select: { id: true, name: true, priceMinor: true, duration: true },
         });
         if (services.length === 0) return { ok: false, error: 'no_services' };
 
@@ -618,7 +627,7 @@ export function buildTools(ctx: ToolContext) {
         // Confirmed match — set flag in scratch
         ctx.scratch.serviceId = top.service.id;
         ctx.scratch.serviceName = top.service.name;
-        ctx.scratch.servicePrice = top.service.price;
+        ctx.scratch.servicePriceMinor = top.service.priceMinor;
         ctx.scratch.serviceDuration = top.service.duration;
         ctx.scratch.serviceConfirmedByClient = true;
 
@@ -628,7 +637,7 @@ export function buildTools(ctx: ToolContext) {
           service: {
             id: top.service.id,
             name: top.service.name,
-            price: top.service.price,
+            price: top.service.priceMinor,
             duration: top.service.duration,
           },
         };
@@ -654,13 +663,13 @@ export function buildTools(ctx: ToolContext) {
         }
         const services = await db.service.findMany({
           where: { shopId: ctx.shopId, isActive: true },
-          orderBy: { price: 'asc' },
+          orderBy: { priceMinor: 'asc' },
         });
         if (services.length === 0) return { ok: false, error: 'no_services' };
         const rows = services.slice(0, 10).map(s => ({
           id: `service:${s.id}`,
           title: s.name.slice(0, 24),
-          description: `RD$${s.price} · ${s.duration}min`,
+          description: `${formatMinorUnits(s.priceMinor, ctx.shopCurrency)} · ${s.duration}min`,
         }));
         ctx.pendingInteractive = {
           kind: 'list',

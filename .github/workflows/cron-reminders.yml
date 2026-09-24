@@ -10,9 +10,13 @@ jobs:
     name: Trigger reminder cron
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: Call reminders endpoint
         run: |
-          curl -sf -X GET "${{ secrets.APP_URL }}/api/cron/reminders" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -w "\nHTTP %{http_code}" || echo "Request failed"
+          set -euo pipefail
+          curl -sf -X GET "$APP_URL/api/cron/reminders" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"

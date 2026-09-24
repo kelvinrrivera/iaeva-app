@@ -7,6 +7,14 @@ vi.mock('@/lib/database', () => ({
     shop: {
       findFirst: vi.fn(),
       findUnique: vi.fn(),
+      // La ruta reutiliza el shop ya resuelto para deduplicar (DEF-009), en lugar de
+      // repetir la búsqueda con criterios que podrían divergir.
+      findUniqueOrThrow: vi.fn(),
+    },
+    // DEF-009: bandeja de eventos entrantes. La ruta deduplica antes de trabajar.
+    inboundEvent: {
+      create: vi.fn(),
+      findFirstOrThrow: vi.fn(),
     },
     whatsAppConversation: {
       findUnique: vi.fn(),
@@ -171,6 +179,13 @@ describe('Meta WhatsApp Webhook', () => {
       expect(response.status).toBe(200);
     });
 
+    // 15 s en vez de los 5 por defecto. **No es lentitud del código probado**: todo está
+    // mockeado y las aserciones no cambian. Es que este es el primer caso del fichero que
+    // importa `webhook/route`, así que paga la transformación de la ruta y su cadena
+    // dentro de su propio presupuesto de tiempo. Aislado tarda ~2 s; con la suite entera
+    // en paralelo compitiendo por CPU, pasaba de 5 s y fallaba de forma reproducible.
+    //
+    // La alternativa —subir el timeout global— escondería lentitud real en otros tests.
     it('processes text message and routes to chatbot', async () => {
       const { POST } = await import('@/app/api/whatsapp/webhook/route');
       const { db } = await import('@/lib/database');
@@ -180,6 +195,17 @@ describe('Meta WhatsApp Webhook', () => {
         id: 'shop_1',
         name: 'TestShop',
         memberships: [],
+      } as any);
+      // La ruta reutiliza el shop resuelto durante la deduplicación (DEF-009).
+      vi.mocked(db.shop.findUniqueOrThrow).mockResolvedValue({
+        id: 'shop_1',
+        name: 'TestShop',
+        memberships: [],
+      } as any);
+      // Evento nuevo: `create` tiene éxito, así que no es duplicado y se procesa.
+      vi.mocked(db.inboundEvent.create).mockResolvedValue({
+        id: 'evt_1',
+        status: 'pending',
       } as any);
 
       const body = {
@@ -211,7 +237,7 @@ describe('Meta WhatsApp Webhook', () => {
           clientName: 'Juan',
         })
       );
-    });
+    }, 15_000);
 
     it('handles rate limiting', async () => {
       const { POST } = await import('@/app/api/whatsapp/webhook/route');

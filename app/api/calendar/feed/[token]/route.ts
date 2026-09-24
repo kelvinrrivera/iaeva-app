@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { buildIcsEventFields } from '@/lib/integrations/ics-content';
 
 function formatICSDate(date: Date): string {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -72,11 +73,19 @@ export async function GET(
 
   // Build ICS content
   const events = appointments.map(apt => {
-    const summary = escapeICS(`${apt.service.name} - ${apt.clientName}`);
-    // Omit WhatsApp number and free-text notes from public feed to protect client PII
-    const description = escapeICS(
-      `Servicio: ${apt.service.name}\nCliente: ${apt.clientName}${apt.professional ? `\nBarbero: ${apt.professional.name}` : ''}`
-    );
+    // DEF-016: mínimo dato por defecto.
+    //
+    // Antes el evento llevaba «Limpieza dental - María González» en SUMMARY y el nombre
+    // del paciente en DESCRIPTION. Una URL ICS se pega en Google/Apple/Outlook y desde ahí
+    // el contenido queda replicado en la cuenta personal de quien la añadió, sincronizado
+    // a su teléfono y visible en notificaciones de pantalla bloqueada. El enlace se
+    // reenvía con facilidad y el token no caduca.
+    const { summary, description } = buildIcsEventFields({
+      clientName: apt.clientName,
+      serviceName: apt.service?.name,
+      professionalName: apt.professional?.name,
+      locationName: null,
+    });
 
     return [
       'BEGIN:VEVENT',
@@ -109,7 +118,8 @@ export async function GET(
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': `attachment; filename="${shop.name.replace(/[^a-zA-Z0-9]/g, '_')}_citas.ics"`,
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      // `private`: el feed es específico de una clínica; no debe quedar en cachés compartidas.
+      'Cache-Control': 'private, no-cache, no-store, must-revalidate',
     },
   });
 }
