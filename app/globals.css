@@ -1,30 +1,65 @@
 @import "tailwindcss";
 
 @theme {
-  /* Luxury Tech Color System */
-  --color-background: #F5F7FA;
-  --color-foreground: #1C1F26;
-  --color-primary: #0E2A47;
-  --color-primary-dark: #091C2E;
-  --color-accent: #A61E2E;
-  --color-accent-hover: #8B1826;
-  --color-charcoal: #1C1F26;
-  --color-ui: #F5F7FA;
+  /* ── Identidad de IAEVA ───────────────────────────────────────────────────
+   *
+   * Tomada de `tailwind.config.ts` de la landing (iaeva.com), que es la fuente
+   * canónica de marca. Antes aquí había una paleta «Luxury Tech» de azul marino y
+   * burdeos, heredada de Domicita, la barbería de la que viene este código. Ese
+   * burdeos no aparece en ninguna parte de la landing.
+   *
+   * El logo es un degradado de verde esmeralda a azul pasando por teal y cian.
+   * De ahí salen estos colores.
+   *
+   * ## Por qué el primario NO es el cian del logo
+   *
+   * `#0EA5E9` es el color de marca, pero **no pasa WCAG AA**: 2.77:1 sobre
+   * blanco, y 2.77:1 con texto blanco encima. Usarlo en botones o texto dejaría
+   * la interfaz ilegible para quien tenga poca visión — y esta pantalla la usa
+   * recepción durante toda la jornada.
+   *
+   * Así que el cian queda para marca y superficies grandes, y el primario de
+   * interfaz es `#0369A1` (5.93:1), que es el mismo azul un paso más oscuro: se
+   * lee como la misma marca y sí es legible.
+   */
+
+  --color-background: #F0F9FF;   /* iaeva bg-light */
+  --color-foreground: #0F172A;
+
+  /* Primario de interfaz: botones, enlaces, foco. Contraste 5.93:1. */
+  --color-primary: #0369A1;
+  --color-primary-dark: #075985;
+
+  /* Cian de marca. Para logotipo, degradados y superficies grandes.
+   * NO usar como color de texto ni de fondo de botón: 2.77:1. */
+  --color-brand: #0EA5E9;
+  --color-brand-light: #7DD3FC;
+
+  /* Acento: teal del centro del logo. 3.74:1 — vale para iconos y bordes,
+   * no para texto pequeño. */
+  --color-accent: #0D9488;
+  --color-accent-hover: #0F766E;
+
+  /* Verde profundo del extremo del logo. 7.44:1, legible como texto. */
+  --color-brand-deep: #03623F;
+
+  --color-charcoal: #0F172A;
+  --color-ui: #F0F9FF;
 
   /* Standard Tailwind variables */
-  --color-border: #E5E7EB;
-  --color-input: #E5E7EB;
-  --color-ring: #0E2A47;
+  --color-border: #E2E8F0;
+  --color-input: #E2E8F0;
+  --color-ring: #0369A1;
   --color-card: #FFFFFF;
-  --color-card-foreground: #1C1F26;
-  --color-muted: #F5F7FA;
-  --color-muted-foreground: #4B5563;
-  --color-destructive: #EF4444;
+  --color-card-foreground: #0F172A;
+  --color-muted: #F0F9FF;
+  --color-muted-foreground: #475569;
+  --color-destructive: #DC2626;
   --color-destructive-foreground: #FFFFFF;
   --color-popover: #FFFFFF;
-  --color-popover-foreground: #1C1F26;
-  --color-secondary: #F5F7FA;
-  --color-secondary-foreground: #1C1F26;
+  --color-popover-foreground: #0F172A;
+  --color-secondary: #F0F9FF;
+  --color-secondary-foreground: #0F172A;
 
   /* Radius - standardized to 16px */
   --radius: 1rem;
@@ -94,7 +129,7 @@ html {
 
 /* Enhanced focus states - softened for premium feel */
 *:focus-visible {
-  outline: 2px solid rgba(14, 42, 71, 0.45);
+  outline: 2px solid rgba(3, 105, 161, 0.45);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -106,7 +141,7 @@ html {
   left: 1rem;
   z-index: 9999;
   padding: 0.5rem 1rem;
-  background: #0E2A47;
+  background: #0369A1;
   color: white;
   font-size: 0.875rem;
   font-weight: 700;
@@ -125,14 +160,19 @@ html {
    Enhanced animations and utilities
    ========================================== */
 
-/* Luxury button - Enhanced */
+/* Botón de acento (teal de marca) */
 .btn-accent-luxury {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #A61E2E 0%, #8B1826 100%);
+  /* Teal de marca, un paso más oscuro que `--color-accent`.
+   *
+   * #0D9488 con texto blanco da 3.74:1 y **no pasa WCAG AA** para texto normal, que es
+   * justo lo que llevan estos botones. #0F766E da 5.47:1 y se lee como el mismo color.
+   * El extremo del gradiente baja a #115E59 (7.58:1). */
+  background: linear-gradient(135deg, #0F766E 0%, #115E59 100%);
   color: white;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 16px rgba(166, 30, 46, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(13, 148, 136, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .btn-accent-luxury::after {
@@ -152,8 +192,8 @@ html {
 }
 
 .btn-accent-luxury:hover {
-  background: linear-gradient(135deg, #8B1826 0%, #6D1220 100%);
-  box-shadow: 0 8px 28px rgba(166, 30, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, #115E59 0%, #134E4A 100%);
+  box-shadow: 0 8px 28px rgba(13, 148, 136, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transform: translateY(-2px);
 }
 
@@ -174,15 +214,15 @@ html {
 
 /* Primary button variant */
 .btn-primary-luxury {
-  background: linear-gradient(135deg, #0E2A47 0%, #091C2E 100%);
+  background: linear-gradient(135deg, #0369A1 0%, #075985 100%);
   color: white;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 16px rgba(14, 42, 71, 0.25);
+  box-shadow: 0 4px 16px rgba(3, 105, 161, 0.25);
 }
 
 .btn-primary-luxury:hover {
-  background: linear-gradient(135deg, #1A3D5F 0%, #0E2A47 100%);
-  box-shadow: 0 8px 28px rgba(14, 42, 71, 0.3);
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+  box-shadow: 0 8px 28px rgba(3, 105, 161, 0.3);
   transform: translateY(-2px);
 }
 
@@ -192,11 +232,11 @@ html {
   border: 1px solid #E5E7EB;
   border-radius: 1.5rem;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 12px rgba(14, 42, 71, 0.06);
+  box-shadow: 0 2px 12px rgba(3, 105, 161, 0.06);
 }
 
 .card-luxury:hover {
-  box-shadow: 0 12px 40px rgba(14, 42, 71, 0.12);
+  box-shadow: 0 12px 40px rgba(3, 105, 161, 0.12);
   transform: translateY(-4px);
 }
 
@@ -210,8 +250,8 @@ html {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(166, 30, 46, 0.2); }
-  50% { box-shadow: 0 0 40px rgba(166, 30, 46, 0.4); }
+  0%, 100% { box-shadow: 0 0 20px rgba(13, 148, 136, 0.2); }
+  50% { box-shadow: 0 0 40px rgba(13, 148, 136, 0.4); }
 }
 
 @keyframes shimmer {
@@ -292,11 +332,11 @@ html {
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 8px 32px rgba(14, 42, 71, 0.08);
+  box-shadow: 0 8px 32px rgba(3, 105, 161, 0.08);
 }
 
 .glass-dark-enhanced {
-  background: rgba(14, 42, 71, 0.1);
+  background: rgba(3, 105, 161, 0.1);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -307,14 +347,14 @@ html {
    ========================================== */
 
 .text-gradient-primary {
-  background: linear-gradient(135deg, #0E2A47 0%, #2A5278 100%);
+  background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .text-gradient-accent {
-  background: linear-gradient(135deg, #A61E2E 0%, #C4263A 100%);
+  background: linear-gradient(135deg, #0D9488 0%, #14B8A6 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -360,22 +400,22 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: #F5F7FA;
+  background: #F0F9FF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #0E2A47;
+  background: #0369A1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #091C2E;
+  background: #075985;
 }
 
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #0E2A47 #F5F7FA;
+  scrollbar-color: #0369A1 #F0F9FF;
 }
 
 /* ==========================================
@@ -384,13 +424,13 @@ html {
 
 *:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(14, 42, 71, 0.2);
+  box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.2);
   border-radius: 4px;
 }
 
 button:focus-visible,
 a:focus-visible {
-  box-shadow: 0 0 0 3px rgba(166, 30, 46, 0.3);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.3);
 }
 
 @keyframes skeleton-shimmer {

@@ -2,7 +2,7 @@
 
 import Avatar from 'boring-avatars';
 
-const PALETTE = ['#0E2A47', '#1B4D80', '#2C7DA0', '#A9D6E5', '#FFB703'];
+const PALETTE = ['#0369A1', '#1B4D80', '#2C7DA0', '#A9D6E5', '#FFB703'];
 
 interface Props {
     name: string | null;

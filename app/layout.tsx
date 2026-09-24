@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -84,14 +84,30 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL("https://iaevas.do"),
   icons: {
+    // SVG primero: escala en cualquier tamaño. Los PNG son para quien no lo soporta,
+    // y el apple-touch-icon porque iOS ignora el SVG al añadir a pantalla de inicio.
     icon: [
       { url: '/logo-icon.svg', type: 'image/svg+xml' },
+      { url: '/brand/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/brand/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
     ],
-    apple: '/logo-icon.svg',
+    apple: [
+      { url: '/brand/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
   verification: {
     google: "your-google-verification-code",
   },
+};
+
+/**
+ * Color de la barra del navegador en móvil.
+ *
+ * Se usa el azul de interfaz (#0369A1) y no el cian de marca: en Android tiñe la barra
+ * de estado, y el texto blanco del sistema encima del cian no se lee (2.77:1).
+ */
+export const viewport: Viewport = {
+  themeColor: '#0369A1',
 };
 
 export default function RootLayout({

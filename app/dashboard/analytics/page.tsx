@@ -33,7 +33,10 @@ interface AnalyticsData {
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const PIE_CHECKUPS = ['#0E2A47', '#A61E2E', '#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777', '#0891b2'];
+// Paleta de los gráficos: empieza por los colores de marca (azul, teal, cian) y sigue
+// con tonos que se distinguen entre sí, también para quien no percibe el color igual —
+// no basta con que sean bonitos, tienen que ser diferenciables.
+const PIE_CHECKUPS = ['#0369A1', '#0D9488', '#0EA5E9', '#03623F', '#d97706', '#7c3aed', '#db2777', '#64748b'];
 
 /* ── Helpers ── */
 function formatRD(value: number) {
@@ -225,15 +228,15 @@ export default function AnalyticsPage() {
             <AreaChart data={dailyChartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0E2A47" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#0E2A47" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#0369A1" stopOpacity={0.15} />
+                  <stop offset="95%" stopColor="#0369A1" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip content={<RevenueTooltip />} />
-              <Area type="monotone" dataKey="revenue" stroke="#0E2A47" strokeWidth={2.5} fill="url(#revenueGradient)" />
+              <Area type="monotone" dataKey="revenue" stroke="#0369A1" strokeWidth={2.5} fill="url(#revenueGradient)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -263,7 +266,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="hour" tick={{ fontSize: 9, fill: '#9ca3af' }} tickLine={false} axisLine={false} />
                 <YAxis tick={{ fontSize: 9, fill: '#9ca3af' }} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip formatter={(v) => [`${v} citas`, 'Citas'] as [string, string]} contentStyle={{ borderRadius: 12, fontSize: 11, fontWeight: 700 }} />
-                <Bar dataKey="citas" fill="#0E2A47" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="citas" fill="#0369A1" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -278,7 +281,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} />
                 <YAxis tick={{ fontSize: 9, fill: '#9ca3af' }} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip formatter={(v) => [`${v} citas`, 'Citas'] as [string, string]} contentStyle={{ borderRadius: 12, fontSize: 11, fontWeight: 700 }} />
-                <Bar dataKey="citas" fill="#A61E2E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="citas" fill="#0D9488" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

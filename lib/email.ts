@@ -39,7 +39,7 @@ export async function sendInvitationEmail(params: {
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%;">
         <tr>
-          <td style="background:#0E2A47;padding:24px 32px;">
+          <td style="background:#0369A1;padding:24px 32px;">
             <h1 style="color:#ffffff;margin:0;font-size:22px;">IAEVA</h1>
           </td>
         </tr>
@@ -53,7 +53,7 @@ export async function sendInvitationEmail(params: {
               Haz clic en el botón de abajo para aceptar la invitación. El enlace expira en 72 horas.
             </p>
             <a href="${inviteLink}"
-               style="display:inline-block;background:#A61E2E;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
+               style="display:inline-block;background:#0D9488;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
               Aceptar invitación
             </a>
             <p style="color:#999;font-size:12px;margin:24px 0 0;">
@@ -98,10 +98,10 @@ export async function sendPaymentFailedEmail(params: {
 
   const actionBlock = invoiceUrl
     ? `<a href="${invoiceUrl}"
-         style="display:inline-block;background:#A61E2E;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
+         style="display:inline-block;background:#0D9488;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
         Actualizar método de pago
       </a>`
-    : `<p style="color:#555;font-size:15px;">Por favor accede a tu cuenta en <a href="https://iaeva.com/dashboard" style="color:#A61E2E;">IAEVA</a> para actualizar tu método de pago.</p>`;
+    : `<p style="color:#555;font-size:15px;">Por favor accede a tu cuenta en <a href="https://iaeva.com/dashboard" style="color:#0D9488;">IAEVA</a> para actualizar tu método de pago.</p>`;
 
   const html = `
 <!DOCTYPE html>
@@ -112,13 +112,13 @@ export async function sendPaymentFailedEmail(params: {
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%;">
         <tr>
-          <td style="background:#0E2A47;padding:24px 32px;">
+          <td style="background:#0369A1;padding:24px 32px;">
             <h1 style="color:#ffffff;margin:0;font-size:22px;">IAEVA</h1>
           </td>
         </tr>
         <tr>
           <td style="padding:32px;">
-            <h2 style="color:#A61E2E;font-size:20px;margin:0 0 16px;">Problema con tu pago</h2>
+            <h2 style="color:#0D9488;font-size:20px;margin:0 0 16px;">Problema con tu pago</h2>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 12px;">
               Hubo un problema procesando el pago de la suscripción de <strong>${shopName}</strong> en IAEVA.
             </p>

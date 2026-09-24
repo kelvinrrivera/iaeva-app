@@ -5,8 +5,12 @@
  * Provides consistent styling across the application while
  * allowing niche-specific variations.
  *
- * Design Philosophy: "Luxury Tech" - Premium, minimal, professional
- * Inspired by Calendly, adapted for health & aesthetics businesses
+ * Los colores base salen de la identidad de IAEVA (`tailwind.config.ts` de la landing,
+ * que es la fuente canónica): azul #0369A1, teal #0D9488, cian #0EA5E9.
+ *
+ * Antes eran los de Domicita —azul marino y burdeos—, de la barbería de la que procede
+ * este código. Los hex se sustituyeron; estos comentarios también, porque describían
+ * colores que ya no están.
  *
  * Niches supported:
  * - DENTAL_CLINIC: Blue theme
@@ -19,28 +23,35 @@
 import type { ShopType } from '@prisma/client';
 
 // ==========================================
-// LUXURY TECH PALETTE
+// PALETA DE MARCA
 // ==========================================
 
 /**
- * Premium color palette - "Luxury Tech"
- * Deep navy inspired by Dominican Republic blue
- * Elegant red for strategic CTAs only
+ * Paleta de IAEVA.
+ *
+ * El nombre `luxuryPalette` se conserva porque lo importan `Button`, `Card` y `Badge`;
+ * renombrarlo sería un cambio mecánico sin valor. Lo que describe ya no es «lujo», sino
+ * la identidad de la marca.
+ *
+ * **El cian #0EA5E9 no se usa como color de texto ni de fondo de botón**: 2.77:1 sobre
+ * blanco no pasa WCAG AA. Está aquí como `primary.lighter`, para superficies y acentos
+ * grandes.
  */
 export const luxuryPalette = {
-  // Primary - Deep navy blue
+  // Azul de marca. `base` es el que pasa contraste (5.93:1).
   primary: {
-    base: '#0E2A47' as const,
-    light: '#1A3D5F' as const,
-    lighter: '#2A5278' as const,
-    dark: '#091C2E' as const,
+    base: '#0369A1' as const,
+    light: '#0284C7' as const,
+    lighter: '#0EA5E9' as const,
+    dark: '#075985' as const,
   },
 
-  // Accent - Elegant red (STRATEGIC USE ONLY - CTAs)
+  // Teal del centro del logotipo. 3.74:1: vale para iconos, bordes y texto grande;
+  // no para texto pequeño sobre blanco.
   accent: {
-    base: '#A61E2E' as const,
-    hover: '#8B1826' as const,
-    light: '#C4263A' as const,
+    base: '#0D9488' as const,
+    hover: '#0F766E' as const,
+    light: '#14B8A6' as const,
   },
 
   // Neutrals
@@ -50,7 +61,7 @@ export const luxuryPalette = {
     gray600: '#4B5563' as const, // Secondary text
     gray400: '#9CA3AF' as const, // Tertiary text
     gray200: '#E5E7EB' as const, // Borders
-    ui: '#F5F7FA' as const, // Backgrounds
+    ui: '#F0F9FF' as const, // Fondo de marca (iaeva bg-light)
   },
 
   // Semantic colors
