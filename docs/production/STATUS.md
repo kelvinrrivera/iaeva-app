@@ -63,11 +63,10 @@ verificadas: **T00–T31 y T36–T49**. Lo que queda no es código.
 
 ### Lo que bloquea el despliegue
 
-1. **Política de Realtime en Supabase** — `REALTIME-AUTHORIZATION.md`. No se puede aplicar
-   por migración (`realtime.messages` es de otro rol). Sin ella el tiempo real está apagado
-   por diseño; la bandeja funciona por recarga.
+1. ~~Política de Realtime en Supabase~~ — **aplicada y verificada** el 2026-09-24.
 2. **Revisor independiente para T31** — escribí el código que las pruebas verifican.
-3. **Confirmar los cambios en git** — T40–T49 viven como cambios locales sobre `6887dde`.
+3. ~~Confirmar los cambios en git~~ — **commiteado** en `feat/produccion-t00-t49`
+   (`d2c64a9`, `50d0dbd`). **Sin push**: pendiente de autorización.
 4. **T32–T35** — dossiers para **el resto de mercados**, estudio piloto y release. Dependen
    de asesoría jurídica local. **No bloquean RD**, que ya está habilitado.
 
@@ -2677,13 +2676,22 @@ y se paga a propósito: perder el control del canal no significa perder el conte
 `leaksContent()` es un guardia de forma para que el día que alguien añada un campo lo vea
 el test antes que un paciente.
 
-**⚠️ BLOQUEO DE DESPLIEGUE: la política de Realtime no se pudo aplicar por migración.**
-`realtime.messages` pertenece a `supabase_realtime_admin`; el rol de la aplicación falla con
-«must be owner of table messages». **Hay que aplicarla a mano desde el panel de Supabase**
-con el SQL de `docs/production/REALTIME-AUTHORIZATION.md`. Mientras tanto,
-`checkRealtimeAuthorization()` consulta `pg_policies` y **mantiene el tiempo real apagado**:
-falla cerrado. La bandeja funciona por recarga manual. Una bandeja un poco más lenta es un
-inconveniente; un canal donde una clínica escucha a otra es una brecha.
+**Política de Realtime: ✅ aplicada el 2026-09-24** y verificada con
+`scripts/verify-schema.ts`. Probada además contra la base real en sus cuatro casos: un
+miembro activo entra en su clínica, no entra en una ajena, un usuario sin membresía no
+entra, y un topic fuera del prefijo no entra.
+
+**El bloqueo lo causaba un error mío en el SQL.** El documento incluía
+`ALTER TABLE realtime.messages ENABLE ROW LEVEL SECURITY`, que es **innecesario** —RLS ya
+viene activado ahí, Supabase lo documenta— y que, al pertenecer la tabla a
+`supabase_realtime_admin`, falla con `42501` y **aborta la transacción entera**, arrastrando
+el `CREATE POLICY`, que sí tiene permiso. Quitando esa línea la política se crea sin
+problema, tanto desde el panel como por conexión directa. Corregido en
+`REALTIME-AUTHORIZATION.md` con el aviso explicado.
+
+`checkRealtimeAuthorization()` sigue consultando `pg_policies` en cada arranque y falla
+cerrado si la política desaparece: una bandeja un poco más lenta es un inconveniente; un
+canal donde una clínica escucha a otra es una brecha.
 
 **Reconciliación.** Eventos repetidos (Supabase reenvía al reconectar), desordenados (la red
 no garantiza orden) y huecos. Ante un hueco **no se rellena adivinando**: se recarga desde
