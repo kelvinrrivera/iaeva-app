@@ -1,5 +1,22 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+/**
+ * Id ficticio de app de Meta, fijado **antes** de los imports.
+ *
+ * `vi.hoisted` se eleva por encima de los `import`, que es lo que hace falta: el módulo
+ * bajo prueba lee `META_APP_ID` al cargarse, así que un `stubEnv` después del import
+ * llegaría tarde.
+ *
+ * El valor es inventado a propósito. Antes el test usaba
+ * `process.env.META_APP_ID || '1599970834652215'` —el mismo id cableado que tenía el
+ * módulo (DEF-047)— y un test que reproduce el valor por defecto del código no puede
+ * detectar que ese valor por defecto está mal.
+ */
+const META_APP_ID = vi.hoisted(() => {
+  process.env.META_APP_ID = '000000000000000';
+  return '000000000000000';
+});
+
 vi.mock('@/lib/database', () => ({
   db: { shop: { findUnique: vi.fn() } },
 }));
@@ -23,7 +40,7 @@ const mockShop = (overrides: any = {}) => ({
   ...overrides,
 });
 
-const META_APP_ID = process.env.META_APP_ID || '1599970834652215';
+
 
 describe('runHealthCheck', () => {
   beforeEach(() => {
@@ -176,5 +193,44 @@ describe('runHealthCheck', () => {
     const result = await runHealthCheck('S1');
     expect(result.ready).toBe(false);
     expect(result.critical.map(c => c.code)).toContain('NO_PHONE_NUMBER');
+  });
+
+  /**
+   * DEF-047: sin `META_APP_ID` no se adivina uno.
+   *
+   * El módulo tenía un id cableado como valor por defecto. Se compara contra las apps
+   * suscritas al webhook de la clínica, así que un id ajeno **nunca coincide**: el
+   * chequeo informaba `SUBSCRIPTION_LOST` en cada ciclo y el auto-reparador intentaba
+   * resuscribir una app que no es la nuestra. Y lo hacía en silencio, con aspecto de
+   * estar configurado.
+   */
+  it('no adivina el app id cuando falta la configuración', async () => {
+    vi.stubEnv('META_APP_ID', '');
+    vi.stubEnv('NEXT_PUBLIC_APP_ID', '');
+    vi.resetModules();
+
+    vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
+    vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'sysuser' } as never);
+    vi.mocked(graph.getPhoneNumberStatus).mockResolvedValue({
+      status: 'CONNECTED', health_status: { can_send_message: 'AVAILABLE' },
+    } as never);
+    vi.mocked(graph.getWabaInfo).mockResolvedValue({
+      primary_funding_id: 'FUND1', business_verification_status: 'verified',
+      health_status: { can_send_message: 'AVAILABLE' },
+    } as never);
+
+    const { runHealthCheck: sinAppId } = await import('@/lib/whatsapp/health-check');
+    const result = await sinAppId('S1');
+
+    // No se declara sano, y lo que falta se dice.
+    expect(result.ready).toBe(false);
+    expect(result.critical.length).toBeGreaterThan(0);
+    expect(JSON.stringify(result.critical)).toMatch(/META_APP_ID/);
+
+    // Y **no** se consulta la suscripción: no hay contra qué comparar.
+    expect(graph.getSubscribedApps).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 });

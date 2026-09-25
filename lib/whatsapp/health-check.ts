@@ -4,7 +4,21 @@ import { getPhoneNumberStatus, getWabaInfo, getSubscribedApps, verifyToken } fro
 import type { HealthCheckResult, Blocker, Issue } from './health-types';
 
 const SYSTEM_USER_TOKEN = process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
-const META_APP_ID = process.env.META_APP_ID || process.env.NEXT_PUBLIC_APP_ID || '1599970834652215';
+/**
+ * Id de la app de Meta.
+ *
+ * **Sin valor por defecto, a propósito** (DEF-047). Antes esta línea terminaba en
+ * `|| '1599970834652215'`, un id cableado heredado del proyecto del que procede este
+ * código.
+ *
+ * El daño no era teórico: este id se compara contra las apps suscritas al webhook de la
+ * clínica. Con un id ajeno **nunca coincide**, así que el chequeo informaba
+ * `SUBSCRIPTION_LOST` en cada ciclo y el auto-reparador intentaba resuscribir una app que
+ * no es la nuestra. Y lo hacía en silencio, con aspecto de estar configurado.
+ *
+ * `null` cuando falta: el chequeo lo reporta como configuración ausente, que es lo que es.
+ */
+const META_APP_ID = process.env.META_APP_ID || process.env.NEXT_PUBLIC_APP_ID || null;
 
 const REQUIRED_FIELDS_CLOUD = ['messages', 'message_template_status_update'];
 const REQUIRED_FIELDS_COEX = ['messages', 'smb_message_echoes', 'message_template_status_update'];
@@ -120,6 +134,27 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
   }
 
   // Checks 3-4: subscribed_apps + subscribed_fields
+  //
+  // Sin id de app no se puede saber si la suscripción es nuestra. Comparar contra un id
+  // que no es el de esta instalación daría siempre «no suscrita», y el auto-reparador
+  // trabajaría sobre la app equivocada.
+  if (!META_APP_ID) {
+    critical.push({
+      code: 'NO_PHONE_NUMBER',
+      severity: 'critical',
+      message:
+        'Falta configurar META_APP_ID. Sin él no se puede comprobar la suscripción del ' +
+        'webhook ni repararla.',
+    });
+
+    return {
+      canReceive: false,
+      canSend: false,
+      ready: false,
+      critical, warnings, recoverable,
+    };
+  }
+
   try {
     const apps = await getSubscribedApps(shop.metaBusinessAccountId, token);
     const ours = apps.find(a => a.whatsapp_business_api_data?.id === META_APP_ID);

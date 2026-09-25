@@ -55,8 +55,8 @@ export default function ServicesPage() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
     // El icono sigue al nicho, igual que el vocabulario: una clínica dental ve un
-    // estetoscopio y un centro estético no. Antes había unas tijeras, resto del código
-    // de barberías del que viene este producto.
+    // estetoscopio y un centro estético no. Antes había unas tijeras, resto del
+    // producto anterior del que procede este código (ver lib/shop-icons.ts).
     const { shopType } = useTerminology();
     const ServiceIcon = getServiceIcon(shopType);
     const [services, setServices] = useState<Service[]>([]);
