@@ -1296,9 +1296,23 @@ PYG y JPY no llevan decimales, así que «CLP 15.000,50» inventaría céntimos 
 el mismo motivo por el que DEF-002 no se migra multiplicando por 100. Una moneda
 desconocida muestra el código ISO en vez de un símbolo inventado. 12 pruebas.
 
-**Pendiente de T24:** fecha y hora por locale, tratamiento tú/usted/vos configurable, y
-convertir `cultural-context.ts` (DO, ES, MX, CO, AR, CL, PE como texto de prompt) en
-perfiles versionados.
+**Fecha y hora por locale cerrado el 2026-10-06.** `lib/localization/datetime.ts`,
+**17 tests** en `tests/unit/datetime-locale.test.ts`.
+
+`time-format.ts` resolvió el caso dominicano y lo dejó cableado: 12 h siempre y `es-DO`
+siempre. Para una clínica española producía «2:30 PM», que a un paciente madrileño se le
+lee como un error del sistema. El dato de qué reloj usa cada país **ya existía** en
+`cultural-context.ts`, pero nadie lo leía al formatear.
+
+**El país decide el reloj, no el idioma:** una clínica española que atiende en inglés sigue
+diciendo las horas en 24 h, porque es la convención del sitio donde está la cita. Lo que sí
+sigue al idioma es la conjunción («a las», «at», «às», «nan»).
+
+**Tratamiento tú/usted/vos configurable: cerrado** — ver T41, con la preferencia individual
+en la ficha del paciente.
+
+**Pendiente de T24:** convertir `cultural-context.ts` (DO, ES, MX, CO, AR, CL, PE como
+texto de prompt) en perfiles versionados, y el sistema i18n de la interfaz.
 
 ---
 

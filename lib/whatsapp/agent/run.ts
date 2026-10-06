@@ -163,6 +163,8 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     phoneNumber,
     clientId: ctx.clientId,
     shopTimezone: ctx.shopTimezone,
+    // T24: decide si las horas se dicen en 12 h o en 24 h.
+    shopCountry: ctx.shopCountry,
     shopCurrency: ctx.currency,
     scratch,
     pendingInteractive: null,

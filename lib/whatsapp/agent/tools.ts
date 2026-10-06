@@ -21,7 +21,8 @@ import { es } from 'date-fns/locale';
 import { db } from '@/lib/database';
 import { getOptimizedSlots } from '@/lib/whatsapp/slot-optimizer';
 import { markHumanTakeover } from '@/lib/whatsapp/bot-control';
-import { to12h, formatDateTime12h, formatHHmm, formatYMD } from '@/lib/whatsapp/time-format';
+import { to12h, formatHHmm, formatYMD } from '@/lib/whatsapp/time-format';
+import { formatDateTime, resolveDateTimeLocale } from '@/lib/localization/datetime';
 import { isSlotOverlapError } from '@/lib/booking/errors';
 import { createBooking } from '@/lib/booking/service';
 import { logToolCall } from '@/lib/tool-tracker';
@@ -36,6 +37,14 @@ export interface ToolContext {
   phoneNumber: string;
   clientId: string | null;
   shopTimezone: string;
+  /**
+   * País de la clínica (T24). Decide el formato horario: RD y México usan 12 h,
+   * España, Argentina y Chile usan 24 h.
+   *
+   * El **país**, no el idioma: una clínica española que atiende en inglés sigue diciendo
+   * las horas en 24 h, porque es la convención del sitio donde está la cita.
+   */
+  shopCountry: string;
   /** T24/LOC-01: moneda de la clínica. Antes «RD$» estaba fijo en el código. */
   shopCurrency: string;
   /**
@@ -122,6 +131,20 @@ function unwrapBodyText(maybe: string): string {
  * interpreting it in the shop's timezone. The LLM emits local time; we must
  * not let `parseISO` treat it as the server's UTC.
  */
+/**
+ * Etiqueta de fecha y hora para el paciente, en el formato de su país (T24).
+ *
+ * Antes se usaba `formatDateTime12h`, que forzaba 12 h y `es-DO` siempre. Para una
+ * clínica española producía «2:30 PM», que a un paciente madrileño se le lee como un
+ * error del sistema.
+ */
+function patientDateLabel(d: Date, ctx: ToolContext): string {
+  return formatDateTime(
+    d,
+    resolveDateTimeLocale(ctx.shopCountry, ctx.shopTimezone),
+  );
+}
+
 function parseShopLocal(dateTimeLocal: string, shopTimezone: string): Date {
   // Strip any trailing Z or offset the LLM may have added — we KNOW it's local
   const local = dateTimeLocal.replace(/[Zz]$|[+-]\d{2}:?\d{2}$/, '');
@@ -504,7 +527,7 @@ export function buildTools(ctx: ToolContext) {
           return {
             ok: true,
             appointmentId: appt.id,
-            dateLabel: formatDateTime12h(start, ctx.shopTimezone),
+            dateLabel: patientDateLabel(start, ctx),
             service: service.name,
             professional: professionalRes.professional.name,
           };
@@ -546,7 +569,7 @@ export function buildTools(ctx: ToolContext) {
           appointments: upcoming.map(a => ({
             id: a.id,
             dateTime: a.startTime.toISOString(),
-            dateLabel: formatDateTime12h(a.startTime, ctx.shopTimezone),
+            dateLabel: patientDateLabel(a.startTime, ctx),
             service: a.service?.name,
             professional: a.professional?.name,
             status: a.status,
@@ -570,7 +593,7 @@ export function buildTools(ctx: ToolContext) {
           await db.appointment.update({ where: { id: appointmentId }, data: { status: 'CANCELLED' } });
           return {
             ok: true,
-            dateLabel: formatDateTime12h(appt.startTime, ctx.shopTimezone),
+            dateLabel: patientDateLabel(appt.startTime, ctx),
           };
         } catch (err: any) {
           return { ok: false, error: 'cancel_failed', details: err?.message };
@@ -605,7 +628,7 @@ export function buildTools(ctx: ToolContext) {
           return {
             ok: true,
             oldAppointmentId: appt.id,
-            oldDateLabel: formatDateTime12h(appt.startTime, ctx.shopTimezone),
+            oldDateLabel: patientDateLabel(appt.startTime, ctx),
             service: { id: appt.service?.id, name: appt.service?.name },
             professional: { id: appt.professional?.id, name: appt.professional?.name },
             note: 'La cita original todavía existe. Crea la nueva con create_appointment y luego cancel_appointment con este oldAppointmentId.',
