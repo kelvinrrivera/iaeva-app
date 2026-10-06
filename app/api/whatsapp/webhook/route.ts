@@ -147,18 +147,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // 2. Status updates (delivered/read) — log y salir
+    // 2. Recibos de entrega (entregado / leído / fallido).
+    //
+    // Antes se descartaban. Eso dejaba `applyDeliveryReceipt` sin nadie que lo llamara:
+    // todos los mensajes salientes se quedaban en `sent` para siempre, y la bandeja no
+    // podía distinguir «llegó» de «no sabemos».
     if (value.statuses) {
+      await handleStatuses(value).catch((e) =>
+        log.error('[Meta] No se pudo aplicar el recibo', { error: e?.message }),
+      );
       return NextResponse.json({ success: true });
     }
 
-    // 3. Coexistence echoes — owner sent from WhatsApp Business app
+    // 3. Cambios de estado de plantilla (T43).
+    //
+    // Una plantilla rechazada por Meta no se puede usar, y hasta ahora nadie se enteraba
+    // hasta que fallaba un envío. `template_rejected` tenía causa y acción definidas, pero
+    // nada la emitía.
+    if (change.field === 'message_template_status_update') {
+      await handleTemplateStatus(value).catch((e) =>
+        log.error('[Meta] No se pudo registrar el cambio de plantilla', { error: e?.message }),
+      );
+      return NextResponse.json({ success: true });
+    }
+
+    // 4. Coexistence echoes — owner sent from WhatsApp Business app
     if (change.field === 'smb_message_echoes' && Array.isArray(value.message_echoes)) {
       await handleEchoes(value);
       return NextResponse.json({ success: true });
     }
 
-    // 4. Inbound client messages
+    // 5. Inbound client messages
     if (change.field === 'messages' && Array.isArray(value.messages)) {
       return await handleIncoming(value);
     }
@@ -171,6 +190,119 @@ export async function POST(request: NextRequest) {
       { error: 'Webhook processing failed' },
       { status: 500 }
     );
+  }
+}
+
+/**
+ * Aplica los recibos de entrega de Meta a los mensajes de la bandeja.
+ *
+ * Meta envía `sent`, `delivered`, `read` y `failed`. Solo se avanza: un recibo que llega
+ * tarde no retrocede el estado, porque Meta no garantiza el orden de los webhooks y
+ * retroceder mostraría a recepción que un mensaje leído «ya no» lo está.
+ */
+async function handleStatuses(value: any): Promise<void> {
+  const phoneNumberId = value.metadata?.phone_number_id;
+  if (!phoneNumberId) return;
+
+  const shop = await db.shop.findFirst({
+    where: { metaPhoneNumberId: phoneNumberId },
+    select: { id: true },
+  });
+  if (!shop) return;
+
+  const { applyDeliveryReceipt } = await import('@/lib/inbox/commands');
+
+  for (const st of value.statuses ?? []) {
+    const id = st?.id;
+    const estado = st?.status;
+    if (!id || !estado) continue;
+
+    // `sent` ya lo pusimos al encolar; no aporta nada volver a aplicarlo.
+    if (estado !== 'delivered' && estado !== 'read' && estado !== 'failed') continue;
+
+    // La marca viene en segundos. Sin ella no se puede afirmar nada, así que se usa el
+    // instante de recepción en vez de inventar una fecha.
+    const cuando = st.timestamp
+      ? new Date(Number(st.timestamp) * 1000)
+      : new Date();
+
+    await applyDeliveryReceipt(
+      db as never,
+      { shopId: shop.id },
+      id,
+      estado,
+      cuando,
+      st?.errors?.[0]?.title ?? st?.errors?.[0]?.message ?? undefined,
+    ).catch(() => null);
+  }
+}
+
+/**
+ * Cambios de estado de una plantilla (T43).
+ *
+ * Meta aprueba, rechaza o pausa plantillas de forma asíncrona. Una rechazada no se puede
+ * usar, y hasta ahora nadie se enteraba hasta que fallaba un envío — con el paciente
+ * esperando una confirmación que no iba a llegar.
+ *
+ * Se abre incidente solo con `REJECTED` y `PAUSED`. `APPROVED` cierra el que hubiera.
+ */
+async function handleTemplateStatus(value: any): Promise<void> {
+  const nombre = value?.message_template_name;
+  const estado = value?.event ?? value?.new_status;
+  const motivo = value?.reason;
+
+  if (!nombre || !estado) return;
+
+  // El evento llega con el id de la cuenta de WhatsApp, no con el del número.
+  const businessAccountId = value?.waba_id ?? value?.business_account_id;
+  const shop = businessAccountId
+    ? await db.shop.findFirst({
+        where: { metaBusinessAccountId: String(businessAccountId) },
+        select: { id: true },
+      })
+    : null;
+
+  if (!shop) {
+    log.warn('[Meta] Cambio de plantilla de una cuenta desconocida', { nombre, estado });
+    return;
+  }
+
+  // Reflejar el estado en el catálogo: es lo que consulta `decideSendMode` para decidir
+  // si una plantilla autoriza un envío fuera de la ventana de 24 h.
+  await db.whatsAppTemplate.updateMany({
+    where: { shopId: shop.id, name: nombre },
+    data: { status: String(estado).toUpperCase() },
+  }).catch(() => null);
+
+  const rechazada = ['REJECTED', 'PAUSED', 'DISABLED'].includes(String(estado).toUpperCase());
+
+  const { openIncident } = await import('@/lib/whatsapp/connection-health');
+
+  if (rechazada) {
+    await openIncident(db as never, { shopId: shop.id }, {
+      cause: 'template_rejected',
+      detail: `Plantilla "${nombre}": ${estado}${motivo ? ` — ${motivo}` : ''}`,
+    }).catch(() => null);
+    return;
+  }
+
+  // Aprobada: si había incidente por esta causa, se cierra con la evidencia de que Meta
+  // la aprobó. No se cierran otras causas: este evento no dice nada sobre ellas.
+  if (String(estado).toUpperCase() === 'APPROVED') {
+    const abiertos = await db.channelIncident.findMany({
+      where: { shopId: shop.id, cause: 'template_rejected', resolvedAt: null },
+      select: { id: true },
+    });
+
+    if (abiertos.length > 0) {
+      await db.channelIncident.updateMany({
+        where: { id: { in: abiertos.map((i) => i.id) } },
+        data: {
+          resolvedAt: new Date(),
+          resolvedBy: `meta: plantilla "${nombre}" aprobada`,
+        },
+      }).catch(() => null);
+    }
   }
 }
 

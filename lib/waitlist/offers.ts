@@ -24,6 +24,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { createBooking } from '@/lib/booking/service';
 import { recordOutcome } from '@/lib/outcomes/events';
+import { OFFICIAL_MESSAGE_COST_MINOR } from '@/lib/outcomes/costs';
 
 /** Caducidad por defecto. El plan la fija como default de staging configurable. */
 export const DEFAULT_OFFER_TTL_MINUTES = 15;
@@ -118,6 +119,7 @@ export async function createOffer(
         sourceType: 'slot_offer',
         sourceId: created.id,
         occurredAt: new Date(),
+        costMinor: OFFICIAL_MESSAGE_COST_MINOR,
       });
     } catch {
       // La oferta ya salió; se pierde la métrica, no la oferta.

@@ -100,6 +100,10 @@ export async function createCase(
       sourceType: 'case',
       sourceId: created.id,
       occurredAt: new Date(),
+      // Abrir un caso no cuesta: el coste está en los mensajes que lo originaron y en
+      // los que lo resuelvan, imputados en sus propios eventos. Cero **declarado**, que
+      // es distinto de desconocido.
+      costMinor: 0,
     });
   } catch {
     // El caso ya existe; se pierde la métrica, no la atención.

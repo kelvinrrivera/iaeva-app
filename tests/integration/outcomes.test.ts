@@ -358,6 +358,24 @@ describe('T42 — descriptivo, no causal', () => {
   });
 });
 
+describe('T42 — el coste se declara como estimación', () => {
+  it('las métricas dicen que el coste es estimado', async () => {
+    // Meta factura por conversación de 24 h y la factura llega después, así que estas
+    // cifras salen de tarifas declaradas. Una cifra de coste sin advertencia se lee
+    // como factura.
+    const m = await computeOutcomeMetrics(prisma, ctxA(), ventana());
+    expect(m.cost.basis).toBe('estimated');
+    expect(m.cost.note).toMatch(/no conciliado|estimado/i);
+  });
+
+  it('el export lleva la misma advertencia', async () => {
+    // Un agregado que sale de la aplicación acaba en una hoja de cálculo donde nadie
+    // recuerda de dónde salió el número.
+    const m = await computeOutcomeMetrics(prisma, ctxA(), ventana());
+    expect(toExportableAggregate(m).costBasis).toBe('estimated');
+  });
+});
+
 describe('T42 — la ventana usa la fecha del hecho', () => {
   it('un cobro de la semana pasada registrado hoy no cambia de semana', async () => {
     const agosto = new Date('2026-08-20T10:00:00Z');

@@ -23,6 +23,8 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { enqueueMessage } from '@/lib/messaging/outbox';
+import { recordOutcome } from '@/lib/outcomes/events';
+import { OFFICIAL_MESSAGE_COST_MINOR } from '@/lib/outcomes/costs';
 import { canContact } from '@/lib/privacy/consent';
 import { hasAcceptedHandoff } from '@/lib/handoff/tasks';
 import { evaluateFollowup, type FollowupSignals } from './evaluate';
@@ -195,6 +197,31 @@ export async function processDueFollowups(
 
     if (counted.count === 1 && !enqueued.duplicate) {
       result.enqueued += 1;
+
+      // Evento de resultado (T42): el sistema actuó por su cuenta.
+      //
+      // Un seguimiento es una **intervención**, no una solicitud: lo provocamos nosotros,
+      // no el paciente. Contarlo como solicitud inflaría el denominador y haría parecer
+      // que la clínica recibe más demanda de la que recibe.
+      //
+      // El origen es la inscripción y el número de contacto, así que cada contacto cuenta
+      // una vez: reprocesar el ciclo no duplica el evento.
+      //
+      // Se espera la escritura (DEF-046): sin `await`, el runtime serverless puede cortar
+      // la promesa al terminar la invocación y el evento se pierde en silencio.
+      try {
+        await recordOutcome(prisma, { shopId: ctx.shopId }, {
+          kind: 'intervention',
+          sourceType: 'followup',
+          sourceId: `${row.id}:${decision.contactNumber}`,
+          occurredAt: now,
+          // Coste del mensaje oficial. Declararlo permite calcular el coste por
+          // atención; dejarlo nulo marcaría el periodo como incompleto.
+          costMinor: OFFICIAL_MESSAGE_COST_MINOR,
+        });
+      } catch {
+        // El contacto ya salió; se pierde la métrica, no el seguimiento.
+      }
     }
   }
 

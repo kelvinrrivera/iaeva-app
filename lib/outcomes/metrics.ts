@@ -35,6 +35,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { costNote, type CostNote } from './costs';
 
 export interface MetricsWindow {
   from: Date;
@@ -81,6 +82,16 @@ export interface OutcomeMetrics {
    * que no publicarlo, porque parece preciso.
    */
   costPerResolvedMinor: number | null;
+
+  /**
+   * Qué representa el coste.
+   *
+   * Siempre `estimated`: Meta factura por conversación de 24 h y la factura llega
+   * después, así que estas cifras salen de tarifas unitarias declaradas, no de una
+   * conciliación. Viaja con las métricas para que la interfaz no tenga que recordarlo —
+   * una cifra de coste sin esta advertencia se lee como factura.
+   */
+  cost: CostNote;
 }
 
 /**
@@ -156,6 +167,7 @@ export async function computeOutcomeMetrics(
     // Con el coste incompleto no se publica: parecería preciso siendo un suelo.
     costPerResolvedMinor:
       costComplete && attendances > 0 ? Math.round(costMinor / attendances) : null,
+    cost: costNote(),
   };
 }
 
@@ -184,6 +196,8 @@ export interface ExportableAggregate {
   currency: string | null;
   costMinor: number;
   costComplete: boolean;
+  /** Siempre `estimated`. Ver `OutcomeMetrics.cost`. */
+  costBasis: CostNote['basis'];
 }
 
 export function toExportableAggregate(m: OutcomeMetrics): ExportableAggregate {
@@ -200,5 +214,8 @@ export function toExportableAggregate(m: OutcomeMetrics): ExportableAggregate {
     currency: m.currency,
     costMinor: m.costMinor,
     costComplete: m.costComplete,
+    // Viaja con el export: un agregado que sale de la aplicación acaba en una hoja de
+    // cálculo donde nadie recuerda de dónde salió el número.
+    costBasis: m.cost.basis,
   };
 }

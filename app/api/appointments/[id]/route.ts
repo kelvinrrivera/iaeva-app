@@ -4,6 +4,7 @@ import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-mi
 import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from "@/lib/integrations/google-calendar";
 import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
 import { recordOutcome } from "@/lib/outcomes/events";
+import { offerReleasedSlot } from "@/lib/waitlist/slot-release";
 import type { Role, Prisma } from "@prisma/client";
 
 /**
@@ -224,6 +225,29 @@ export async function PATCH(
                 deleteAppointmentFromCalendar(id).catch((err) =>
                     console.error("Google Calendar delete error:", err)
                 );
+                // ── Hueco liberado: ofrecerlo a la lista de espera (T39) ──────
+                //
+                // Es lo que convierte una cancelación en una cita recuperada. Antes el
+                // hueco simplemente quedaba vacío: `createOffer` y `selectForSlot`
+                // existían y estaban probados, pero nada los llamaba desde aquí.
+                //
+                // Solo en CANCELLED, no en NO_SHOW: una ausencia se detecta cuando la
+                // cita ya pasó, así que no hay hueco futuro que ofrecer.
+                //
+                // No bloquea la respuesta: la cita ya está cancelada, y un fallo aquí
+                // deja el hueco sin ofrecer — el estado anterior, no uno peor.
+                if (data.status === 'CANCELLED') {
+                    offerReleasedSlot(db as never, { shopId }, {
+                        professionalId: appointment.professionalId,
+                        serviceId: appointment.serviceId,
+                        locationId: appointment.locationId,
+                        startTime: appointment.startTime,
+                        endTime: appointment.endTime,
+                    }).catch((err) =>
+                        console.error('[waitlist] no se pudo ofrecer el hueco:', err?.message)
+                    );
+                }
+
                 // 🔔 Notify owner of cancellation (fire-and-forget, cancelled only)
                 if (data.status === 'CANCELLED') {
                     notifyOwnerCancellation({

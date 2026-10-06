@@ -25,6 +25,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { isSlotOverlapError, isTransientConcurrencyError } from './errors';
 import { recordOutcome } from '@/lib/outcomes/events';
+import { OFFICIAL_MESSAGE_COST_MINOR, AGENT_TURN_COST_MINOR } from '@/lib/outcomes/costs';
 
 export interface BookingContext {
   /** Tenant activo, resuelto en servidor desde credenciales verificadas. */
@@ -230,6 +231,9 @@ async function attemptBooking(
         sourceType: 'appointment',
         sourceId: appointment.id,
         occurredAt: appointment.startTime,
+        // Coste estimado de la conversación que produjo la reserva. Declararlo permite
+        // calcular el coste por atención; dejarlo nulo marcaría el periodo incompleto.
+        costMinor: OFFICIAL_MESSAGE_COST_MINOR + AGENT_TURN_COST_MINOR,
       });
     } catch {
       // La cita ya existe; se pierde la métrica, no el trabajo.

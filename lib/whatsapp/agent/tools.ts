@@ -170,6 +170,60 @@ async function resolveProfessional(
 export function buildTools(ctx: ToolContext) {
   const baseTools = {
     /**
+     * Registrar una laguna de conocimiento (T40).
+     *
+     * El modelo **declara** que no supo responder algo administrativo. Se eligió una
+     * herramienta explícita en vez de detectarlo por el texto de la respuesta: adivinar
+     * «esto suena a que no sabía» produce falsos positivos que llenan de ruido la cola
+     * de revisión, y falsos negativos que la dejan vacía.
+     *
+     * Lo que se guarda es el **tema reformulado**, nunca el mensaje del paciente. Ese
+     * texto es un dato de salud, y `registerGap` lo rechaza si parece una conversación.
+     */
+    report_knowledge_gap: tool({
+      description:
+        'Úsala cuando el cliente pregunte algo ADMINISTRATIVO que no puedes responder ' +
+        'con la información que tienes (horarios, precios, seguros, ubicación, formas ' +
+        'de pago, políticas). Sirve para que el equipo añada esa información después. ' +
+        'NO la uses para preguntas clínicas ni para temas que ya sabes responder. ' +
+        'Después de llamarla, dile al cliente que vas a consultarlo con el equipo.',
+      inputSchema: z.object({
+        topic: z
+          .string()
+          .describe(
+            'El tema EN TERCERA PERSONA y sin datos del cliente. Ej: "precio de ' +
+            'ortodoncia invisible", "si aceptan ARS Mapfre", "si hay parqueo". ' +
+            'NUNCA copies el mensaje del cliente ni incluyas su nombre o teléfono.',
+          ),
+      }),
+      execute: async ({ topic }) => {
+        const { registerGap } = await import('@/lib/knowledge/proposals');
+        const r = await registerGap(db as never, { shopId: ctx.shopId }, { topic });
+
+        if (!r.ok) {
+          // El motivo más frecuente es que el modelo copió el mensaje del paciente. Se le
+          // explica para que reformule, en vez de dejarlo registrado.
+          return {
+            ok: false,
+            error: r.code,
+            message:
+              r.code === 'LOOKS_LIKE_PATIENT_TEXT'
+                ? 'Ese texto parece el mensaje del cliente. Reformúlalo como un tema ' +
+                  'corto en tercera persona, sin datos personales.'
+                : r.detail,
+          };
+        }
+
+        return {
+          ok: true,
+          message:
+            'Anotado para el equipo. Dile al cliente que lo vas a consultar y que le ' +
+            'confirmas, sin prometer un plazo concreto.',
+        };
+      },
+    }),
+
+    /**
      * Look up real availability for a service on a given date.
      * Updates scratch.lastSlotsOffered so subsequent tool calls know what was shown.
      */

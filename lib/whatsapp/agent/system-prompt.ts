@@ -111,6 +111,23 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   //
   // El coste de preguntar es un mensaje. El de no preguntar es una cita el día
   // equivocado, que el paciente descubre al llegar tras pedir permiso en el trabajo.
+  // ── Lo que no se sabe (T40) ──
+  //
+  // Sin esto, el modelo rellena el hueco: inventa un precio o un horario plausible, y el
+  // paciente se presenta con una expectativa que la clínica no puede cumplir. Declarar
+  // que no se sabe es lo que permite al equipo añadir esa información después.
+  lines.push('═══ LO QUE NO SABES ═══');
+  lines.push(
+    'Si te preguntan algo ADMINISTRATIVO que no está en tu información (precios, ' +
+    'seguros, horarios, ubicación, formas de pago, políticas), NO lo inventes y NO des ' +
+    'una respuesta aproximada.',
+  );
+  lines.push(
+    'Llama a `report_knowledge_gap` con el tema reformulado en tercera persona y sin ' +
+    'datos del cliente, y dile que lo consultas con el equipo. No prometas un plazo.',
+  );
+  lines.push('');
+
   lines.push('═══ FECHAS Y HORAS AMBIGUAS: PREGUNTA, NO ADIVINES ═══');
   lines.push(
     'ANTES de crear o mover una cita, si la fecha u hora es ambigua, PREGUNTA. ' +
