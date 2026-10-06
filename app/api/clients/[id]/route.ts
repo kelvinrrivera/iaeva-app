@@ -9,6 +9,17 @@ const patchSchema = z.object({
     email: z.string().email().nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
     isActive: z.boolean().optional(),
+
+    // Preferencia lingüística individual (T41).
+    //
+    // Gana sobre el default de la clínica y **no cambia la jurisdicción**: atender a
+    // alguien en portugués no somete su cita a la ley brasileña.
+    //
+    // `preferredAddress` es un conjunto cerrado, no texto libre: ese valor acaba en el
+    // prompt del modelo, que es superficie de inyección. La base lo vuelve a exigir con
+    // un CHECK.
+    preferredLocale: z.string().max(20).nullable().optional(),
+    preferredAddress: z.enum(['tu', 'usted', 'vos']).nullable().optional(),
 });
 
 /**

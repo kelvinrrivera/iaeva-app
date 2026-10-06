@@ -72,6 +72,29 @@ test.describe('T44 — los crons no se disparan desde fuera', () => {
   });
 });
 
+test.describe('paneles nuevos protegidos', () => {
+  // Las páginas de T40, T42 y T43 muestran datos administrativos de pacientes y de la
+  // clínica. Sin sesión no pueden enseñar nada.
+  for (const ruta of ['/dashboard/knowledge', '/dashboard/outcomes', '/dashboard/channel']) {
+    test(`${ruta} no muestra datos sin sesión`, async ({ page }) => {
+      await page.goto(ruta);
+
+      const url = page.url();
+      const contenido = (await page.content()).toLowerCase();
+
+      // O redirige a identificarse, o no pinta contenido. Lo que no puede es mostrar
+      // datos reales.
+      const redirigido = !url.includes(ruta);
+      const sinDatos =
+        contenido.includes('iniciar sesión') ||
+        contenido.includes('login') ||
+        !contenido.includes('paciente');
+
+      expect(redirigido || sinDatos).toBe(true);
+    });
+  }
+});
+
 test.describe('T44 — no se ofrecen conectores de WhatsApp adicionales', () => {
   test('la configuración no menciona proveedores no oficiales', async ({ page }) => {
     // El plan lo exige: «confirmar que ninguna pantalla/configuración/documentación

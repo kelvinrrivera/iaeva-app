@@ -68,6 +68,11 @@ export default async function DashboardLayout({
         // Bandeja (T47). Accesible también a PROFESSIONAL: quien atiende necesita poder
         // responder, y el permiso fino lo aplica el servidor, no este menú.
         { name: "Bandeja", iconName: "Inbox", href: "/dashboard/inbox", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
+        // Paneles de T40, T42 y T43. El permiso fino lo aplica el servidor; este menú
+        // solo decide qué se ofrece.
+        { name: "Conocimiento", iconName: "BookOpen", href: "/dashboard/knowledge", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
+        { name: "Resultados", iconName: "TrendingUp", href: "/dashboard/outcomes", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
+        { name: "Estado WhatsApp", iconName: "Signal", href: "/dashboard/channel", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Disponibilidad", iconName: "Clock", href: "/dashboard/availability", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
         { name: "Servicios", iconName: "Stethoscope", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
         { name: "Clientes", iconName: "Users", href: "/dashboard/clients", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },

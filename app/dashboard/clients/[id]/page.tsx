@@ -9,7 +9,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
     ArrowLeft, Phone, Mail, MessageSquare, Calendar, Clock, TrendingUp,
-    DollarSign, AlertCircle, CheckCircle2, XCircle, Star, Ticket, Plus,
+    DollarSign, AlertCircle, CheckCircle2, XCircle, Star, Ticket, Plus, Globe,
     Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
@@ -22,6 +22,10 @@ interface ClientData {
     phoneNumber: string;
     email: string | null;
     notes: string | null;
+    /** T41: `tu` | `usted` | `vos`. `null` = el default de la clínica. */
+    preferredAddress?: string | null;
+    /** T41: BCP-47. `null` = el de la clínica. */
+    preferredLocale?: string | null;
     isActive: boolean;
     debtAmountMinor: number;
     visitCount: number;
@@ -493,6 +497,75 @@ export default function ClientDetailPage() {
                             )}
                         </Section>
                     )}
+
+                    {/* Trato preferido (T41) */}
+                    <Section icon={Globe} title="Cómo prefiere que le hablen" iconClass="text-sky-600 bg-sky-50">
+                        <p className="text-xs text-gray-500 mb-3">
+                            El asistente lo respetará en todos los mensajes. Solo se guarda si la
+                            persona lo pide o lo usa de forma consistente, nunca por su país ni por
+                            cómo suena su nombre.
+                        </p>
+
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5">Tratamiento</label>
+                        <div className="flex gap-2 mb-4">
+                            {([
+                                { v: null, l: 'Como la clínica' },
+                                { v: 'tu', l: 'Tú' },
+                                { v: 'usted', l: 'Usted' },
+                                { v: 'vos', l: 'Vos' },
+                            ] as const).map((o) => (
+                                <button
+                                    key={o.l}
+                                    onClick={async () => {
+                                        const res = await fetch(`/api/clients/${client.id}`, {
+                                            method: 'PATCH',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ preferredAddress: o.v }),
+                                        });
+                                        if (res.ok) { toast.success('Guardado'); load(); }
+                                        else toast.error('No se pudo guardar');
+                                    }}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                                        (client.preferredAddress ?? null) === o.v
+                                            ? 'bg-primary text-white'
+                                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    {o.l}
+                                </button>
+                            ))}
+                        </div>
+
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5" htmlFor="pref-locale">
+                            Idioma
+                        </label>
+                        <select
+                            id="pref-locale"
+                            value={client.preferredLocale ?? ''}
+                            onChange={async (e) => {
+                                const v = e.target.value || null;
+                                const res = await fetch(`/api/clients/${client.id}`, {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ preferredLocale: v }),
+                                });
+                                if (res.ok) { toast.success('Guardado'); load(); }
+                                else toast.error('No se pudo guardar');
+                            }}
+                            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                        >
+                            <option value="">El de la clínica</option>
+                            <option value="es">Español</option>
+                            <option value="en">Inglés</option>
+                            <option value="fr">Francés</option>
+                            <option value="ht">Criollo haitiano</option>
+                            <option value="pt-BR">Portugués</option>
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1.5">
+                            Cambia el idioma de los mensajes, no el país donde opera la clínica ni
+                            las normas que le aplican.
+                        </p>
+                    </Section>
 
                     {/* Notas */}
                     <NotesSection
