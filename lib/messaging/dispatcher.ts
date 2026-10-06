@@ -35,6 +35,10 @@ import {
 } from './outbox';
 import { canContact, type Purpose, type Channel } from '@/lib/privacy/consent';
 import { checkKillSwitch } from '@/lib/monitoring/kill-switch';
+import {
+  reserveUsage, commitUsage, releaseUsage,
+} from '@/lib/billing/usage-reservation';
+import { getPlanLimits } from '@/lib/plan-enforcement';
 
 export interface DispatchResult {
   claimed: number;
@@ -126,6 +130,25 @@ export async function dispatchOutbox(
       continue;
     }
 
+    // ── Cuota del plan (T14 / BILL-04) ───────────────────────────────────────
+    //
+    // Se **reserva antes de enviar**, no se cuenta después. Contar al terminar significa
+    // que un fallo de red deja el mensaje sin contar y la cuota mal; y comprobar primero
+    // y contar luego deja una ventana en la que caben todos los envíos simultáneos — un
+    // recordatorio masivo manda decenas en el mismo segundo.
+    //
+    // `operationId` es el id del mensaje: un reintento de la outbox no consume dos
+    // unidades.
+    const quota = await reserveForMessage(prisma, message);
+
+    if (quota.blocked) {
+      // No es un fallo del transporte: es el plan. Reintentarlo no lo cambia, así que se
+      // bloquea en vez de dejarlo girando en la cola.
+      await markBlocked(prisma, message.id, quota.blocked);
+      result.blocked += 1;
+      continue;
+    }
+
     // ── Transporte ────────────────────────────────────────────────────────────
     let outcome: TransportOutcome;
     try {
@@ -143,9 +166,16 @@ export async function dispatchOutbox(
       // `sent`, no `delivered`: la entrega la confirma el webhook de estado. Sin id del
       // proveedor no habría con qué conciliar, así que se guarda una marca propia.
       await markSent(prisma, message.id, outcome.providerMessageId ?? `local:${message.id}`);
+      if (quota.reservationId) {
+        await commitUsage(prisma, { shopId: message.shopId }, quota.reservationId)
+          .catch(() => null);
+      }
       result.sent += 1;
     } else if (outcome.kind === 'unknown') {
       await markUnknown(prisma, message.id, outcome.error);
+      // **La reserva NO se suelta.** No se sabe si el mensaje salió; devolverlo a la
+      // cuota permitiría enviar uno de más si en realidad se entregó, y Meta lo habría
+      // facturado igual. Queda reservado hasta la conciliación.
       result.unknown += 1;
     } else {
       // `retryable: false` es una decisión del transporte —una plantilla rechazada no
@@ -155,11 +185,68 @@ export async function dispatchOutbox(
       } else {
         await markBlocked(prisma, message.id, outcome.error);
       }
+
+      // Falló con certeza: la unidad vuelve a la cuota. Sin esto, la clínica pagaría por
+      // mensajes que no salieron.
+      if (quota.reservationId) {
+        await releaseUsage(prisma, { shopId: message.shopId }, quota.reservationId)
+          .catch(() => null);
+      }
       result.failed += 1;
     }
   }
 
   return result;
+}
+
+/**
+ * Reserva una unidad de cuota para este mensaje.
+ *
+ * Devuelve `blocked` con el motivo cuando el plan no da más, o `reservationId` cuando la
+ * reserva salió. `reservationId: null` sin bloqueo significa plan ilimitado: no hay nada
+ * que reservar ni que soltar después.
+ *
+ * Un fallo al leer el plan **no bloquea el envío**. La cuota es un límite comercial, no
+ * una protección del paciente: dejar a alguien sin su recordatorio porque no se pudo
+ * consultar una tabla de facturación sería el peor intercambio posible.
+ */
+async function reserveForMessage(
+  prisma: PrismaClient,
+  message: ClaimedMessage,
+): Promise<{ blocked: string | null; reservationId: string | null }> {
+  try {
+    const shop = await prisma.shop.findUnique({
+      where: { id: message.shopId },
+      select: { plan: true },
+    });
+    if (!shop) return { blocked: null, reservationId: null };
+
+    const max = getPlanLimits(shop.plan).maxWhatsAppMessages;
+    if (!Number.isFinite(max)) return { blocked: null, reservationId: null };
+
+    const r = await reserveUsage(
+      prisma,
+      { shopId: message.shopId },
+      'whatsapp_message',
+      max,
+      { operationId: message.id },
+    );
+
+    if (r.ok) return { blocked: null, reservationId: r.reservationId };
+
+    if (r.code === 'ALREADY_RESERVED') {
+      // Reintento del mismo mensaje: la unidad ya está reservada, se sigue adelante.
+      return { blocked: null, reservationId: r.reservationId };
+    }
+
+    return {
+      blocked: `Cuota del plan agotada: ${r.current} de ${r.max} mensajes este mes.`,
+      reservationId: null,
+    };
+  } catch {
+    // Ver la nota de cabecera: la cuota no puede dejar a un paciente sin su recordatorio.
+    return { blocked: null, reservationId: null };
+  }
 }
 
 /**

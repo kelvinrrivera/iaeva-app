@@ -1056,10 +1056,35 @@ marcado para borrar al cerrar T14.
 `lib/stripe/client.ts`. Hoy coinciden; conviene unificarlos en `lib/billing/catalog.ts`
 (T13) antes de que diverjan.
 
-**Pendiente de T14:** reserva atómica (`reserveUsage`/`commitUsage`/`releaseUsage`) con
-`operationId` único — hoy los contadores son `upsert` con `increment`, que **no** resiste
-100 envíos concurrentes con 1 unidad (BILL-04); revalidación de cuota al despachar; y
-presupuesto por turno/tenant con alertas.
+**BILL-04 cerrado el 2026-10-06.** `lib/billing/usage-reservation.ts`, migración
+`20261006000001_usage_reservation`, **21 tests** en
+`tests/integration/usage-reservation.test.ts`.
+
+**El fallo era real y se reprodujo.** `canSendWhatsAppMessage` leía el contador y
+`trackWhatsAppMessage` lo incrementaba después; en esa ventana cabían todas las peticiones
+simultáneas. Con el límite en 1.000 y 999 consumidos, cien envíos a la vez leían 999, los
+cien pasaban y los cien incrementaban: la clínica acababa en 1.099 con un plan de 1.000. No
+es hipotético — un recordatorio masivo manda decenas de mensajes en el mismo segundo. El
+test lo ejecuta y ahora pasa exactamente 1 de 100.
+
+Un solo `UPDATE` condicional hace de comprobación y de incremento: PostgreSQL serializa
+las escrituras sobre la fila, así que no hay ventana porque no hay dos operaciones.
+
+**Se reserva antes de enviar, no se cuenta después.** Contar al terminar deja la cuota mal
+cuando falla la red. `commitUsage` al salir, `releaseUsage` al fallar — y **nada se suelta
+en `unknown`**: no se sabe si el mensaje salió, y devolverlo a la cuota permitiría enviar
+uno de más que Meta habría facturado igual.
+
+**Descubierto al conectarlo: la cuota de mensajes no se aplicaba en ningún sitio.**
+`canSendWhatsAppMessage` y `trackWhatsAppMessage` no los llamaba nadie. Ahora el dispatcher
+—punto único de envío— reserva por cada mensaje, con el id del mensaje como `operationId`
+para que un reintento de la outbox no consuma dos unidades.
+
+**Un fallo al leer el plan no bloquea el envío.** La cuota es un límite comercial, no una
+protección del paciente: dejar a alguien sin su recordatorio porque no se pudo consultar
+una tabla de facturación sería el peor intercambio posible.
+
+**Pendiente de T14:** presupuesto por turno/tenant con alertas.
 
 ---
 

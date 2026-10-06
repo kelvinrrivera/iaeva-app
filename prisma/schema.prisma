@@ -638,6 +638,7 @@ model Shop {
   whatsappTemplates      WhatsAppTemplate[]
   channelIncidents       ChannelIncident[]
   outcomeEvents          OutcomeEvent[]
+  usageReservations      UsageReservation[]
   inboxMessages          InboxMessage[]
   conversationNotes      ConversationNote[]
   membershipPlans        MembershipPlan[]
@@ -1527,4 +1528,41 @@ model InboxReadCursor {
 
   @@unique([shopId, conversationId, userId])
   @@index([shopId, userId])
+}
+
+/// Reserva de cuota (T14, BILL-04).
+///
+/// Existe para que comprobar y consumir sean **una sola operación**. Antes se leía el
+/// contador y se incrementaba después, y en esa ventana cabían todas las peticiones que
+/// llegaran a la vez: con el límite en 1.000 y 999 consumidos, cien envíos simultáneos
+/// leían 999, los cien pasaban y los cien incrementaban.
+///
+/// No es hipotético: un recordatorio masivo envía decenas de mensajes en el mismo segundo.
+///
+/// La fila registra el ciclo de vida: reservada → confirmada (se usó) o soltada (no llegó
+/// a usarse, y la unidad vuelve al contador).
+model UsageReservation {
+  id          String    @id @default(cuid())
+  shopId      String
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  /// `YYYY-MM`. Misma clave de periodo que `UsageStats`.
+  month       String
+  /// whatsapp_message | appointment
+  kind        String
+
+  /// Idempotencia: el mismo id no consume dos unidades. La outbox reintenta, y un
+  /// reintento no es un mensaje nuevo.
+  operationId String?
+
+  reservedAt  DateTime  @default(now())
+  /// Se usó de verdad.
+  committedAt DateTime?
+  /// No se usó; la unidad volvió al contador.
+  releasedAt  DateTime?
+
+  createdAt   DateTime  @default(now())
+
+  @@index([shopId, month, kind])
+  @@index([shopId, operationId])
 }

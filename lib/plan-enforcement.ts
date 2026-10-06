@@ -42,7 +42,7 @@ const PLAN_LIMITS: Record<string, {
 /**
  * Get plan limits safely — falls back to SOLO if unknown plan (defensive).
  */
-function getPlanLimits(plan: string) {
+export function getPlanLimits(plan: string) {
   return PLAN_LIMITS[plan] ?? PLAN_LIMITS.SOLO;
 }
 
