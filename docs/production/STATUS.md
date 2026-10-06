@@ -33,19 +33,24 @@ Un bloqueo **nunca** se registra como éxito.
 
 ## Resumen por fase
 
-**Estado a 2026-09-24.** Todas las tareas que dependen del código están implementadas y
-verificadas: **T00–T31 y T36–T49**. Lo que queda no es código.
+**Estado a 2026-10-06.** Las tareas T00–T31 y T36–T49 están implementadas, pero
+**`done` significa «el núcleo está hecho y probado», no «no queda nada»**: dentro de varias
+quedan bloques «Pendiente de TXX» con trabajo real, listados en el detalle de cada una.
+
+El resumen del 2026-09-24 decía que solo faltaba lo externo. Era optimista: al repasar el
+plan el 2026-10-06 aparecieron ~22 pendientes de código dentro de tareas marcadas como
+hechas. Ocho se cerraron ese día; el resto sigue abierto y se lista abajo.
 
 | Fase | Tareas | Estado | Puerta |
 |---|---|---|---|
-| A. Base reproducible | T00–T03 | `done` | G0 |
-| B. Seguridad y políticas | T04–T08 | `done` | G1 |
-| C. Flujos de negocio | T09–T14 | `done` | G2 |
-| D. Integraciones durables | T15–T18 | `done` | G3 |
-| E. Privacidad y seguridad IA | T19–T23 | `done` | G4 |
-| F. Idiomas y cultura | T24–T27 | `done` (voz diferida a fase 2) | G5 |
+| A. Base reproducible | T00–T03 | `done` · pendiente índices de cola y ensayo de backup (T03) | G0 |
+| B. Seguridad y políticas | T04–T08 | `done` · pendiente centro de preferencias (T08) | G1 |
+| C. Flujos de negocio | T09–T14 | `done` · **BILL-04 cerrado 2026-10-06**; pendiente presupuesto por turno (T14) | G2 |
+| D. Integraciones durables | T15–T18 | `done` · **pendiente el worker que consume las colas (T15)** | G3 |
+| E. Privacidad y seguridad IA | T19–T23 | `done` · editor FAQ cerrado 2026-10-06; pendiente corpus adversarial (T21) y token firmado (T22) | G4 |
+| F. Idiomas y cultura | T24–T27 | `done` · fecha/hora por locale cerrado 2026-10-06; **pendiente el sistema i18n de la interfaz (T24)**; voz diferida a fase 2 | G5 |
 | F2. Continuidad administrativa | T36–T44 | `done` (T44: falta estudio piloto, externo) | G2–G6 ampliados |
-| G. Venta y operación | T28–T31 | T28–T30 `done`; **T31 `in_progress`** | G6 |
+| G. Venta y operación | T28–T31 | T28–T30 `done` · pendiente alertas reales y backup ensayado (T29); **T31 `in_progress`** | G6 |
 | H. Habilitación y despliegue | T32–T35 | `not_started` — **externo, no es código** | G7 por mercado |
 | Chat en vivo | T45–T49 | `done` (T49: falta E2E con dos sesiones reales) | G1–G6 ampliados |
 
@@ -65,6 +70,37 @@ verificadas: **T00–T31 y T36–T49**. Lo que queda no es código.
 ya marcadas como hechas: los emisores que estaban escritos pero nadie llamaba (hueco
 liberado, recibos de entrega, plantilla rechazada, lagunas de conocimiento, costes,
 `intervention` desde seguimientos) y los cuatro paneles que faltaban.
+
+### ⚠️ El proyecto de Supabase está caído (2026-10-06)
+
+`db.qmsmomthbybyvxbruvpf.supabase.co` devuelve **NXDOMAIN**, y la API del proyecto tampoco
+responde. Supabase pausa los proyectos del plan gratuito tras una semana sin uso, y llevaba
+once días.
+
+**No es un fallo del código.** Hay que reactivarlo desde el panel de Supabase, y después:
+
+1. aplicar las migraciones nuevas: `npx tsx scripts/apply-migrations-direct.ts`
+2. reaplicar la política de Realtime (`REALTIME-AUTHORIZATION.md`) si se perdió
+3. comprobar con `npx tsx scripts/verify-schema.ts`
+
+Los tests de integración **no dependen de esto**: crean su propia base efímera local.
+
+### Pendientes de código que siguen abiertos
+
+Dentro de tareas marcadas como `done`. Ordenados por lo que más duele en producción:
+
+| Pendiente | Tarea | Por qué importa |
+|---|---|---|
+| **Worker que consume inbox/outbox** | T15 | `dispatchOutbox` existe, pero ningún cron lo invoca: los mensajes se encolan y no salen |
+| **Sistema i18n de la interfaz** | T24 | Los textos siguen en castellano fijo en el código |
+| **Alertas reales** | T29 | El estado es consultable, pero nadie lo mira solo |
+| **Backup con restauración ensayada** | T03/T29 | RPO/RTO sin medir |
+| **Centro de preferencias del paciente** | T08 | `/api/privacy/preferences` no existe |
+| **Token de confirmación firmado** | T22 | La autorización de las herramientas se apoya en el contexto |
+| **Corpus adversarial multilingüe** | T21 | Con revisión clínica |
+| **Conciliación DB↔Stripe** | T13 | Prorrateo y portal de cliente |
+| **Credenciales de descarga por tenant** | T26 | Hoy usa el token global |
+| **Presupuesto por turno/tenant** | T14 | Con alertas de consumo |
 
 ### Lo que bloquea el despliegue
 
