@@ -19,7 +19,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import {
-  BookOpen, Loader2, AlertTriangle, Check, Undo2, Send, X, Clock,
+  BookOpen, Loader2, AlertTriangle, Check, Undo2, Send, X, Clock, Plus,
 } from 'lucide-react';
 
 interface Proposal {
@@ -41,6 +41,49 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function KnowledgePage() {
+  // Dos cosas distintas que conviene no mezclar: el catálogo es lo que el asistente YA
+  // responde; las propuestas son lo que NO supo responder.
+  const [tab, setTab] = useState<'faqs' | 'proposals'>('faqs');
+
+  return (
+    <div className="p-6 max-w-5xl">
+      <header className="flex items-center gap-2 mb-1">
+        <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
+        <h1 className="text-xl font-bold text-charcoal">Conocimiento</h1>
+      </header>
+      <p className="text-sm text-muted-foreground mb-5">
+        Lo que el asistente responde a tus pacientes.
+      </p>
+
+      <div className="flex gap-1 mb-6" role="tablist" aria-label="Secciones">
+        <button
+          role="tab"
+          aria-selected={tab === 'faqs'}
+          onClick={() => setTab('faqs')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+            tab === 'faqs' ? 'bg-primary text-white' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          Respuestas
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'proposals'}
+          onClick={() => setTab('proposals')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+            tab === 'proposals' ? 'bg-primary text-white' : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          Sin responder
+        </button>
+      </div>
+
+      {tab === 'faqs' ? <FaqCatalog /> : <ProposalQueue />}
+    </div>
+  );
+}
+
+function ProposalQueue() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [canPublish, setCanPublish] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,12 +128,8 @@ export default function KnowledgePage() {
   }, [load]);
 
   return (
-    <div className="p-6 max-w-5xl">
-      <header className="flex items-center gap-2 mb-1">
-        <BookOpen className="w-5 h-5 text-primary" aria-hidden="true" />
-        <h1 className="text-xl font-bold text-charcoal">Conocimiento</h1>
-      </header>
-      <p className="text-sm text-muted-foreground mb-6">
+    <div>
+      <p className="text-sm text-muted-foreground mb-4">
         Preguntas que el asistente no supo responder. Lo que publiques aquí lo usará con
         todos tus pacientes.
       </p>
@@ -292,6 +331,306 @@ function DraftDialog({
               setSaving(true);
               try {
                 await onSave(answer, source, expiresAt);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            disabled={!puedeGuardar || saving}
+            className="flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary-dark disabled:opacity-40"
+          >
+            {saving
+              ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              : <Check className="w-4 h-4" aria-hidden="true" />}
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Catálogo de preguntas frecuentes (T23)
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  status: string;
+  clinicalReviewRequired: boolean;
+  expiresAt: string | null;
+  revision: number;
+  approvedAt: string | null;
+}
+
+/**
+ * Editor de FAQ.
+ *
+ * **Editar retira la aprobación**, y la pantalla lo avisa antes de guardar. Aprobar un
+ * texto y cambiarlo después dejaría el sello sobre un contenido que nadie revisó — que es
+ * exactamente la vía por la que un cambio inocente acaba llegando a un paciente.
+ */
+function FaqCatalog() {
+  const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [canApprove, setCanApprove] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Faq | 'new' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await fetch('/api/knowledge/faqs');
+      if (r.ok) {
+        const d = await r.json();
+        setFaqs(d.faqs ?? []);
+        setCanApprove(!!d.canApprove);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const act = useCallback(async (payload: Record<string, unknown>) => {
+    setError(null);
+    const r = await fetch('/api/knowledge/faqs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      setError(e?.detail ?? 'No se pudo completar la acción.');
+      return false;
+    }
+    await load();
+    return true;
+  }, [load]);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4 mb-4">
+        <p className="text-sm text-muted-foreground">
+          Lo que el asistente responde. Solo se usa lo aprobado.
+        </p>
+        <button
+          onClick={() => setEditing('new')}
+          className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark"
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          Nueva
+        </button>
+      </div>
+
+      {error && (
+        <p className="flex items-start gap-2 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+
+      {loading && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          Cargando…
+        </p>
+      )}
+
+      {!loading && faqs.length === 0 && (
+        <div className="text-center py-16 bg-white rounded-2xl border-2 border-dashed border-gray-200">
+          <p className="text-sm text-muted-foreground">
+            Todavía no hay respuestas. Añade las que más te preguntan.
+          </p>
+        </div>
+      )}
+
+      <ul className="space-y-3">
+        {faqs.map((f) => (
+          <li key={f.id} className="bg-white rounded-2xl border border-gray-200 p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-medium text-charcoal">{f.question}</p>
+                <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">
+                  {f.answer}
+                </p>
+
+                <p className="flex flex-wrap items-center gap-3 text-xs mt-2">
+                  <span
+                    className={
+                      f.status === 'approved' ? 'text-emerald-700' : 'text-amber-700'
+                    }
+                  >
+                    {f.status === 'approved' ? 'Aprobada · la usa el asistente' : 'Borrador · no se usa'}
+                  </span>
+                  {f.clinicalReviewRequired && (
+                    <span className="text-sky-700">Requiere revisión clínica</span>
+                  )}
+                  {f.expiresAt && (
+                    <span className="text-muted-foreground">
+                      Caduca el {new Date(f.expiresAt).toLocaleDateString('es-DO')}
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex gap-2 shrink-0">
+                <button
+                  onClick={() => setEditing(f)}
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50"
+                >
+                  Editar
+                </button>
+                {f.status !== 'approved' && (
+                  <button
+                    onClick={() => act({ action: 'approve', faqId: f.id })}
+                    disabled={!canApprove}
+                    title={canApprove ? undefined : 'Requiere permiso de administración'}
+                    className="flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark disabled:opacity-40"
+                  >
+                    <Check className="w-3 h-3" aria-hidden="true" />
+                    Aprobar
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    if (!confirm('¿Retirar esta respuesta? El asistente dejará de usarla.')) return;
+                    act({ action: 'archive', faqId: f.id });
+                  }}
+                  disabled={!canApprove}
+                  title={canApprove ? undefined : 'Requiere permiso de administración'}
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  Retirar
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {editing && (
+        <FaqDialog
+          faq={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSave={async (input) => {
+            const ok = await act(
+              editing === 'new'
+                ? { action: 'create', ...input }
+                : { action: 'update', faqId: editing.id, ...input },
+            );
+            if (ok) setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function FaqDialog({
+  faq, onClose, onSave,
+}: {
+  faq: Faq | null;
+  onClose: () => void;
+  onSave: (input: Record<string, unknown>) => Promise<void>;
+}) {
+  const [question, setQuestion] = useState(faq?.question ?? '');
+  const [answer, setAnswer] = useState(faq?.answer ?? '');
+  const [clinical, setClinical] = useState(faq?.clinicalReviewRequired ?? false);
+  const [expiresAt, setExpiresAt] = useState(faq?.expiresAt?.slice(0, 10) ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const puedeGuardar = question.trim().length > 0 && answer.trim().length > 0;
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true">
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <h2 className="font-bold text-charcoal">
+            {faq ? 'Editar respuesta' : 'Nueva respuesta'}
+          </h2>
+          <button onClick={onClose} aria-label="Cerrar" className="text-gray-400 hover:text-gray-600">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Editar retira la aprobación, y se avisa antes, no después. */}
+        {faq?.status === 'approved' && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-4">
+            Está aprobada. Si la cambias volverá a borrador y habrá que aprobarla otra vez:
+            el sello no puede quedar sobre un texto que nadie revisó.
+          </p>
+        )}
+
+        <label className="block text-xs font-semibold text-charcoal mb-1" htmlFor="faq-q">
+          Pregunta
+        </label>
+        <input
+          id="faq-q"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="¿Aceptan seguro médico?"
+          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+
+        <label className="block text-xs font-semibold text-charcoal mb-1" htmlFor="faq-a">
+          Respuesta
+        </label>
+        <textarea
+          id="faq-a"
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
+          rows={4}
+          placeholder="Lo que el asistente debe responder, tal cual."
+          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+
+        <label className="flex items-start gap-2 mb-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={clinical}
+            onChange={(e) => setClinical(e.target.checked)}
+            className="mt-0.5"
+          />
+          <span className="text-sm text-charcoal">
+            Roza lo asistencial
+            <span className="block text-xs text-muted-foreground">
+              Márcalo si habla de síntomas, tratamientos o cuidados. Aprobarla exigirá
+              revisión de un profesional.
+            </span>
+          </span>
+        </label>
+
+        <label className="block text-xs font-semibold text-charcoal mb-1" htmlFor="faq-exp">
+          ¿Caduca? <span className="font-normal text-muted-foreground">(opcional)</span>
+        </label>
+        <input
+          id="faq-exp"
+          type="date"
+          value={expiresAt}
+          onChange={(e) => setExpiresAt(e.target.value)}
+          className="rounded-xl border border-gray-300 px-3 py-2 text-sm mb-5 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            className="text-sm font-medium px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-50"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSave({
+                  question, answer,
+                  clinicalReviewRequired: clinical,
+                  expiresAt: expiresAt || undefined,
+                });
               } finally {
                 setSaving(false);
               }

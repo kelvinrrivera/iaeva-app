@@ -1,7 +1,7 @@
 # STATUS — producción internacional IAEVA
 
 **Paquete:** `docs/superpowers/plans/2026-09-20-produccion-internacional/` (T00–T49)
-**Última actualización:** 2026-09-24
+**Última actualización:** 2026-10-06
 **Estado global:** `in_progress` — **todas las tareas de código completas (T00–T31, T36–T49)**.
 Pendiente: revisión independiente de T31, política de Realtime en Supabase, y T32–T35
 (dossiers, piloto y release), que dependen de asesoría jurídica local y decisiones
@@ -49,17 +49,22 @@ verificadas: **T00–T31 y T36–T49**. Lo que queda no es código.
 | H. Habilitación y despliegue | T32–T35 | `not_started` — **externo, no es código** | G7 por mercado |
 | Chat en vivo | T45–T49 | `done` (T49: falta E2E con dos sesiones reales) | G1–G6 ampliados |
 
-### Verificación, 2026-09-24
+### Verificación, 2026-10-06
 
 | Comando | Resultado |
 |---|---|
-| `pnpm test:run` | **681 pasan**, 17 saltados, 0 fallan |
-| `pnpm test:integration` | **633 pasan**, 0 fallan |
-| `playwright test --project=chromium` | **20 pasan** (servidor real) |
+| `pnpm test:run` | **682 pasan**, 17 saltados, 0 fallan |
+| `pnpm test:integration` | **655 pasan**, 0 fallan |
+| `playwright test --project=chromium` | **23 pasan** (servidor real) |
 | `pnpm typecheck` | **0 errores** |
 | `pnpm build` | compila |
 
-**Total: 1.334 pruebas pasando.** Ningún test se debilitó para conseguirlo.
+**Total: 1.360 pruebas pasando.** Ningún test se debilitó para conseguirlo.
+
+**El 2026-10-06 se cerraron los seis pendientes de código** que quedaban dentro de tareas
+ya marcadas como hechas: los emisores que estaban escritos pero nadie llamaba (hueco
+liberado, recibos de entrega, plantilla rechazada, lagunas de conocimiento, costes,
+`intervention` desde seguimientos) y los cuatro paneles que faltaban.
 
 ### Lo que bloquea el despliegue
 
@@ -1804,9 +1809,13 @@ distinguible de una aprobación real.
 afirmativo, y la continuidad que impide que un temporizador devuelva el control. La bandeja
 operativa con motivo, responsable y tiempo pendiente es `listOpenHandoffs`.
 
-**Pendiente de T23:** el editor de FAQ en la interfaz —el servicio existe, la pantalla
-no—; el aviso de plazo real fuera de horario; y los escenarios de takeover simultáneo y
-staff desconectado, que dependen del chat en vivo (T45–T48).
+**Editor de FAQ cerrado el 2026-10-06.** `app/api/knowledge/faqs/route.ts` y la pestaña
+«Respuestas» en `/dashboard/knowledge`. Editar una FAQ aprobada la devuelve a borrador, y
+la pantalla lo avisa **antes** de guardar: el sello no puede quedar sobre un texto que
+nadie revisó. Aprobar y retirar exigen permiso de administración.
+
+**Pendiente de T23:** el aviso de plazo real fuera de horario; y los escenarios de takeover
+simultáneo y staff desconectado, que dependen del chat en vivo (T45–T48).
 
 ```
 tests/integration/knowledge-faq.test.ts → 20/20
@@ -2308,10 +2317,10 @@ error elegido a propósito: detener de más deja el caso en la bandeja y alguien
 contactar de más manda un mensaje que no se puede retirar. Acotarlo requiere que
 `ChatHistory` registre el caso.
 
-**Pendiente.** El worker existe y está probado, pero **ningún cron lo invoca todavía**;
-`withinAllowedHours` y `marketAllowed` se reciben como dependencias y el llamador real está
-por escribir. Hasta entonces no sale ningún seguimiento en producción — que es el estado
-correcto mientras los mercados siguen cerrados.
+**Cerrado el 2026-10-06.** `app/api/cron/followups` lo invoca cada ciclo, resolviendo
+`withinAllowedHours` desde la configuración de silencio de la clínica y `marketAllowed`
+contra el gate de mercado. Emite además el evento `intervention` de T42 por cada contacto
+que sale, con su coste estimado.
 
 ---
 
@@ -2374,10 +2383,19 @@ semana de `2026-09-25` (es viernes, no jueves) y campos obligatorios de `Appoint
 la vez; la base lo impidió — la garantía se aplicaba antes de lo que el test asumía, así
 que el test era el equivocado y se reescribió sobre el escenario real.
 
-**Pendiente.** No hay cron que llame a `expireStaleOffers` ni que genere ofertas al
-liberarse un hueco: `cancelOffersForSlot` existe y está probado, pero nada lo invoca desde
-el flujo de cancelación de citas. Y la medición que pide el plan —«minutos efectivamente
-recuperados y asistencia»— no está implementada.
+**Cerrado el 2026-10-06.** `expireStaleOffers` lo llama el cron de seguimientos, y
+`lib/waitlist/slot-release.ts` ofrece el hueco al cancelar una cita — la pieza que
+convierte una cancelación en una cita recuperada. **20 tests** en
+`tests/integration/slot-release.test.ts`.
+
+Se ofrece a **una** persona cada vez, la primera de la lista ordenada: ofrecer el mismo
+hueco a cinco produce cuatro decepciones y una carrera por aceptar, y la restricción de la
+base lo impediría igualmente generando errores en vez de ofertas. Las franjas se evalúan
+en la zona de la clínica, no en UTC — una cita de las 8 de la mañana en Santo Domingo son
+las 12 UTC, y comparar en UTC ofrecería huecos a horas que la persona no aceptó.
+
+**Pendiente.** La medición que pide el plan —«minutos efectivamente recuperados y
+asistencia»— sigue sin implementarse: los eventos existen, el informe que los cruza no.
 
 ---
 
@@ -2420,9 +2438,14 @@ económico.
 exige `ORG_ADMIN` o superior, porque publicar cambia lo que el asistente responde a todos
 los pacientes de la clínica.
 
-**Pendiente.** No hay UI: la ruta existe y está probada, pero el panel de revisión no está
-construido. El agente tampoco llama todavía a `registerGap` cuando no sabe responder, así
-que hoy las lagunas hay que registrarlas desde código.
+**Cerrado el 2026-10-06.** Panel en `/dashboard/knowledge` y herramienta
+`report_knowledge_gap` en el agente.
+
+Se eligió que el modelo **declare** que no supo responder, en vez de detectarlo por el
+texto de su respuesta: adivinar «esto suena a que no sabía» produce falsos positivos que
+llenan de ruido la cola y falsos negativos que la dejan vacía. La herramienta exige el tema
+reformulado en tercera persona, y `registerGap` lo rechaza si parece el mensaje del
+paciente.
 
 ---
 
@@ -2485,10 +2508,13 @@ quiere. Se añadió además un timeout de 30 s a las llamadas a Graph, que no te
 **Un alta en curso no es una avería.** `PHONE_PENDING` y `PHONE_NOT_REGISTERED` no abren
 incidente: avisar de ellos enseña a la clínica a ignorar los avisos.
 
-**Pendiente.** No hay UI: la ruta existe y está probada, pero el panel de incidentes no
-está construido. `template_rejected` tiene causa, acción y bloqueo definidos, pero **nada
-la emite todavía**: el webhook de `message_template_status_update` no está conectado a
-`openIncident`. Y el runbook de T29 no se ha actualizado con estas causas.
+**Cerrado el 2026-10-06.** Panel en `/dashboard/channel`, `template_rejected` conectada
+al webhook de `message_template_status_update`, y el runbook de incidentes ampliado con
+las ocho causas, quién resuelve cada una y por qué tres no bloquean el envío.
+
+El webhook también aplica ahora los **recibos de entrega**, que antes se descartaban: eso
+dejaba `applyDeliveryReceipt` sin nadie que lo llamara, y todos los mensajes salientes se
+quedaban en `sent` para siempre.
 
 ---
 
@@ -2550,11 +2576,16 @@ caso administrativo, `intervention` al ofrecer un hueco. Todos fuera de la trans
 sin bloquear: un fallo al contabilizar no puede tumbar una reserva ya confirmada al
 paciente. Se pierde una métrica, no el trabajo de la clínica.
 
-**Pendiente.** El dashboard de analítica no muestra estas métricas: la ruta existe y está
-probada, pero la UI no está construida. Falta emitir `intervention` desde los seguimientos
-de T38 (solo se emite desde ofertas de hueco). Y **ningún coste se imputa todavía**: no hay
-nada que llame a `attachCost`, así que hoy todo periodo sale con `costComplete: false` —
-correcto por diseño, pero significa que el coste por atención no se puede calcular aún.
+**Cerrado el 2026-10-06.** Panel en `/dashboard/outcomes`, `intervention` emitida desde
+los seguimientos de T38, y costes imputados vía `lib/outcomes/costs.ts`.
+
+**Los costes son estimaciones declaradas, no facturas.** Meta cobra por conversación de
+24 h y la factura llega después, así que conciliar con la facturación real es trabajo de
+T34. Las métricas llevan `cost.basis: 'estimated'` con una nota que lo explica, y el export
+también — un agregado que sale de la aplicación acaba en una hoja de cálculo donde nadie
+recuerda de dónde salió el número. Cuando faltan eventos por imputar, el panel **no muestra**
+el coste por atención: un coste parcial presentado como total parece preciso siendo un
+suelo.
 
 ---
 
@@ -2593,11 +2624,15 @@ nacionalidad ni identidad por nombre, forma de escribir o número de teléfono. 
 tratamiento es un conjunto cerrado (`tu`/`usted`/`vos`) con CHECK en la base: un valor
 libre acabaría en el prompt del modelo, que es superficie de inyección.
 
-**Pendiente.** No hay UI para que recepción fije la preferencia de un paciente: la columna
-existe y el agente la respeta, pero hoy solo se puede escribir desde código. La evaluación
-de nombres y cantidades en audio con corpus por mercado (cuarto punto de T41) queda fuera:
-depende de la voz, diferida a fase 2 por decisión registrada. Brasil y Caribe multilingüe
-siguen cerrados.
+**Cerrado el 2026-10-06.** Sección «Cómo prefiere que le hablen» en la ficha del paciente,
+con el tratamiento como conjunto cerrado —ese valor acaba en el prompt del modelo— y el
+idioma como lista. El texto dice explícitamente que solo se guarda si la persona lo pide,
+nunca por su país ni por cómo suena su nombre, y que cambiar el idioma **no** cambia el
+país donde opera la clínica ni las normas que le aplican.
+
+**Pendiente (no es código).** La evaluación de nombres y cantidades en audio con corpus por
+mercado depende de la voz, diferida a fase 2 por decisión registrada. Brasil y Caribe
+multilingüe siguen cerrados.
 
 ---
 

@@ -58,6 +58,57 @@ expediente sobre una evaluación que luego resulta errónea.
 plazos porque fijarlos aquí sería presentarlos como verificados, y no lo están (D-03,
 D-06 siguen abiertas).
 
+## Incidentes de canal de WhatsApp (T43)
+
+El sistema los abre y los cierra solo. **Se abren por causa, no por consulta**: cien
+chequeos con el mismo token revocado son un incidente que lleva cien ciclos fallando, no
+cien incidentes. Se ven en **Estado de WhatsApp** (`/dashboard/channel`) y llega un aviso
+al abrirse, no mientras siguen abiertos — un aviso que llega cada hora deja de leerse.
+
+| Causa | Qué significa | ¿Bloquea el envío? | Quién lo resuelve |
+|---|---|---|---|
+| `token_revoked` | El acceso a Meta caducó o se revocó | **Sí** | La clínica: reconectar desde Ajustes |
+| `number_restricted` | Meta limitó el número | **Sí** | Soporte + Meta Business Manager |
+| `not_configured` | No hay número conectado | **Sí** | La clínica: conectar WhatsApp |
+| `template_rejected` | Meta rechazó o pausó una plantilla | No | Soporte: corregir y reenviar a aprobación |
+| `payment_missing` | Falta método de pago en Meta | No | La clínica: añadirlo en Meta |
+| `not_verified` | Negocio sin verificar | No | La clínica: verificar en Meta |
+| `subscription_lost` | El webhook dejó de estar suscrito | No | Se repara solo en el siguiente ciclo |
+| `transport_down` | No se pudo contactar con Meta | No | **Nada**: se reintenta solo |
+
+### Por qué tres causas no bloquean aunque parezca que deberían
+
+**`transport_down`.** No saber si Meta responde no es saber que el canal está restringido.
+Bloquear por un corte de red dejaría a los pacientes sin recordatorios por algo que se
+arregla solo; ese caso lo cubre el reintento del outbox.
+
+**`payment_missing` y `not_verified`.** Limitan el envío **proactivo**, pero responder
+dentro de la ventana de 24 h sigue funcionando. Cortarlo dejaría pacientes sin respuesta
+por un problema de facturación.
+
+### Cerrar un incidente
+
+**Solo con evidencia.** Un chequeo posterior tiene que comprobar que esa causa concreta
+desapareció; la base lo impone (`ChannelIncident_resolved_has_evidence`). Un chequeo que
+**falló** no cierra nada: no se observó la ausencia de la causa, se observó la ausencia de
+respuesta.
+
+No hay forma de cerrar un incidente «porque ya han pasado horas». Si uno sigue abierto y
+el problema está resuelto, fuerza una comprobación desde el panel.
+
+### Relación con los interruptores de emergencia
+
+Son cosas distintas y conviene no confundirlas:
+
+- un **incidente** lo abre el sistema al detectar un fallo;
+- un **interruptor** lo activa una persona para parar algo a propósito.
+
+Un interruptor de `whatsapp_send` para también los mensajes humanos de la bandeja: si se
+paró el envío por un incidente, una respuesta manual no es la excepción, es exactamente lo
+que se quiso parar.
+
+---
+
 ## Escenarios que el plan exige simular
 
 Ninguno se ha ensayado. Se listan con lo que habría que medir:
@@ -68,6 +119,8 @@ Ninguno se ha ensayado. Se listan con lo que habría que medir:
 | **Credencial comprometida** | Tiempo hasta revocar. ¿Se puede rotar sin parar el servicio? |
 | **Cola atascada** | ¿Cuánto tarda en notarse? T29 vigila la ausencia de ejecución, pero no la profundidad de la cola |
 | **Caída del proveedor de modelo** | ¿Degrada a una respuesta útil o deja al paciente sin nada? |
+| **Token de Meta revocado** | Tiempo hasta que la clínica lo ve en el panel. El cron corre cada hora |
+| **Plantilla rechazada** | ¿Se detecta por el webhook antes de que falle un envío real? |
 
 ## Contactos
 
