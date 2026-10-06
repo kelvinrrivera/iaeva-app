@@ -91,7 +91,8 @@ Dentro de tareas marcadas como `done`. Ordenados por lo que más duele en produc
 
 | Pendiente | Tarea | Por qué importa |
 |---|---|---|
-| **Worker que consume inbox/outbox** | T15 | `dispatchOutbox` existe, pero ningún cron lo invoca: los mensajes se encolan y no salen |
+| ~~Worker que consume la outbox~~ | T15 | **Ya estaba**: `app/api/cron/dispatch-outbox` corre cada 5 min. La nota de STATUS estaba obsoleta |
+| **Consumidor de `claimInboundEvent`** | T15 | La entrada se deduplica en el webhook, pero nada reprocesa lo que quedó `pending` |
 | **Sistema i18n de la interfaz** | T24 | Los textos siguen en castellano fijo en el código |
 | **Alertas reales** | T29 | El estado es consultable, pero nadie lo mira solo |
 | **Backup con restauración ensayada** | T03/T29 | RPO/RTO sin medir |
@@ -101,6 +102,11 @@ Dentro de tareas marcadas como `done`. Ordenados por lo que más duele en produc
 | **Conciliación DB↔Stripe** | T13 | Prorrateo y portal de cliente |
 | **Credenciales de descarga por tenant** | T26 | Hoy usa el token global |
 | **Presupuesto por turno/tenant** | T14 | Con alertas de consumo |
+
+**Crons: los 11 están programados.** El 2026-10-06 se añadieron los workflows que faltaban
+para `walkin-notify` —avisa 15 min antes a quien espera sin cita, y nunca estuvo
+programado— y `cleanup-logs`, sin el cual `ToolCall` y `SystemLog` crecían sin tope,
+contradiciendo la política de retención que la clínica declara a sus pacientes.
 
 ### Lo que bloquea el despliegue
 

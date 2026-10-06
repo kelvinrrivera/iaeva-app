@@ -1,0 +1,33 @@
+name: Cron — Limpieza de registros
+
+# Borra ToolCall de más de 30 días, y SystemLog y CronRun de más de 90.
+#
+# El endpoint existía y nunca estuvo programado, así que esas tablas crecían sin tope. No
+# es solo espacio: `ToolCall` guarda lo que el asistente hizo en cada turno, y conservarlo
+# indefinidamente contradice la política de retención que la clínica declara a sus
+# pacientes.
+#
+# De madrugada y una vez al día: borra en lotes y no hay prisa.
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Clean up old logs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call cleanup endpoint
+        run: |
+          set -euo pipefail
+          curl -sf -X GET "$APP_URL/api/cron/cleanup-logs" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"
