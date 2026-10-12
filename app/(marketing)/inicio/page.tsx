@@ -240,7 +240,7 @@ export default function Home() {
           <div className="hidden md:flex items-center gap-2.5">
             <Link className="text-sm font-medium text-gray-600 hover:text-charcoal transition-colors px-3 py-1.5 rounded-lg hover:bg-gray-50" href="/login">Ingresar</Link>
             <Link href="/onboarding" className="btn-accent-luxury inline-flex h-8 items-center justify-center rounded-lg px-4 text-sm font-semibold">
-              Probar 14 días gratis
+              Probar 7 días gratis
               <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
             </Link>
           </div>
@@ -259,7 +259,7 @@ export default function Home() {
             ))}
             <div className="flex flex-col gap-3 pt-6">
               <Link className="text-center py-3 text-sm font-medium text-gray-600 border border-gray-200 rounded-xl" href="/login" onClick={() => setMobileMenuOpen(false)}>Ingresar</Link>
-              <Link href="/onboarding" className="btn-accent-luxury inline-flex h-12 items-center justify-center rounded-xl text-sm font-semibold" onClick={() => setMobileMenuOpen(false)}>Probar 14 días gratis</Link>
+              <Link href="/onboarding" className="btn-accent-luxury inline-flex h-12 items-center justify-center rounded-xl text-sm font-semibold" onClick={() => setMobileMenuOpen(false)}>Probar 7 días gratis</Link>
             </div>
           </nav>
         </div>
@@ -293,7 +293,7 @@ export default function Home() {
 
                 <div className="flex flex-col sm:flex-row gap-3 mb-7">
                   <Link href="/onboarding" className="btn-accent-luxury btn-shimmer inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-bold group">
-                    Probar 14 días gratis
+                    Probar 7 días gratis
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-200" />
                   </Link>
                   <Link href="#features" className="inline-flex h-11 items-center justify-center rounded-xl border border-gray-200 bg-white px-6 text-sm font-semibold text-gray-700 hover:border-gray-300 hover:bg-gray-50 transition-all duration-200">
@@ -577,7 +577,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
               <Link href="/onboarding" className="inline-flex h-11 px-7 items-center justify-center bg-white text-primary rounded-xl text-sm font-bold hover:bg-gray-50 transition-colors duration-200 group">
-                Probar 14 días gratis
+                Probar 7 días gratis
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-200" />
               </Link>
               <Link href="#features" className="inline-flex h-11 px-7 items-center justify-center border border-white/20 text-white/80 rounded-xl text-sm font-semibold hover:border-white/30 hover:text-white hover:bg-white/5 transition-all duration-200">

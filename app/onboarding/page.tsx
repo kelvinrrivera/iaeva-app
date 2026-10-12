@@ -931,7 +931,7 @@ function Step6Plan({ selectedPlan, onSelect, error }: any) {
     <div>
       <div className="mb-5 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
         <p className="text-sm text-emerald-800 font-semibold">
-          Pruébalo 14 días gratis · Sin tarjeta · Cancela cuando quieras
+          Pruébalo 7 días gratis · Sin tarjeta · Cancela cuando quieras
         </p>
         <p className="text-xs text-emerald-700 mt-1">
           Elige un plan ahora. No te cobramos hasta que termine la prueba.

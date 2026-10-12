@@ -650,7 +650,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="planes" title="Planes y Facturación" icon={Zap}>
               <p>
-                Tres planes en USD. Todos arrancan con <strong>14 días de prueba gratis</strong>, sin tarjeta y sin
+                Tres planes en USD. Todos arrancan con <strong>7 días de prueba gratis</strong>, sin tarjeta y sin
                 compromiso. Cancela cuando quieras.
               </p>
               <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
@@ -680,7 +680,7 @@ export default function GuiaPage() {
                 ))}
               </div>
               <p className="mt-4">
-                Al terminar la prueba se cobra el plan que elegiste. Si cancelas dentro de los 14 días no te cobramos
+                Al terminar la prueba se cobra el plan que elegiste. Si cancelas dentro de los 7 días no te cobramos
                 nada. Cambia de plan o cancela en cualquier momento desde <strong>Planes</strong>; los pagos se
                 procesan de forma segura por Stripe.
               </p>

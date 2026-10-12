@@ -58,7 +58,14 @@ export const STRIPE_FOUNDER_COUPON_ID = process.env.STRIPE_FOUNDER_COUPON_ID || 
 /**
  * Trial config — applies to every new shop.
  */
-export const TRIAL_DAYS = 14;
+/**
+ * Días de prueba de una clínica nueva.
+ *
+ * **Fuente única.** El alta en `app/api/auth/profile/route.ts` tenía el número escrito
+ * otra vez; dos copias del mismo dato acaban divergiendo, y aquí la divergencia sería
+ * que la landing promete unos días y Stripe cobra a otros.
+ */
+export const TRIAL_DAYS = 7;
 
 /**
  * Founder program config — first N shops get the lifetime discount.

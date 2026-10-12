@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "IAEVA - Tu WhatsApp se convierte en tu recepcionista para clínicas y centros de estética en RD",
     template: "%s | IAEVA"
   },
-  description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para clínicas dentales, centros de estética y centros de terapia. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
+  description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para clínicas dentales, centros de estética y centros de terapia. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 7 días gratis sin tarjeta.",
   keywords: [
     "chatbot whatsapp republica dominicana",
     "bot para clinicas dentales",
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     locale: "es_DO",
     url: "https://iaevas.do",
     title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
-    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana y lo configuras en 5 minutos. 14 días gratis sin tarjeta.",
+    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana y lo configuras en 5 minutos. 7 días gratis sin tarjeta.",
     siteName: "IAEVA",
     images: [
       {
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
-    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana. 14 días gratis sin tarjeta.",
+    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana. 7 días gratis sin tarjeta.",
     images: ["/twitter-image.jpg"],
     creator: "@iaevard",
   },

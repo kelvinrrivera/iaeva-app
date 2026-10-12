@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
+import { TRIAL_DAYS } from "@/lib/stripe/client";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
@@ -144,7 +145,9 @@ export async function POST(request: Request) {
                 // Every new shop starts with a 14-day full-featured trial on
                 // the TEAM plan. No credit card required. After the trial they
                 // must subscribe via Stripe or the account is suspended.
-                const trialMs = 14 * 24 * 60 * 60 * 1000;
+                // Se lee de `TRIAL_DAYS`, no se repite: era la segunda copia del mismo
+                // dato, y la landing se apoya en que ambos digan lo mismo.
+                const trialMs = TRIAL_DAYS * 24 * 60 * 60 * 1000;
                 const shop = await db.shop.create({
                     data: {
                         name: shopName,

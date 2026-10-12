@@ -6,7 +6,7 @@
  * - TEAM:     5 professionals, 3,000 WhatsApp messages/month
  * - BUSINESS: unlimited professionals, 10,000 WhatsApp messages/month, multi-location, API access
  *
- * Every new shop starts with a 14-day TEAM-equivalent trial. There is no
+ * Every new shop starts with a 7-day TEAM-equivalent trial. There is no
  * permanent free plan.
  */
 
