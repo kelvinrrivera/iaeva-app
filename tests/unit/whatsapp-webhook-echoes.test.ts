@@ -4,7 +4,11 @@ vi.mock('@/lib/database', () => ({
   db: {
     shop: { findFirst: vi.fn(), findUniqueOrThrow: vi.fn() },
     // DEF-009: la ruta deduplica por evento antes de procesar.
-    inboundEvent: { create: vi.fn(), findFirstOrThrow: vi.fn() },
+    inboundEvent: {
+      create: vi.fn(), findFirstOrThrow: vi.fn(),
+      // T15: la ruta cierra el evento (completado o fallido) al terminar.
+      update: vi.fn(), findUniqueOrThrow: vi.fn(),
+    },
     whatsAppConversation: { findUnique: vi.fn(), upsert: vi.fn() },
   },
 }));
@@ -67,6 +71,9 @@ describe('webhook POST', () => {
     vi.mocked(db.shop.findUniqueOrThrow).mockReset().mockResolvedValue(baseShop as any);
     vi.mocked(db.inboundEvent.create).mockReset()
       .mockResolvedValue({ id: 'evt_1', status: 'pending' } as any);
+    vi.mocked(db.inboundEvent.update).mockReset().mockResolvedValue({} as any);
+    vi.mocked(db.inboundEvent.findUniqueOrThrow).mockReset()
+      .mockResolvedValue({ attempts: 1 } as any);
     vi.mocked(db.whatsAppConversation.findUnique).mockReset().mockResolvedValue(null);
     vi.mocked(botControl.markHumanTakeover).mockReset().mockResolvedValue(undefined);
     vi.mocked(botControl.shouldBotRespond).mockReset().mockResolvedValue({ allowed: true });
@@ -190,5 +197,61 @@ describe('webhook POST', () => {
     const res = await POST(signedRequest(payload) as any);
     expect(res.status).toBe(200);
     expect(chatbot.handleMessage).not.toHaveBeenCalled();
+  });
+  // ── T15: el evento se cierra siempre ────────────────────────────────────────
+  const textPayload = () => ({
+    object: 'whatsapp_business_account',
+    entry: [{
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'P1', display_phone_number: '+1 809 555 0000' },
+          contacts: [{ profile: { name: 'Cliente' }, wa_id: '18099990000' }],
+          messages: [{
+            from: '18099990000', id: 'wamid.T15', timestamp: '1', type: 'text',
+            text: { body: 'Hola' },
+          }],
+        },
+      }],
+    }],
+  });
+
+  it('registra el evento reclamado por el webhook y con su contenido', async () => {
+    await POST(signedRequest(textPayload()) as any);
+    const data = vi.mocked(db.inboundEvent.create).mock.calls[0][0].data as any;
+    expect(data.status).toBe('leased');
+    expect(data.leaseOwner).toBe('webhook');
+    expect(data.payload.messages[0].id).toBe('wamid.T15');
+  });
+
+  it('al responder, marca el evento como procesado y borra su contenido', async () => {
+    await POST(signedRequest(textPayload()) as any);
+    const update = vi.mocked(db.inboundEvent.update).mock.calls.at(-1)![0] as any;
+    expect(update.where).toEqual({ id: 'evt_1' });
+    expect(update.data.status).toBe('processed');
+    expect(update.data.payload).toBeDefined();
+  });
+
+  it('si el procesamiento lanza, deja el evento para reintento y responde 200', async () => {
+    // Un 500 solo provocaría un reintento de Meta, que se descartaría por duplicado: el
+    // reintento real lo hace el cron con el contenido guardado.
+    vi.mocked(db.shop.findUniqueOrThrow).mockRejectedValueOnce(new Error('base caída'));
+
+    const res = await POST(signedRequest(textPayload()) as any);
+    expect(res.status).toBe(200);
+
+    const update = vi.mocked(db.inboundEvent.update).mock.calls.at(-1)![0] as any;
+    expect(update.data.status).toBe('pending');
+    expect(update.data.lastError).toContain('base caída');
+  });
+
+  it('un duplicado no vuelve a cerrar ni a procesar el evento', async () => {
+    vi.mocked(db.inboundEvent.create).mockRejectedValueOnce({ code: 'P2002' });
+    vi.mocked(db.inboundEvent.findFirstOrThrow)
+      .mockResolvedValueOnce({ id: 'evt_1', status: 'processed' } as any);
+
+    await POST(signedRequest(textPayload()) as any);
+    expect(chatbot.handleMessage).not.toHaveBeenCalled();
+    expect(db.inboundEvent.update).not.toHaveBeenCalled();
   });
 });

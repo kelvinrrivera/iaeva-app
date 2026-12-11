@@ -23,7 +23,9 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const PAGE_PATH = resolve(__dirname, '../../app/page.tsx');
+// La landing heredada se movió de `app/page.tsx` a `(marketing)/inicio` el 2026-10-11, al
+// separar `app.iaeva.com` (solo la aplicación) de la landing de `iaeva.com`.
+const PAGE_PATH = resolve(__dirname, '../../app/(marketing)/inicio/page.tsx');
 const source = readFileSync(PAGE_PATH, 'utf8');
 
 /** Extracts the `const niches = [ ... ];` literal from the page source. */

@@ -5,6 +5,8 @@
  *  - ToolCall rows older than 30 days
  *  - SystemLog rows older than 90 days (kept longer; less volume)
  *  - CronRun rows older than 90 days
+ *  - InboundEvent ya cerrados (processed/dead) de más de 30 días (T15). Solo sirven
+ *    para deduplicar reintentos de Meta, que llegan en minutos, no en semanas.
  *
  * Runs daily. Keeps the DB lean without losing recent diagnostic info.
  */
@@ -35,13 +37,17 @@ export async function GET(request: NextRequest) {
   const d90 = new Date(Date.now() - 90 * day);
 
   try {
-    const [toolDeleted, systemDeleted, cronDeleted] = await Promise.all([
+    const [toolDeleted, systemDeleted, cronDeleted, inboundDeleted] = await Promise.all([
       prisma.toolCall.deleteMany({ where: { createdAt: { lt: d30 } } }),
       prisma.systemLog.deleteMany({ where: { createdAt: { lt: d90 } } }),
       prisma.cronRun.deleteMany({ where: { startedAt: { lt: d90 } } }),
+      prisma.inboundEvent.deleteMany({
+        where: { createdAt: { lt: d30 }, status: { in: ['processed', 'dead'] } },
+      }),
     ]);
 
-    const total = toolDeleted.count + systemDeleted.count + cronDeleted.count;
+    const total =
+      toolDeleted.count + systemDeleted.count + cronDeleted.count + inboundDeleted.count;
 
     await finishCronRun(runId, {
       status: 'success',
@@ -50,6 +56,7 @@ export async function GET(request: NextRequest) {
         toolCallDeleted: toolDeleted.count,
         systemLogDeleted: systemDeleted.count,
         cronRunDeleted: cronDeleted.count,
+        inboundEventDeleted: inboundDeleted.count,
       },
     });
 
@@ -59,6 +66,7 @@ export async function GET(request: NextRequest) {
         toolCall: toolDeleted.count,
         systemLog: systemDeleted.count,
         cronRun: cronDeleted.count,
+        inboundEvent: inboundDeleted.count,
       },
     });
   } catch (err: any) {

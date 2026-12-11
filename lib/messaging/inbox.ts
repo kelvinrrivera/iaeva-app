@@ -24,13 +24,22 @@
  * reservas (T10). No se promete exactly-once donde la API del proveedor no lo permite.
  */
 
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 
 /** Duración del lease. Debe superar el peor caso de proceso (audio + LLM + envío). */
 const LEASE_MS = 2 * 60 * 1000;
 
 /** Máximo de intentos antes de considerar el evento muerto. */
 export const MAX_ATTEMPTS = 5;
+
+/**
+ * Antigüedad a partir de la cual un mensaje ya no se responde.
+ *
+ * Contestar horas después, fuera de contexto, confunde más de lo que ayuda: el paciente
+ * pudo escribir otra cosa entretanto o llamar a la clínica. Pasado este plazo el evento
+ * muere y se avisa a recepción, que decide.
+ */
+export const MAX_AGE_MS = 30 * 60 * 1000;
 
 export interface InboundEventInput {
   provider: 'meta' | 'twilio';
@@ -39,6 +48,20 @@ export interface InboundEventInput {
   /** Identificador del proveedor: `wamid…` o `MessageSid`. */
   eventId: string;
   shopId: string;
+  /**
+   * Contenido necesario para reprocesar (el `value` del cambio de Meta). Se guarda solo
+   * mientras el evento está sin resolver.
+   */
+  payload?: unknown;
+  /**
+   * Si se indica, el evento se registra **ya reclamado** por este trabajador.
+   *
+   * Es lo que usa el webhook, que procesa en la misma petición: si el evento quedara
+   * `pending`, el cron podría tomarlo mientras la petición sigue trabajando y el paciente
+   * recibiría dos respuestas. Así el cron solo lo ve si el lease caduca — es decir, si la
+   * función murió.
+   */
+  claimFor?: string;
 }
 
 export interface RecordResult {
@@ -67,13 +90,25 @@ export async function recordInboundEvent(
   input: InboundEventInput,
 ): Promise<RecordResult> {
   try {
+    const claim = input.claimFor
+      ? {
+          status: 'leased',
+          leaseOwner: input.claimFor,
+          leaseExpiresAt: new Date(Date.now() + LEASE_MS),
+          attempts: 1,
+        }
+      : { status: 'pending' };
+
     const created = await prisma.inboundEvent.create({
       data: {
         provider: input.provider,
         providerAccountId: input.providerAccountId,
         eventId: input.eventId,
         shopId: input.shopId,
-        status: 'pending',
+        payload: input.payload === undefined
+          ? Prisma.DbNull
+          : (input.payload as Prisma.InputJsonValue),
+        ...claim,
       },
       select: { id: true, status: true },
     });
@@ -101,6 +136,8 @@ export interface ClaimedEvent {
   eventId: string;
   shopId: string;
   attempts: number;
+  payload: unknown;
+  createdAt: Date;
 }
 
 /**
@@ -115,7 +152,7 @@ export interface ClaimedEvent {
 export async function claimInboundEvent(
   prisma: PrismaClient,
   workerId: string,
-  opts: { shopId?: string } = {},
+  opts: { shopId?: string; excludeIds?: string[] } = {},
 ): Promise<ClaimedEvent | null> {
   const now = new Date();
 
@@ -123,6 +160,7 @@ export async function claimInboundEvent(
   const candidate = await prisma.inboundEvent.findFirst({
     where: {
       ...(opts.shopId ? { shopId: opts.shopId } : {}),
+      ...(opts.excludeIds?.length ? { id: { notIn: opts.excludeIds } } : {}),
       attempts: { lt: MAX_ATTEMPTS },
       OR: [
         { status: 'pending' },
@@ -159,20 +197,31 @@ export async function claimInboundEvent(
     select: {
       id: true, provider: true, providerAccountId: true,
       eventId: true, shopId: true, attempts: true,
+      payload: true, createdAt: true,
     },
   });
 
   return row;
 }
 
-/** Marca un evento como procesado correctamente. */
+/**
+ * Marca un evento como procesado correctamente.
+ *
+ * Borra el contenido: ya no hace falta para reintentar, y es el mensaje de un paciente.
+ */
 export async function completeInboundEvent(
   prisma: PrismaClient,
   id: string,
 ): Promise<void> {
   await prisma.inboundEvent.update({
     where: { id },
-    data: { status: 'processed', processedAt: new Date(), leaseOwner: null, leaseExpiresAt: null },
+    data: {
+      status: 'processed',
+      processedAt: new Date(),
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      payload: Prisma.DbNull,
+    },
   });
 }
 
@@ -184,21 +233,186 @@ export async function failInboundEvent(
   prisma: PrismaClient,
   id: string,
   error: string,
-): Promise<void> {
+): Promise<{ dead: boolean }> {
   const row = await prisma.inboundEvent.findUniqueOrThrow({
     where: { id },
     select: { attempts: true },
   });
 
+  const dead = row.attempts >= MAX_ATTEMPTS;
+
   await prisma.inboundEvent.update({
     where: { id },
     data: {
-      status: row.attempts >= MAX_ATTEMPTS ? 'dead' : 'pending',
+      status: dead ? 'dead' : 'pending',
       // El mensaje de error puede venir de un proveedor: se recorta para que un texto
       // largo no infle la tabla.
       lastError: error.slice(0, 500),
       leaseOwner: null,
       leaseExpiresAt: null,
+      // Un evento muerto no se va a reintentar: su contenido ya no tiene uso.
+      ...(dead ? { payload: Prisma.DbNull } : {}),
     },
   });
+
+  return { dead };
+}
+
+/** Por qué murió un evento. Lo recibe quien avisa a la clínica. */
+export type DeadReason = 'exhausted' | 'expired' | 'no_payload';
+
+export interface DeadEvent {
+  id: string;
+  shopId: string;
+  reason: DeadReason;
+}
+
+export interface ProcessQueueOptions {
+  workerId: string;
+  /** Hace el trabajo. Si lanza, el evento se reintenta hasta agotar intentos. */
+  process: (event: ClaimedEvent) => Promise<void>;
+  /**
+   * Avisa de un evento que no se va a responder. Un mensaje perdido en silencio es
+   * justo lo que esta cola existe para evitar: alguien tiene que enterarse.
+   */
+  onDead: (event: DeadEvent) => Promise<void>;
+  /** Máximo de eventos por ciclo. */
+  limit?: number;
+  /** A partir de este instante no se reclama nada nuevo (presupuesto de la función). */
+  deadline?: Date;
+  now?: () => Date;
+}
+
+export interface ProcessQueueResult {
+  processed: number;
+  failed: number;
+  dead: number;
+  expired: number;
+}
+
+/** Mata un evento sin pasar por el trabajador y borra su contenido. */
+async function killInboundEvent(
+  prisma: PrismaClient,
+  id: string,
+  reason: DeadReason,
+): Promise<void> {
+  await prisma.inboundEvent.update({
+    where: { id },
+    data: {
+      status: 'dead',
+      lastError: reason,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      payload: Prisma.DbNull,
+    },
+  });
+}
+
+/**
+ * Consume la bandeja: recupera los eventos que quedaron a medias y los reprocesa.
+ *
+ * En el flujo normal el webhook procesa cada mensaje en su propia petición; esto solo ve
+ * lo que se quedó colgado (la función murió) o falló con intentos restantes.
+ *
+ * Orden de trabajo:
+ *
+ *  1. Lo demasiado viejo muere sin procesarse, con aviso. Se hace con compare-and-swap
+ *     sobre el estado leído, para no matar algo que otro trabajador acaba de reclamar.
+ *  2. Se reclama de uno en uno con `claimInboundEvent`, que ya resuelve la carrera entre
+ *     trabajadores.
+ *  3. Un aviso que falla no deshace el resultado del evento: se registra y se sigue.
+ */
+export async function processInboundQueue(
+  prisma: PrismaClient,
+  opts: ProcessQueueOptions,
+): Promise<ProcessQueueResult> {
+  const now = opts.now ?? (() => new Date());
+  const limit = opts.limit ?? 25;
+  const result: ProcessQueueResult = { processed: 0, failed: 0, dead: 0, expired: 0 };
+
+  const notify = async (event: DeadEvent) => {
+    try {
+      await opts.onDead(event);
+    } catch (error) {
+      console.error('[inbox] no se pudo avisar de un evento muerto', {
+        id: event.id, shopId: event.shopId, reason: event.reason,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  // 1. Caducados.
+  const cutoff = new Date(now().getTime() - MAX_AGE_MS);
+  const viejos = await prisma.inboundEvent.findMany({
+    where: {
+      createdAt: { lt: cutoff },
+      OR: [
+        { status: 'pending' },
+        { status: 'leased', leaseExpiresAt: { lt: now() } },
+      ],
+    },
+    select: { id: true, shopId: true, status: true, leaseExpiresAt: true },
+    take: 200,
+  });
+
+  for (const v of viejos) {
+    const killed = await prisma.inboundEvent.updateMany({
+      where: {
+        id: v.id,
+        status: v.status,
+        ...(v.leaseExpiresAt ? { leaseExpiresAt: v.leaseExpiresAt } : {}),
+      },
+      data: {
+        status: 'dead',
+        lastError: 'expired',
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        payload: Prisma.DbNull,
+      },
+    });
+    if (killed.count === 1) {
+      result.expired += 1;
+      await notify({ id: v.id, shopId: v.shopId, reason: 'expired' });
+    }
+  }
+
+  // 2. Reproceso.
+  //
+  // Cada evento se intenta **una vez por ciclo**. Un fallo lo devuelve a `pending`, y sin
+  // esta exclusión el mismo bucle lo reclamaría al instante: los cinco intentos se
+  // gastarían en un segundo contra un proveedor caído, en vez de repartirse entre ciclos.
+  const intentados: string[] = [];
+
+  for (let i = 0; i < limit; i++) {
+    if (opts.deadline && now() >= opts.deadline) break;
+
+    const event = await claimInboundEvent(prisma, opts.workerId, { excludeIds: intentados });
+    if (!event) break;
+    intentados.push(event.id);
+
+    if (event.payload === null || event.payload === undefined) {
+      // Sin contenido no hay nada que reprocesar: reintentar solo gastaría intentos.
+      await killInboundEvent(prisma, event.id, 'no_payload');
+      result.dead += 1;
+      await notify({ id: event.id, shopId: event.shopId, reason: 'no_payload' });
+      continue;
+    }
+
+    try {
+      await opts.process(event);
+      await completeInboundEvent(prisma, event.id);
+      result.processed += 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const { dead } = await failInboundEvent(prisma, event.id, message);
+      if (dead) {
+        result.dead += 1;
+        await notify({ id: event.id, shopId: event.shopId, reason: 'exhausted' });
+      } else {
+        result.failed += 1;
+      }
+    }
+  }
+
+  return result;
 }

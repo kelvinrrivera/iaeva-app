@@ -1,7 +1,7 @@
 # STATUS — producción internacional IAEVA
 
 **Paquete:** `docs/superpowers/plans/2026-09-20-produccion-internacional/` (T00–T49)
-**Última actualización:** 2026-10-06
+**Última actualización:** 2026-12-11
 **Estado global:** `in_progress` — **todas las tareas de código completas (T00–T31, T36–T49)**.
 Pendiente: revisión independiente de T31, política de Realtime en Supabase, y T32–T35
 (dossiers, piloto y release), que dependen de asesoría jurídica local y decisiones
@@ -92,7 +92,7 @@ Dentro de tareas marcadas como `done`. Ordenados por lo que más duele en produc
 | Pendiente | Tarea | Por qué importa |
 |---|---|---|
 | ~~Worker que consume la outbox~~ | T15 | **Ya estaba**: `app/api/cron/dispatch-outbox` corre cada 5 min. La nota de STATUS estaba obsoleta |
-| **Consumidor de `claimInboundEvent`** | T15 | La entrada se deduplica en el webhook, pero nada reprocesa lo que quedó `pending` |
+| ~~Consumidor de `claimInboundEvent`~~ | T15 | **Cerrado 2026-12-11**: cron `process-inbox` y webhook que cierra el evento. Ver «T15 · recuperación de entrantes» |
 | **Sistema i18n de la interfaz** | T24 | Los textos siguen en castellano fijo en el código |
 | **Alertas reales** | T29 | El estado es consultable, pero nadie lo mira solo |
 | **Backup con restauración ensayada** | T03/T29 | RPO/RTO sin medir |
@@ -1446,6 +1446,66 @@ pnpm test:run → exit 0 (364 passed, 17 skipped) · typecheck → 0 · build �
 backups con restauración ensayada y RPO/RTO medidos.
 
 ---
+
+### T15 · recuperación de entrantes · `done` (2026-12-11)
+
+**El hueco era peor de lo que decía esta tabla.** No solo faltaba quien consumiera
+`claimInboundEvent`:
+
+1. `InboundEvent` **no guardaba el contenido** del mensaje, solo su identificador. Aunque
+   hubiera habido un worker, no tenía nada que reprocesar.
+2. El webhook **nunca cerraba el evento**: todos quedaban `pending` para siempre.
+3. Si la función moría a mitad (timeout del modelo, despliegue), **el mensaje se perdía en
+   silencio**: el reintento de Meta se descartaba por duplicado, que es justo lo que DEF-009
+   había enseñado a hacer.
+
+**Lo que cambia:**
+
+- **`payload`** (migración `20261211000001`) guarda el `value` de Meta **solo mientras el
+  evento está sin resolver**. Se borra al procesarlo o al morir. La prueba anterior «no
+  guarda el contenido» era una decisión de privacidad; se sustituye por «no lo conserva más
+  de lo necesario para reintentar».
+- **El webhook registra el evento ya reclamado** (`leased`, dueño `webhook`). Si quedara
+  `pending`, el cron podría tomarlo mientras la petición sigue trabajando y el paciente
+  recibiría dos respuestas. `maxDuration = 60` en la ruta, por debajo del lease de 2 min,
+  para que eso no pueda ocurrir ni por timeout.
+- **El procesamiento se extrajo** a `lib/whatsapp/inbound-processor.ts` y devuelve un
+  desenlace. Excepción → `failInboundEvent` (vuelve a `pending`) y **200** a Meta: un 500
+  solo provocaría un reintento que se descartaría por duplicado.
+- **Cron `process-inbox`** cada 5 min (`.github/workflows/cron-process-inbox.yml`).
+  Recupera lo colgado en 2–7 min. Cada evento se intenta **una vez por ciclo**: la primera
+  versión lo volvía a reclamar en el mismo bucle y gastaba los 5 intentos en un segundo
+  contra un proveedor caído — lo detectó la prueba «un fallo vuelve a dejar el evento
+  disponible».
+- **Caducidad de 30 min.** Responder horas después, fuera de contexto, confunde más que
+  ayuda. Lo caducado, agotado o sin contenido muere y **abre un caso** `inbound_unanswered`
+  en la bandeja de pendientes (uno por clínica mientras siga abierto, como la outbox).
+- **Retención:** `cleanup-logs` borra los eventos cerrados de más de 30 días.
+- La migración cierra como `processed` las filas antiguas sin contenido: las procesó el
+  código anterior y, si no, no hay con qué recuperarlas. Sin esto, el primer ciclo habría
+  abierto un caso por cada clínica con historial.
+- El panel `/admin/crons` no listaba `dispatch-outbox` ni `cleanup-logs`; ahora sí, junto
+  con `process-inbox`.
+
+**Verificado el 2026-12-11:** `pnpm test:run` 724 pasan / 17 saltados · `pnpm test:integration`
+690 pasan · `pnpm typecheck` 0 errores · `pnpm build` compila · lint sin errores en los
+ficheros tocados (los 5 errores de `pnpm lint` son de `scripts/*.js` antiguos, sin cambios).
+`landing-niches.test.ts` fallaba antes de esta entrega: leía `app/page.tsx`, que el
+2026-10-11 dejó de ser la landing; se apuntó a `(marketing)/inicio/page.tsx`.
+
+**Pruebas:** `tests/integration/inbound-recovery.test.ts` (14 nuevas), cuatro de
+comportamiento en `tests/unit/whatsapp-webhook-echoes.test.ts`, y `webhook-dedup.test.ts`
+reescrito: sus comprobaciones de orden pasaban **en vacío** tras la extracción, porque
+`at()` devuelve `Infinity` si el patrón no está y `x < Infinity` siempre es cierto. Ahora
+exigen que la llamada exista y que el trabajo lento no esté en la ruta.
+
+**Limitación declarada:** un mensaje recuperado puede responderse **después** de otro
+posterior del mismo paciente que sí se procesó a tiempo. El plazo de 30 min acota el daño;
+ordenar por conversación exigiría serializar los turnos, y eso no compensa hoy.
+
+**Pendiente de despliegue:** aplicar la migración en producción
+(`npx tsx scripts/apply-migrations-direct.ts`) **antes** de desplegar el código: el webhook
+escribe `payload` y fallaría sin la columna.
 
 ### T15 · cierre — el consumidor que faltaba · `done`
 

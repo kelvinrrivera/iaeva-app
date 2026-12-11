@@ -1,0 +1,31 @@
+name: Cron — Process inbox
+
+# T15: recupera los mensajes de pacientes cuya petición del webhook murió a mitad. Sin
+# esto se perdían: el reintento de Meta se descartaba por duplicado.
+#
+# Cada 5 minutos: el lease del webhook dura 2, y pasados 30 el mensaje ya no se responde.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Recover unprocessed inbound messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call dispatch endpoint
+        run: |
+          set -euo pipefail
+          # `-f` hace que un 5xx sea un fallo del workflow: un cron que falla debe
+          # fallar de forma visible (DEF-015).
+          curl -sf -X GET "$APP_URL/api/cron/process-inbox" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -w "\nHTTP %{http_code}"

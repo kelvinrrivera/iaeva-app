@@ -18,6 +18,9 @@ import { logEvent } from '@/lib/system-log';
 const ALLOWED_CRON_PATHS = new Set<string>([
   '/api/cron/reminders',
   '/api/cron/walkin-notify',
+  '/api/cron/process-inbox',
+  '/api/cron/dispatch-outbox',
+  '/api/cron/cleanup-logs',
   '/api/cron/owner-digest',
   '/api/cron/whatsapp-health',
   '/api/cron/refresh-meta-tokens',

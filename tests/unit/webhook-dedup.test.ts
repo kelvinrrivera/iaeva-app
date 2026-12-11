@@ -25,6 +25,11 @@ const source = readFileSync(
   'utf8',
 );
 
+const processor = readFileSync(
+  resolve(__dirname, '../../lib/whatsapp/inbound-processor.ts'),
+  'utf8',
+);
+
 /** Posición de la primera aparición, o Infinity si no está. */
 function at(pattern: RegExp): number {
   const m = source.match(pattern);
@@ -41,24 +46,62 @@ describe('webhook de WhatsApp — deduplicación', () => {
     expect(source).toMatch(/duplicate[\s\S]{0,200}return NextResponse\.json/);
   });
 
-  it('deduplica ANTES de transcribir el audio', () => {
-    // La transcripción es la parte lenta que provoca los reintentos de Meta.
-    // Se compara con la LLAMADA, no con el `import` de la cabecera, que siempre está
-    // arriba y haría pasar la prueba sin demostrar nada.
-    expect(at(/recordInboundEvent/)).toBeLessThan(at(/transcribeMetaVoiceNote\s*\(/));
+  // T15: el procesamiento (transcribir, modelo, envío) se extrajo a
+  // `lib/whatsapp/inbound-processor.ts` para que el cron pueda reutilizarlo. La ruta solo
+  // llama a `processInboundMessage`, así que el orden que importa es ese: registrar el
+  // evento antes de procesar.
+  //
+  // Ojo con `at()`: devuelve Infinity si el patrón no aparece, y `x < Infinity` pasa
+  // siempre. Por eso se exige primero que la llamada esté, y que el trabajo lento NO esté
+  // en la ruta — si alguien lo devolviera aquí, estas comprobaciones lo verían.
+
+  it('la ruta delega el procesamiento y no transcribe ni llama al modelo por su cuenta', () => {
+    expect(source).toMatch(/processInboundMessage\s*\(/);
+    expect(source).not.toMatch(/transcribeMetaVoiceNote\s*\(/);
+    expect(source).not.toMatch(/handleMessage\s*\(/);
+    expect(source).not.toMatch(/sendWhatsAppMessage\s*\(/);
   });
 
-  it('deduplica ANTES de invocar al modelo', () => {
-    expect(at(/recordInboundEvent/)).toBeLessThan(at(/handleMessage\s*\(/));
+  it('deduplica ANTES de procesar', () => {
+    // La llamada que lleva clave de deduplicación (`eventId`) es la que tiene que ir antes.
+    // La rama sin `message.id` procesa sin registrar, a propósito: no hay clave posible.
+    const registro = at(/recordInboundEvent\(db/);
+    const procesoConEvento = source.indexOf('processInboundMessage', registro);
+    expect(registro).toBeLessThan(Number.POSITIVE_INFINITY);
+    expect(procesoConEvento).toBeGreaterThan(registro);
   });
 
-  it('deduplica ANTES de enviar cualquier respuesta', () => {
-    expect(at(/recordInboundEvent/)).toBeLessThan(at(/sendWhatsAppMessage\s*\(/));
+  it('el procesador hace el trabajo lento: audio, modelo y envío', () => {
+    expect(processor).toMatch(/transcribeMetaVoiceNote\s*\(/);
+    expect(processor).toMatch(/handleMessage\s*\(/);
+    expect(processor).toMatch(/sendWhatsAppMessage\s*\(/);
+    // Y no deduplica por su cuenta: eso es de quien llama, o el cron se deduplicaría
+    // contra el propio evento que está reprocesando.
+    expect(processor).not.toContain('recordInboundEvent');
+  });
+
+  it('registra el evento ya reclamado y con su contenido', () => {
+    // Sin contenido no hay con qué reprocesar; sin reclamar, el cron podría tomarlo
+    // mientras la petición sigue trabajando y responder dos veces.
+    const call = source.match(/recordInboundEvent\([\s\S]{0,600}?\}\)/)?.[0] ?? '';
+    expect(call).toMatch(/payload:\s*value/);
+    expect(call).toMatch(/claimFor:/);
+  });
+
+  it('cierra el evento: completado si sale bien, fallido si lanza', () => {
+    expect(source).toMatch(/completeInboundEvent\(db/);
+    expect(source).toMatch(/catch[\s\S]{0,400}failInboundEvent\(db/);
+  });
+
+  it('el límite de la función queda por debajo del lease de 2 minutos', () => {
+    const m = source.match(/export const maxDuration\s*=\s*(\d+)/);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBeLessThan(120);
   });
 
   it('la clave de deduplicación incluye el tenant', () => {
     // Dos clínicas pueden recibir identificadores que colisionen.
-    const call = source.match(/recordInboundEvent\([\s\S]{0,400}?\}\)/)?.[0] ?? '';
+    const call = source.match(/recordInboundEvent\([\s\S]{0,600}?\}\)/)?.[0] ?? '';
     expect(call).toContain('shopId');
     expect(call).toContain('eventId');
     expect(call).toContain('providerAccountId');
