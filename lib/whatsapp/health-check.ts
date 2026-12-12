@@ -23,6 +23,17 @@ const META_APP_ID = process.env.META_APP_ID || process.env.NEXT_PUBLIC_APP_ID ||
 const REQUIRED_FIELDS_CLOUD = ['messages', 'message_template_status_update'];
 const REQUIRED_FIELDS_COEX = ['messages', 'smb_message_echoes', 'message_template_status_update'];
 
+/** Código con el que Meta informa de un problema con el método de pago de la cuenta. */
+const PAYMENT_ERROR_CODE = 141006;
+
+function wabaHasPaymentError(waba: { health_status?: unknown }): boolean {
+  const entities = (waba.health_status as { entities?: unknown } | undefined)?.entities;
+  if (!Array.isArray(entities)) return false;
+  return entities.some((e: any) =>
+    Array.isArray(e?.errors) && e.errors.some((x: any) => x?.error_code === PAYMENT_ERROR_CODE),
+  );
+}
+
 export async function runHealthCheck(shopId: string): Promise<HealthCheckResult> {
   const critical: Blocker[] = [];
   const warnings: Blocker[] = [];
@@ -113,7 +124,11 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
   let canSend = true;
   try {
     const waba = await getWabaInfo(shop.metaBusinessAccountId, token);
-    if (!waba.primary_funding_id) {
+    // El pago se lee del estado de salud (error 141006), no de `primary_funding_id`: ese
+    // campo solo lo puede pedir la app de un BSP, y pedirlo hacía fallar la consulta entera
+    // de la cuenta. El `catch` de abajo lo descartaba en silencio, así que ni el pago, ni la
+    // verificación, ni un bloqueo de la cuenta se avisaban nunca (2026-12-12).
+    if (wabaHasPaymentError(waba)) {
       warnings.push({
         code: 'NO_PAYMENT',
         severity: 'warning',
@@ -140,8 +155,12 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
       });
       canSend = false;
     }
-  } catch {
-    /* swallow — already counted via token check */
+  } catch (error) {
+    // El token ya se comprobó arriba. Si esto falla es otra cosa (permisos, campo nuevo),
+    // y se registra: descartarlo en silencio es lo que ocultó el fallo de `primary_funding_id`.
+    console.warn('[health-check] no se pudo leer la cuenta de WhatsApp', {
+      shopId, error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   // Checks 3-4: subscribed_apps + subscribed_fields

@@ -562,6 +562,9 @@ model Shop {
   metaSubscribedFields        String[]   @default([])
   whatsappReadyAt             DateTime?  // pasó a CONNECTED desde PENDING
   whatsappLastHealthCheckAt   DateTime?
+  /// Última foto de Meta (número y cuenta) para la página «Estado de WhatsApp». Se
+  /// rellena en «Comprobar ahora»; la página no consulta a Meta en cada carga.
+  whatsappStatusSnapshot      Json?
   needsReconnect              Boolean    @default(false)
   ownerNotificationPhone String?                // Personal number for owner notifications (E.164 format)
 

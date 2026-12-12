@@ -193,9 +193,54 @@ export async function getPhoneNumberStatus(phoneNumberId: string, token: string)
 /** GET /{waba-id}?fields=... */
 export async function getWabaInfo(wabaId: string, token: string): Promise<WabaInfo> {
   return metaFetch<WabaInfo>(
-    `/${wabaId}?fields=id,name,account_review_status,business_verification_status,primary_funding_id,health_status`,
+    // Sin `primary_funding_id`: exige que la app sea de un BSP y su error tumbaba la
+    // consulta entera. El pago se lee de `health_status` (ver health-check.ts).
+    `/${wabaId}?fields=id,name,account_review_status,business_verification_status,health_status`,
     { token, method: 'GET' },
     'getWabaInfo',
+  );
+}
+
+/**
+ * Campos del número para la página «Estado de WhatsApp».
+ *
+ * `whatsapp_business_manager_messaging_limit` es el límite diario de conversaciones que
+ * inicia la empresa; `messaging_limit_tier`, el nombre antiguo, ya no lo devuelve Meta.
+ * Todos se comprobaron contra la API el 2026-12-12 con una app que no es BSP.
+ */
+const PHONE_DETAIL_FIELDS = [
+  'id', 'display_phone_number', 'verified_name', 'name_status', 'quality_rating', 'status',
+  'platform_type', 'throughput', 'account_mode', 'code_verification_status',
+  'whatsapp_business_manager_messaging_limit', 'is_official_business_account',
+  'search_visibility', 'health_status',
+].join(',');
+
+/**
+ * Campos de la cuenta. Sin `primary_funding_id` ni `currency`: el primero exige un BSP y
+ * tumba la consulta entera; el segundo viene vacío. El pago se deduce de `health_status`.
+ */
+const WABA_DETAIL_FIELDS = [
+  'id', 'name', 'business_verification_status', 'account_review_status', 'status',
+  'owner_business_info', 'health_status',
+].join(',');
+
+export async function getPhoneNumberDetails(
+  phoneNumberId: string, token: string,
+): Promise<Record<string, unknown>> {
+  return metaFetch<Record<string, unknown>>(
+    `/${phoneNumberId}?fields=${PHONE_DETAIL_FIELDS}`,
+    { token, method: 'GET' },
+    'getPhoneNumberDetails',
+  );
+}
+
+export async function getWabaDetails(
+  wabaId: string, token: string,
+): Promise<Record<string, unknown>> {
+  return metaFetch<Record<string, unknown>>(
+    `/${wabaId}?fields=${WABA_DETAIL_FIELDS}`,
+    { token, method: 'GET' },
+    'getWabaDetails',
   );
 }
 

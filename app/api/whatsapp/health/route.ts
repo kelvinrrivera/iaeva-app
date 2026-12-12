@@ -27,6 +27,51 @@ import {
   causeFromError,
   shouldRunActiveCheck,
 } from '@/lib/whatsapp/connection-health';
+import { getChannelOverview } from '@/lib/whatsapp/channel-overview';
+import { fetchStatusSnapshot } from '@/lib/whatsapp/status-snapshot';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
+import { getShopUsage } from '@/lib/plan-enforcement';
+
+const META_APP_ID = process.env.META_APP_ID || process.env.NEXT_PUBLIC_APP_ID || null;
+const SYSTEM_USER_TOKEN = process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+
+/**
+ * Toma la foto de Meta para la página y la guarda. Nunca lanza: si no se puede, la página
+ * conserva la foto anterior con su fecha, que es más honesto que borrarla.
+ */
+async function refreshStatusSnapshot(shopId: string): Promise<void> {
+  try {
+    const row = await db.shop.findUnique({
+      where: { id: shopId },
+      select: {
+        id: true, metaPhoneNumberId: true, metaBusinessAccountId: true,
+        metaAccessToken: true, coexistenceMode: true,
+      },
+    });
+    if (!row?.metaPhoneNumberId || !row.metaBusinessAccountId) return;
+
+    const shop = decryptShopSecrets(row);
+    const token = SYSTEM_USER_TOKEN || shop.metaAccessToken;
+    if (!token) return;
+
+    const snapshot = await fetchStatusSnapshot({
+      phoneNumberId: row.metaPhoneNumberId,
+      wabaId: row.metaBusinessAccountId,
+      token,
+      appId: META_APP_ID,
+      coexistence: row.coexistenceMode,
+    });
+
+    await db.shop.update({
+      where: { id: shopId },
+      data: { whatsappStatusSnapshot: snapshot as never },
+    });
+  } catch (error) {
+    console.warn('[whatsapp/health] no se pudo tomar la foto de Meta', {
+      shopId, error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
 
 const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
 const ADMIN_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN'];
@@ -41,13 +86,15 @@ export async function GET(request: NextRequest) {
     }
 
     const ctx = { shopId: user.shopId };
-    const [incidents, sending, shop] = await Promise.all([
+    const [incidents, sending, shop, overview, usage] = await Promise.all([
       listOpenIncidents(prisma, ctx),
       canSendOnOfficialChannel(prisma, ctx),
       db.shop.findUnique({
         where: { id: user.shopId },
-        select: { whatsappLastHealthCheckAt: true },
+        select: { whatsappLastHealthCheckAt: true, whatsappStatusSnapshot: true },
       }),
+      getChannelOverview(prisma, user.shopId),
+      getShopUsage(user.shopId).catch(() => null),
     ]);
 
     return NextResponse.json({
@@ -58,6 +105,17 @@ export async function GET(request: NextRequest) {
       // última vez para que el panel no presente un dato de hace horas como si fuera de
       // ahora.
       lastCheckedAt: shop?.whatsappLastHealthCheckAt ?? null,
+      // Datos de Meta de la última comprobación, con su propia fecha (`checkedAt`).
+      snapshot: shop?.whatsappStatusSnapshot ?? null,
+      overview,
+      usage: usage
+        ? {
+            plan: usage.plan,
+            messages: usage.whatsappMessages,
+            // `Infinity` no viaja en JSON: se envía `null` para «sin límite».
+            maxMessages: Number.isFinite(usage.maxWhatsAppMessages) ? usage.maxWhatsAppMessages : null,
+          }
+        : null,
       staleCheck: shouldRunActiveCheck(shop?.whatsappLastHealthCheckAt),
     });
   }, request);
@@ -94,7 +152,11 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const health = await runHealthCheck(user.shopId);
+      // La foto va en paralelo con el chequeo: son consultas independientes a Meta.
+      const [health] = await Promise.all([
+        runHealthCheck(user.shopId),
+        refreshStatusSnapshot(user.shopId),
+      ]);
       const causas = causesFromHealthCheck(health);
 
       for (const causa of causas) {
