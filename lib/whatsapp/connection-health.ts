@@ -54,7 +54,8 @@ export type IncidentCause =
   | 'subscription_lost'   // el webhook dejó de estar suscrito
   | 'payment_missing'     // sin método de pago no hay mensajes proactivos
   | 'not_verified'        // negocio sin verificar
-  | 'not_configured';     // no hay número conectado
+  | 'not_configured'      // no hay número conectado
+  | 'assistant_unavailable'; // la IA no pudo generar respuesta (no es de Meta)
 
 export type IncidentSeverity = 'critical' | 'warning';
 
@@ -76,7 +77,16 @@ const ACTION_BY_CAUSE: Record<IncidentCause, string> = {
     'Verifica tu negocio en Meta. Sin verificar, el envío a pacientes nuevos está limitado.',
   not_configured:
     'Conecta un número de WhatsApp desde Ajustes → WhatsApp.',
+  assistant_unavailable:
+    'El asistente no está pudiendo contestar: los pacientes reciben un mensaje de disculpa. Atiende las conversaciones desde Conversaciones y avisa a soporte de IAEVA.',
 };
+
+/**
+ * Causas que no observa el chequeo de Meta. Ese chequeo no puede ver si la IA responde,
+ * así que no debe cerrarlas por no haberlas visto: las cierra la siguiente respuesta
+ * correcta del asistente.
+ */
+const NOT_OBSERVED_BY_META_CHECK: ReadonlySet<IncidentCause> = new Set(['assistant_unavailable']);
 
 /**
  * Causas cuya sola presencia impide enviar.
@@ -202,6 +212,7 @@ export async function resolveAbsentIncidents(
 
   const aCerrar = abiertos
     .filter((i) => !observedCauses.has(i.cause as IncidentCause))
+    .filter((i) => !NOT_OBSERVED_BY_META_CHECK.has(i.cause as IncidentCause))
     .map((i) => i.id);
 
   if (aCerrar.length === 0) return { resolved: 0 };

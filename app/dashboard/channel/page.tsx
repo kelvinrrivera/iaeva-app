@@ -113,6 +113,7 @@ const CAUSE_LABEL: Record<string, string> = {
   payment_missing: 'Falta método de pago',
   not_verified: 'Negocio sin verificar',
   not_configured: 'WhatsApp sin conectar',
+  assistant_unavailable: 'El asistente no está respondiendo',
 };
 
 const QUALITY_TEXT: Record<string, { label: string; bars: number; tone: string; help: string }> = {
@@ -184,6 +185,13 @@ function replyLane(snapshot: Snapshot | null, overview: Overview | null, inciden
   }
   const restricted = incidents.find((i) => ['token_revoked', 'number_restricted', 'not_configured'].includes(i.cause));
   if (restricted) return { state: 'problem', title, detail: restricted.action };
+  const aiDown = incidents.find((i) => i.cause === 'assistant_unavailable');
+  if (aiDown) {
+    return {
+      state: 'problem', title,
+      detail: 'Los mensajes llegan, pero el asistente no consigue generar respuestas: los pacientes reciben una disculpa. Atiéndelos desde Conversaciones.',
+    };
+  }
   if (!snapshot?.phone) {
     return { state: 'unknown', title, detail: 'Pulsa «Comprobar ahora» para consultar a Meta.' };
   }

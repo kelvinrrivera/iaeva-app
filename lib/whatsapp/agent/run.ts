@@ -214,6 +214,14 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
       // Nota: gpt-5.4-mini es un reasoning model; no acepta `temperature`.
     });
 
+    // Una respuesta correcta cierra el incidente «el asistente no responde», si lo había.
+    db.channelIncident
+      .updateMany({
+        where: { shopId, cause: 'assistant_unavailable', resolvedAt: null },
+        data: { resolvedAt: new Date(), resolvedBy: 'El asistente volvió a generar una respuesta.' },
+      })
+      .catch(() => null);
+
     console.log('[agent] LLM done', {
       steps: result.steps?.length ?? 0,
       textLength: result.text?.length ?? 0,
@@ -251,6 +259,11 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     }
   } catch (err: any) {
     console.error('[agent] generateText failed:', err?.message);
+    // Que el fallo no pase en silencio: el paciente recibe una disculpa, pero la clínica
+    // tiene que saber que el asistente no está contestando.
+    await reportAssistantFailure(shopId, err).catch((e) =>
+      console.error('[agent] No se pudo abrir el incidente:', e?.message),
+    );
     return {
       message:
         'Disculpa, tuve un problema técnico al procesar tu mensaje. ¿Me lo puedes repetir en un momento?',
@@ -325,4 +338,17 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     appointmentCreated: !!createdApptId,
     appointmentId: createdApptId,
   };
+}
+
+/**
+ * Abre (o suma una ocurrencia a) el incidente «el asistente no responde». El detalle
+ * técnico es corto y sin datos del paciente: lo leerá soporte, no la clínica.
+ */
+async function reportAssistantFailure(shopId: string, err: any): Promise<void> {
+  const { openIncident } = await import('@/lib/whatsapp/connection-health');
+  const status = err?.statusCode ?? err?.status ?? err?.lastError?.statusCode;
+  const detail = status === 401 || /api key/i.test(String(err?.message ?? ''))
+    ? 'El proveedor de IA rechazó la clave de acceso (401).'
+    : `Fallo del proveedor de IA${status ? ` (${status})` : ''}.`;
+  await openIncident(db as never, { shopId }, { cause: 'assistant_unavailable', severity: 'critical', detail });
 }

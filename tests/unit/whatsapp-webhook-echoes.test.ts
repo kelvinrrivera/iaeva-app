@@ -104,6 +104,26 @@ describe('webhook POST', () => {
     expect(botControl.markHumanTakeover).not.toHaveBeenCalled();
   });
 
+  it('el primer mensaje de un paciente nuevo crea la conversación y entra en la bandeja', async () => {
+    vi.mocked(db.whatsAppConversation.upsert).mockReset()
+      .mockResolvedValue({ id: 'conv-nueva', closedAutoReplySentAt: null } as any);
+    const ingest = await import('@/lib/inbox/ingest');
+    const spy = vi.spyOn(ingest, 'recordInboundMessage').mockResolvedValue({} as any);
+    const payload = {
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ field: 'messages', value: {
+        metadata: { phone_number_id: 'P1', display_phone_number: '+1 809 555 0000' },
+        contacts: [{ profile: { name: 'Nueva' }, wa_id: '18097770000' }],
+        messages: [{ from: '18097770000', id: 'wamid.nuevo', timestamp: '1', type: 'text', text: { body: 'Hola' } }],
+      } }] }],
+    };
+    const res = await POST(signedRequest(payload) as any);
+    expect(res.status).toBe(200);
+    expect(db.whatsAppConversation.upsert).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ conversationId: 'conv-nueva', body: 'Hola' }));
+    spy.mockRestore();
+  });
+
   it('detects smb_message_echoes and marks takeover with echo.to', async () => {
     const payload = {
       object: 'whatsapp_business_account',

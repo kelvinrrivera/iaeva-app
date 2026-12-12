@@ -362,3 +362,17 @@ describe('T43 — aislamiento entre clínicas', () => {
     expect(await prisma.channelIncident.count()).toBe(2);
   });
 });
+
+describe('Incidente «el asistente no está respondiendo»', () => {
+  it('un chequeo de Meta correcto no lo cierra: Meta no puede ver si la IA contesta', async () => {
+    await openIncident(prisma, ctxA(), { cause: 'assistant_unavailable', severity: 'critical', detail: '401' });
+    const r = await resolveAbsentIncidents(prisma, ctxA(), new Set(), 'chequeo de Meta sin problemas');
+    expect(r.resolved).toBe(0);
+    expect((await listOpenIncidents(prisma, ctxA())).map((i) => i.cause)).toEqual(['assistant_unavailable']);
+  });
+
+  it('no impide enviar avisos ni respuestas del equipo', async () => {
+    await openIncident(prisma, ctxA(), { cause: 'assistant_unavailable', severity: 'critical' });
+    expect((await canSendOnOfficialChannel(prisma, ctxA())).allowed).toBe(true);
+  });
+});

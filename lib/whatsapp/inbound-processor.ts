@@ -207,10 +207,27 @@ export async function processInboundMessage(
   }
 
   // (b) Schedule + active human takeover gate
-  const conversation = await db.whatsAppConversation.findUnique({
-    where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
-    select: { id: true, closedAutoReplySentAt: true },
-  });
+  // El primer mensaje de un paciente nuevo también va a la bandeja: si la conversación
+  // aún no existe se crea aquí (antes la creaba el agente después de responder, y ese
+  // primer mensaje —el más importante para recepción— nunca aparecía).
+  let conversation: { id: string; closedAutoReplySentAt: Date | null } | null =
+    await db.whatsAppConversation.findUnique({
+      where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
+      select: { id: true, closedAutoReplySentAt: true },
+    });
+  if (!conversation) {
+    try {
+      conversation = (await db.whatsAppConversation.upsert({
+        where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
+        update: {},
+        create: { shopId: shop.id, phoneNumber: from, stateJson: '{}' },
+        select: { id: true, closedAutoReplySentAt: true },
+      })) ?? null;
+    } catch (e: any) {
+      // Nunca bloquea la respuesta al paciente.
+      log.error('[Meta] No se pudo crear la conversación', { error: e?.message, shopId: shop.id });
+    }
+  }
 
   // ── Bandeja de recepción (T45/T47) ───────────────────────────────────────
   //
