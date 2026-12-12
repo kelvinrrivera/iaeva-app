@@ -81,7 +81,18 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
         });
       }
     }
-    const phoneHealth = (phone.health_status as any)?.can_send_message;
+    // El estado AGREGADO del número hereda los bloqueos de la cuenta y del negocio: una
+    // cuenta sin método de pago lo pone en BLOCKED aunque el número esté sano y Meta deje
+    // responder a los pacientes (solo bloquea lo que inicia la clínica, que ya se avisa
+    // como NO_PAYMENT más abajo). Leerlo tal cual desactivaba la clínica entera.
+    //
+    // Se mira la entidad del propio número cuando Meta la desglosa. Sin desglose no se
+    // sabe de dónde viene el bloqueo, y se mantiene el criterio conservador.
+    const phoneHealthStatus = phone.health_status as any;
+    const phoneEntity = Array.isArray(phoneHealthStatus?.entities)
+      ? phoneHealthStatus.entities.find((e: any) => e?.entity_type === 'PHONE_NUMBER')
+      : undefined;
+    const phoneHealth = phoneEntity?.can_send_message ?? phoneHealthStatus?.can_send_message;
     if (phoneHealth === 'BLOCKED') {
       critical.push({
         code: 'PHONE_BLOCKED',

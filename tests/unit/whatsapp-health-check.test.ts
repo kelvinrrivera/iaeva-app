@@ -137,6 +137,92 @@ describe('runHealthCheck', () => {
     expect(codes).toContain('NOT_VERIFIED');
   });
 
+  it('un bloqueo que viene solo de la cuenta (pago) no marca el número como bloqueado', async () => {
+    // Respuesta real de Meta (2026-12-12) para un número sano en una cuenta sin método de
+    // pago: el estado AGREGADO del número dice BLOCKED, pero su propia entidad dice
+    // AVAILABLE. Leer solo el agregado desactivaba la clínica entera, cuando Meta sí deja
+    // responder a los pacientes; lo único bloqueado son los mensajes que inicia la clínica.
+    vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
+    vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });
+    vi.mocked(graph.getPhoneNumberStatus).mockResolvedValue({
+      id: 'P1', display_phone_number: '+1 555-606-9529', verified_name: 'Test Number',
+      status: 'CONNECTED', platform_type: 'CLOUD_API',
+      health_status: { can_send_message: 'BLOCKED', entities: [
+        { entity_type: 'PHONE_NUMBER', id: 'P1', can_send_message: 'AVAILABLE' },
+        { entity_type: 'WABA', id: 'WABA1', can_send_message: 'BLOCKED',
+          errors: [{ error_code: 141006, error_description: 'payment' }] },
+        { entity_type: 'BUSINESS', id: 'B1', can_send_message: 'AVAILABLE' },
+      ] },
+    } as any);
+    vi.mocked(graph.getWabaInfo).mockResolvedValue({
+      id: 'WABA1', name: 'X',
+      business_verification_status: 'verified',
+      primary_funding_id: undefined,
+      health_status: { can_send_message: 'BLOCKED', entities: [
+        { entity_type: 'WABA', id: 'WABA1', can_send_message: 'BLOCKED',
+          errors: [{ error_code: 141006, error_description: 'payment' }] },
+      ] },
+    });
+    vi.mocked(graph.getSubscribedApps).mockResolvedValue([
+      {
+        whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
+        subscribed_fields: ['messages', 'message_template_status_update'],
+      },
+    ]);
+
+    const result = await runHealthCheck('S1');
+    expect(result.critical.map((c) => c.code)).not.toContain('PHONE_BLOCKED');
+    expect(result.warnings.map((w) => w.code)).toContain('NO_PAYMENT');
+    expect(result.ready).toBe(true);
+  });
+
+  it('un número bloqueado de verdad sigue siendo crítico', async () => {
+    vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
+    vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });
+    vi.mocked(graph.getPhoneNumberStatus).mockResolvedValue({
+      id: 'P1', display_phone_number: '+1', verified_name: 'X',
+      status: 'CONNECTED', platform_type: 'CLOUD_API',
+      health_status: { can_send_message: 'BLOCKED', entities: [
+        { entity_type: 'PHONE_NUMBER', id: 'P1', can_send_message: 'BLOCKED',
+          errors: [{ error_code: 131031, error_description: 'account locked' }] },
+      ] },
+    } as any);
+    vi.mocked(graph.getWabaInfo).mockResolvedValue({
+      id: 'WABA1', name: 'X', business_verification_status: 'verified',
+      primary_funding_id: 'F1', health_status: { can_send_message: 'AVAILABLE' },
+    });
+    vi.mocked(graph.getSubscribedApps).mockResolvedValue([
+      { whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
+        subscribed_fields: ['messages', 'message_template_status_update'] },
+    ]);
+
+    const result = await runHealthCheck('S1');
+    expect(result.critical.map((c) => c.code)).toContain('PHONE_BLOCKED');
+  });
+
+  it('sin desglose por entidades se respeta el estado agregado', async () => {
+    // Respuestas antiguas o parciales de Meta: sin `entities` no hay forma de saber de
+    // dónde viene el bloqueo, y se mantiene el criterio conservador.
+    vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
+    vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });
+    vi.mocked(graph.getPhoneNumberStatus).mockResolvedValue({
+      id: 'P1', display_phone_number: '+1', verified_name: 'X',
+      status: 'CONNECTED', platform_type: 'CLOUD_API',
+      health_status: { can_send_message: 'BLOCKED' },
+    } as any);
+    vi.mocked(graph.getWabaInfo).mockResolvedValue({
+      id: 'WABA1', name: 'X', business_verification_status: 'verified',
+      primary_funding_id: 'F1', health_status: { can_send_message: 'AVAILABLE' },
+    });
+    vi.mocked(graph.getSubscribedApps).mockResolvedValue([
+      { whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' },
+        subscribed_fields: ['messages', 'message_template_status_update'] },
+    ]);
+
+    const result = await runHealthCheck('S1');
+    expect(result.critical.map((c) => c.code)).toContain('PHONE_BLOCKED');
+  });
+
   it('returns SUBSCRIPTION_LOST recoverable when our app missing', async () => {
     vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
     vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });
