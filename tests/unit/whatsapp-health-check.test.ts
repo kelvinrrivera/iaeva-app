@@ -241,6 +241,30 @@ describe('runHealthCheck', () => {
     expect(result.recoverable.map(i => i.code)).toContain('SUBSCRIPTION_LOST');
   });
 
+  it('sin campos por cuenta en la respuesta de Meta no da la suscripción por caída', async () => {
+    // Respuesta real de Meta (2026-12-12): `/{waba}/subscribed_apps` lista la app pero NO
+    // trae `subscribed_fields` — los campos viven en la configuración de webhook de la app,
+    // no en la suscripción de la cuenta. Tratar su ausencia como «faltan todos» mostraba
+    // «Webhook desconectado» en el panel con el webhook funcionando.
+    vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop());
+    vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });
+    vi.mocked(graph.getPhoneNumberStatus).mockResolvedValue({
+      id: 'P1', display_phone_number: '+1', verified_name: 'X',
+      status: 'CONNECTED', platform_type: 'CLOUD_API',
+    });
+    vi.mocked(graph.getWabaInfo).mockResolvedValue({
+      id: 'WABA1', name: 'X', business_verification_status: 'verified',
+      primary_funding_id: 'F1', health_status: { can_send_message: 'AVAILABLE' },
+    });
+    vi.mocked(graph.getSubscribedApps).mockResolvedValue([
+      { whatsapp_business_api_data: { id: META_APP_ID, name: 'IAEVA' } },
+    ] as any);
+
+    const result = await runHealthCheck('S1');
+    expect(result.recoverable).toEqual([]);
+    expect(result.ready).toBe(true);
+  });
+
   it('returns SUBSCRIPTION_FIELDS_INCOMPLETE for Coexistence missing smb_message_echoes', async () => {
     vi.mocked(db.shop.findUnique).mockResolvedValue(mockShop({ coexistenceMode: true }));
     vi.mocked(graph.verifyToken).mockResolvedValue({ id: 'me' });

@@ -175,9 +175,14 @@ export async function runHealthCheck(shopId: string): Promise<HealthCheckResult>
         message: 'La suscripción de webhook se cayó. Reparando automáticamente.',
       });
     } else {
+      // Meta solo devuelve `subscribed_fields` cuando la cuenta tiene campos propios. Lo
+      // normal es que no los tenga: los campos se configuran en el webhook de la APP y la
+      // respuesta llega sin esa clave. Tratar la ausencia como «faltan todos» mostraba
+      // «Webhook desconectado» con el webhook funcionando (2026-12-12). Solo se puede
+      // juzgar una lista que Meta haya devuelto.
       const required = shop.coexistenceMode ? REQUIRED_FIELDS_COEX : REQUIRED_FIELDS_CLOUD;
-      const fields = ours.subscribed_fields || [];
-      const missing = required.filter(f => !fields.includes(f));
+      const fields = ours.subscribed_fields;
+      const missing = Array.isArray(fields) ? required.filter(f => !fields.includes(f)) : [];
       if (missing.length > 0) {
         recoverable.push({
           code: 'SUBSCRIPTION_FIELDS_INCOMPLETE',
