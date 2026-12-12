@@ -74,9 +74,9 @@ export default function SidebarNav({ groups, onNavigate }: { groups: NavGroup[];
     const pathname = usePathname();
 
     return (
-        <nav aria-label="Menú principal" className="flex-1 min-h-0 px-3 py-4 overflow-y-auto">
+        <nav aria-label="Menú principal" className="flex-1 min-h-0 px-3 py-3 overflow-y-auto">
             {groups.map((group, gi) => (
-                <div key={group.label ?? `g${gi}`} className={gi > 0 ? "mt-5" : ""}>
+                <div key={group.label ?? `g${gi}`} className={gi > 0 ? "mt-4" : ""}>
                     {group.label && (
                         <p className="px-3 mb-1.5 text-[11px] font-semibold text-gray-400">{group.label}</p>
                     )}
@@ -89,7 +89,7 @@ export default function SidebarNav({ groups, onNavigate }: { groups: NavGroup[];
                                     <Link
                                         href={item.href}
                                         onClick={onNavigate}
-                                        className={`relative flex items-center gap-3 px-3 py-2 rounded-lg transition-colors duration-150 group text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                                        className={`relative flex items-center gap-3 px-3 py-[7px] rounded-lg transition-colors duration-150 group text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                                             isActive
                                                 ? "bg-primary/8 text-primary font-semibold"
                                                 : "text-gray-600 font-medium hover:text-charcoal hover:bg-gray-100"

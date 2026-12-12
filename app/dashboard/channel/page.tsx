@@ -21,7 +21,7 @@
  * Un incidente sin acción deja a alguien mirando un error rojo. El modelo la exige.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Signal, Loader2, AlertTriangle, CheckCircle2, RefreshCw, Clock, CircleHelp, ChevronDown,
@@ -136,9 +136,14 @@ const QUALITY_TEXT: Record<string, { label: string; bars: number; tone: string; 
 
 // ─── Utilidades ───────────────────────────────────────────────────────────────
 
-function formatPhone(digits: string | null): string | null {
-  if (!digits) return null;
-  return digits.startsWith('+') ? digits : `+${digits}`;
+function formatPhone(raw: string | null): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, '');
+  // Plan de numeración norteamericano (EE. UU., República Dominicana…): +1 809-555-0100.
+  if (digits.length === 11 && digits.startsWith('1')) {
+    return `+1 ${digits.slice(1, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  return `+${digits}`;
 }
 
 function formatDate(iso: string | null): string {
@@ -344,6 +349,30 @@ export default function ChannelHealthPage() {
       setChecking(false);
     }
   }, [load]);
+
+  // Primera visita sin foto de Meta: se consulta sola una vez, en vez de pedir al
+  // usuario que pulse un botón para ver lo básico. Si falla (p. ej. sin permiso), en
+  // silencio: la página ya explica cómo comprobarlo a mano.
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (loading || snapshot || !overview?.connection.phoneNumberId || autoChecked.current) return;
+    autoChecked.current = true;
+    (async () => {
+      setChecking(true);
+      try {
+        await fetch('/api/whatsapp/health', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ force: true }),
+        });
+        await load();
+      } catch {
+        /* se queda el aviso de «Comprobar ahora» */
+      } finally {
+        setChecking(false);
+      }
+    })();
+  }, [loading, snapshot, overview, load]);
 
   const phone = snapshot?.phone ?? null;
   const account = snapshot?.account ?? null;
@@ -587,7 +616,7 @@ export default function ChannelHealthPage() {
                       />
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground mt-2">Plan {usage.plan}.</p>
+                  <p className="text-xs text-muted-foreground mt-2">Plan {({ SOLO: 'Solo', TEAM: 'Equipo', BUSINESS: 'Negocios' } as Record<string, string>)[usage.plan] ?? usage.plan}.</p>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground py-2">Sin datos.</p>
