@@ -13,7 +13,6 @@ export const maxDuration = 60;
 import {
   createTemplate,
   listTemplates,
-  registerPendingMetaTemplates,
   syncApprovalStatus,
 } from '@/lib/whatsapp/template-manager';
 import { seedDefaultTemplates, DEFAULT_TEMPLATES } from '@/lib/whatsapp/template-seeder';
@@ -63,7 +62,9 @@ export async function POST(request: NextRequest) {
 
     // Bulk action: register all DRAFT templates with Meta and refresh statuses
     if (body?.action === 'sync-all') {
-      const reg = await registerPendingMetaTemplates(shopId);
+      // El sembrador pone al día los borradores que aún no llegaron a Meta (textos del
+      // nicho vigentes) y después los registra.
+      const reg = await seedDefaultTemplates(shopId);
       const templates = await listTemplates(shopId);
       // Refresh status for ones that already have a Meta ID
       await Promise.all(

@@ -50,153 +50,132 @@ function slugifyShopName(name: string): string {
 type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER' | 'WELLNESS_CENTER';
 
 interface NicheVocabulary {
-  serviceWord: string;     // "cita" / "tratamiento" / "sesión"
-  serviceWordCap: string;  // "Cita" / "Tratamiento" / "Sesión"
-  professionalWord: string; // "dentista" / "especialista" / "terapeuta"
-  serviceArticle: string;  // "tu" — same for all but reserved
-  greetingMascN: string;   // kept neutral
-  reactivationVerb: string;// niche-specific reactivation phrase
+  /** «cita» / «tratamiento» / «sesión» */
+  serviceWord: string;
+  /** Género gramatical de serviceWord: concuerda «la cita confirmada», «el tratamiento confirmado». */
+  serviceFem: boolean;
+  /** Quien recibe la atención: «paciente» en salud, «cliente» en estética y bienestar. */
+  clientWord: string;
+  /** «dentista» / «especialista» / «terapeuta» */
+  professionalWord: string;
+  /** Cómo se nombra el lugar: «la clínica» / «el centro». */
+  placeWord: string;
+  /** Motivo de la reactivación, ya redactado. */
+  reactivationReason: string;
+  /** Ejemplos realistas para la revisión de Meta. */
+  exampleService: string;
 }
 
 const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
   DENTAL_CLINIC: {
-    serviceWord: 'cita',
-    serviceWordCap: 'Cita',
-    professionalWord: 'dentista',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'hacerte tu chequeo dental',
+    serviceWord: 'cita', serviceFem: true, clientWord: 'paciente', professionalWord: 'dentista',
+    placeWord: 'la clínica', reactivationReason: 'ya toca tu revisión dental',
+    exampleService: 'Limpieza dental',
   },
   AESTHETIC_CENTER: {
-    serviceWord: 'tratamiento',
-    serviceWordCap: 'Tratamiento',
-    professionalWord: 'especialista',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'consentirte con un tratamiento',
+    serviceWord: 'tratamiento', serviceFem: false, clientWord: 'cliente', professionalWord: 'especialista',
+    placeWord: 'el centro', reactivationReason: 'quizá quieras retomar tus tratamientos',
+    exampleService: 'Limpieza facial',
   },
   THERAPY_CENTER: {
-    serviceWord: 'sesión',
-    serviceWordCap: 'Sesión',
-    professionalWord: 'terapeuta',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'continuar con tu recuperación',
+    serviceWord: 'sesión', serviceFem: true, clientWord: 'paciente', professionalWord: 'terapeuta',
+    placeWord: 'el centro', reactivationReason: 'quizá quieras continuar con tus sesiones',
+    exampleService: 'Fisioterapia',
   },
   WELLNESS_CENTER: {
-    serviceWord: 'sesión',
-    serviceWordCap: 'Sesión',
-    professionalWord: 'terapeuta',
-    serviceArticle: 'tu',
-    greetingMascN: 'cliente',
-    reactivationVerb: 'retomar tu bienestar',
+    serviceWord: 'sesión', serviceFem: true, clientWord: 'cliente', professionalWord: 'terapeuta',
+    placeWord: 'el centro', reactivationReason: 'quizá quieras retomar tus sesiones',
+    exampleService: 'Masaje relajante',
   },
 };
 
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
 export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'DENTAL_CLINIC'): TemplateBlueprint[] {
   const slug = slugifyShopName(shopName) || 'shop';
-  const safeName = shopName.trim() || 'tu negocio';
+  const safeName = shopName.trim() || 'tu centro';
   const v = NICHE_VOCAB[shopType] ?? NICHE_VOCAB.DENTAL_CLINIC;
+  const el = v.serviceFem ? 'la' : 'el';
+  const tu = 'tu';
+  const confirmada = v.serviceFem ? 'confirmada' : 'confirmado';
+  const cancelada = v.serviceFem ? 'cancelada' : 'cancelado';
+  const asignada = v.serviceFem ? 'asignada' : 'asignado';
+  const prof = cap(v.professionalWord);
+  const ex = { nombre: 'María Pérez', servicio: v.exampleService, fecha: 'martes 14 de enero', hora: '10:30 a. m.', prof: 'Dra. Gómez' };
 
+  // Reglas de Meta que se respetan aquí: el cuerpo no empieza ni termina con una
+  // variable, no hay dos variables seguidas y los ejemplos son realistas (un ejemplo
+  // como «Hora» o «Cliente» es motivo frecuente de rechazo).
   return [
     {
-      name: `recordatorio_24h_${slug}`,
-      category: 'UTILITY',
-      purpose: 'appointment_reminder_24h',
-      bodyText: `Hola {{1}}, te recordamos desde ${safeName} que manana tienes reservado {{2}} a las {{3}}. Te esperamos puntual. Si necesitas reagendar, escribenos cuanto antes para reorganizar tu horario.`,
-      variables: { '1': 'Cliente', '2': v.serviceWordCap, '3': 'Hora' },
+      name: `recordatorio_24h_${slug}`, category: 'UTILITY', purpose: 'appointment_reminder_24h',
+      bodyText: `Hola, {{1}}. Te recordamos desde ${safeName} que mañana tienes ${tu} ${v.serviceWord} de {{2}} a las {{3}}. Si no puedes venir, respóndenos por aquí y te ayudamos a cambiarla.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.hora },
     },
     {
-      name: `recordatorio_6h_${slug}`,
-      category: 'UTILITY',
-      purpose: 'appointment_reminder_6h',
-      bodyText: `Hola {{1}}, te recordamos desde ${safeName} que hoy tienes reservado {{2}} a las {{3}}, en aproximadamente 6 horas. Te esperamos puntual.`,
-      variables: { '1': 'Cliente', '2': v.serviceWordCap, '3': 'Hora' },
+      name: `recordatorio_6h_${slug}`, category: 'UTILITY', purpose: 'appointment_reminder_6h',
+      bodyText: `Hola, {{1}}. Hoy tienes ${tu} ${v.serviceWord} de {{2}} en ${safeName} a las {{3}}. Te esperamos.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.hora },
     },
     {
-      name: `recordatorio_2h_${slug}`,
-      category: 'UTILITY',
-      purpose: 'appointment_reminder_2h',
-      bodyText: `Hola {{1}}, te recordamos desde ${safeName} que en aproximadamente 2 horas, a las {{2}}, te esperamos para tu cita. Ya casi es el momento.`,
-      variables: { '1': 'Cliente', '2': 'Hora' },
+      name: `recordatorio_2h_${slug}`, category: 'UTILITY', purpose: 'appointment_reminder_2h',
+      bodyText: `Hola, {{1}}. Te esperamos hoy a las {{2}} en ${safeName} para ${tu} ${v.serviceWord}. Si se te complica, avísanos por aquí.`,
+      variables: { '1': ex.nombre, '2': ex.hora },
     },
     {
-      name: `recordatorio_1h_${slug}`,
-      category: 'UTILITY',
-      purpose: 'appointment_reminder_1h',
-      bodyText: `Hola {{1}}, te recordamos desde ${safeName} que tu cita comienza en aproximadamente 1 hora. Te esperamos en nuestro local con todo listo para atenderte.`,
-      variables: { '1': 'Cliente' },
+      name: `recordatorio_1h_${slug}`, category: 'UTILITY', purpose: 'appointment_reminder_1h',
+      bodyText: `Hola, {{1}}. ${cap(tu)} ${v.serviceWord} en ${safeName} empieza en aproximadamente una hora. Te esperamos.`,
+      variables: { '1': ex.nombre },
     },
     {
-      name: `confirmacion_cita_${slug}`,
-      category: 'UTILITY',
-      purpose: 'appointment_confirmed',
-      bodyText: `Hola {{1}}, gracias por reservar con ${safeName}. ${v.serviceArticle.charAt(0).toUpperCase() + v.serviceArticle.slice(1)} ${v.serviceWord} ha quedado confirmado para el dia {{2}} a las {{3}}: {{4}}. Te esperamos puntual y si necesitas reagendar contactanos con antelacion. Cualquier duda nos puedes escribir por aqui.`,
-      variables: { '1': 'Cliente', '2': 'Fecha', '3': 'Hora', '4': v.serviceWordCap },
+      name: `confirmacion_cita_${slug}`, category: 'UTILITY', purpose: 'appointment_confirmed',
+      bodyText: `Hola, {{1}}. ${cap(tu)} ${v.serviceWord} en ${safeName} queda ${confirmada} para el {{2}} a las {{3}}: {{4}}. Si necesitas cambiarla o tienes alguna pregunta, escríbenos por aquí.`,
+      variables: { '1': ex.nombre, '2': ex.fecha, '3': ex.hora, '4': ex.servicio },
     },
     {
-      name: `turno_walkin_${slug}`,
-      category: 'UTILITY',
-      purpose: 'walkin_notification',
-      bodyText: `Hola, te escribimos desde ${safeName} para informarte que tu turno se acerca. Actualmente estas en la posicion {{1}} de la cola y el tiempo estimado de espera es de {{2}} minutos aproximadamente. Te avisaremos de nuevo cuando sea casi tu turno. Gracias por tu paciencia.`,
-      variables: { '1': 'Posicion', '2': 'Minutos' },
+      name: `turno_walkin_${slug}`, category: 'UTILITY', purpose: 'walkin_notification',
+      bodyText: `Hola. Te escribimos desde ${safeName}: estás en el puesto {{1}} de la sala de espera y te atenderemos en unos {{2}} minutos. Te avisaremos cuando sea tu turno.`,
+      variables: { '1': '3', '2': '15' },
     },
     {
-      name: `nueva_reserva_admin_${slug}`,
-      category: 'UTILITY',
-      purpose: 'new_booking',
-      bodyText: `Tienes una nueva reserva en ${safeName}. El cliente {{1}} ha reservado {{2}} para el dia {{3}} a las {{4}}. ${v.serviceArticle.charAt(0).toUpperCase() + v.serviceArticle.slice(1)} ${v.serviceWord} esta asignado a {{5}}. Revisa tu agenda en la aplicacion para mas detalles o si necesitas hacer algun cambio.`,
-      variables: { '1': 'Cliente', '2': v.serviceWordCap, '3': 'Fecha', '4': 'Hora', '5': v.professionalWord.charAt(0).toUpperCase() + v.professionalWord.slice(1) },
+      name: `nueva_reserva_admin_${slug}`, category: 'UTILITY', purpose: 'new_booking',
+      bodyText: `Nueva reserva en ${safeName}: {{1}} reservó {{2}} para el {{3}} a las {{4}}, ${asignada} a {{5}}. Puedes verla o cambiarla en la agenda de IAEVA.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.fecha, '4': ex.hora, '5': ex.prof },
     },
     {
-      name: `cancelacion_${slug}`,
-      category: 'UTILITY',
-      purpose: 'cancellation',
-      bodyText: `Hola, te confirmamos desde ${safeName} que ${v.serviceArticle} ${v.serviceWord} reservado para el {{2}} a las {{3}} ({{1}}) queda cancelado. Si quieres reagendar, escribenos por aqui y buscamos un nuevo hueco que te quede bien. Lamentamos las molestias.`,
-      variables: { '1': v.serviceWordCap, '2': 'Fecha', '3': 'Hora' },
+      name: `cancelacion_${slug}`, category: 'UTILITY', purpose: 'cancellation',
+      bodyText: `Hola. Te confirmamos desde ${safeName} que ${tu} ${v.serviceWord} de {{1}} del {{2}} a las {{3}} ha quedado ${cancelada}. Si quieres una nueva fecha, respóndenos por aquí.`,
+      variables: { '1': ex.servicio, '2': ex.fecha, '3': ex.hora },
     },
     {
-      name: `reactivacion_cliente_${slug}`,
-      category: 'MARKETING',
-      purpose: 'reactivation',
-      bodyText: `Hola {{1}}, te escribimos desde ${safeName} porque hace tiempo que no nos visitas y nos encantaria ${v.reactivationVerb}. Esta semana tenemos disponibilidad en varios horarios. Si quieres reservar contestanos a este mensaje y te ayudamos a encontrar un hueco que te convenga.`,
-      variables: { '1': 'Cliente' },
-    },
-    // Owner notification templates
-    {
-      name: `aviso_nueva_cita_${slug}`,
-      category: 'UTILITY',
-      purpose: 'owner_new_booking',
-      bodyText: `Nueva reserva en ${safeName}. Cliente: {{1}}. ${v.serviceWordCap}: {{2}}. Fecha: {{3}} a las {{4}} con {{5}}. Revisa los detalles en tu dashboard de IAEVA.`,
-      variables: { '1': 'Cliente', '2': v.serviceWordCap, '3': 'Fecha', '4': 'Hora', '5': v.professionalWord.charAt(0).toUpperCase() + v.professionalWord.slice(1) },
+      name: `reactivacion_cliente_${slug}`, category: 'MARKETING', purpose: 'reactivation',
+      bodyText: `Hola, {{1}}. Hace tiempo que no te vemos en ${safeName} y ${v.reactivationReason}. Si quieres reservar, respóndenos y te buscamos un horario que te convenga.`,
+      variables: { '1': ex.nombre },
     },
     {
-      name: `aviso_cancelacion_${slug}`,
-      category: 'UTILITY',
-      purpose: 'owner_cancellation',
-      bodyText: `Cancelacion en ${safeName}. Cliente: {{1}} cancelo {{3}} del {{2}}. Recuerda liberar ese horario en tu agenda.`,
-      variables: { '1': 'Cliente', '2': 'Fecha_hora', '3': v.serviceWordCap },
+      name: `aviso_nueva_cita_${slug}`, category: 'UTILITY', purpose: 'owner_new_booking',
+      bodyText: `Nueva reserva en ${safeName}. ${cap(v.clientWord)}: {{1}}. ${cap(v.serviceWord)}: {{2}}. Fecha: {{3}} a las {{4}}. ${prof}: {{5}}. Tienes el detalle en IAEVA.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.fecha, '4': ex.hora, '5': ex.prof },
     },
     {
-      name: `aviso_cliente_molesto_${slug}`,
-      category: 'UTILITY',
-      purpose: 'owner_sentiment_alert',
-      bodyText: `Atencion ${safeName}: un cliente esta molesto en WhatsApp. Numero: {{1}}. Revisa la conversacion en tu app para responder directamente.`,
-      variables: { '1': 'Telefono' },
+      name: `aviso_cancelacion_${slug}`, category: 'UTILITY', purpose: 'owner_cancellation',
+      bodyText: `Cancelación en ${safeName}: {{1}} canceló {{3}} del {{2}}. Ese horario ya está libre en la agenda.`,
+      variables: { '1': ex.nombre, '2': `${ex.fecha}, ${ex.hora}`, '3': ex.servicio },
     },
     {
-      name: `resumen_manana_${slug}`,
-      category: 'UTILITY',
-      purpose: 'owner_morning_digest',
-      bodyText: `Buenos dias! Resumen de hoy en ${safeName}. Citas confirmadas: {{1}}. Primera cita: {{2}}. Ultima cita: {{3}}. Que tengas un excelente dia!`,
-      variables: { '1': 'Total_citas', '2': 'Primera', '3': 'Ultima' },
+      name: `aviso_cliente_molesto_${slug}`, category: 'UTILITY', purpose: 'owner_sentiment_alert',
+      bodyText: `Aviso de ${safeName}: un ${v.clientWord} parece molesto en WhatsApp (número {{1}}). Revisa la conversación en IAEVA y respóndele directamente.`,
+      variables: { '1': '+1 809 555 0100' },
     },
     {
-      name: `resumen_noche_${slug}`,
-      category: 'UTILITY',
-      purpose: 'owner_evening_digest',
-      bodyText: `Cierre del dia en ${safeName}. Citas completadas: {{1}} de {{2}}. No-shows: {{3}}. Clientes nuevos: {{4}}. Ingresos del dia: {{5}}. Buen trabajo!`,
-      variables: { '1': 'Completadas', '2': 'Total', '3': 'No_shows', '4': 'Nuevos', '5': 'Ingresos' },
+      name: `resumen_manana_${slug}`, category: 'UTILITY', purpose: 'owner_morning_digest',
+      bodyText: `Buenos días. Hoy en ${safeName} hay {{1}} citas confirmadas. La primera es a las {{2}} y la última a las {{3}}. Que tengas un buen día.`,
+      variables: { '1': '12', '2': '8:00 a. m.', '3': '5:30 p. m.' },
+    },
+    {
+      name: `resumen_noche_${slug}`, category: 'UTILITY', purpose: 'owner_evening_digest',
+      bodyText: `Cierre del día en ${safeName}: {{1}} de {{2}} citas atendidas, {{3}} ausencias sin aviso y {{4}} ${v.clientWord}s nuevos. Hoy se cobraron {{5}} en total. Buen trabajo.`,
+      variables: { '1': '10', '2': '12', '3': '1', '4': '2', '5': 'RD$ 18,500' },
     },
   ];
 }
@@ -213,9 +192,8 @@ export { PURPOSE_LABELS } from './template-constants';
 /**
  * Seed all default templates for a shop.
  * Idempotent — skips templates that already exist for the given purpose.
- *
- * Creates DB records and (for Meta) registers them via Graph API so they
- * enter Meta's approval queue immediately.
+ * Un borrador que nunca llegó a Meta (sin metaTemplateId) se actualiza al texto vigente:
+ * nadie lo ha aprobado todavía, así que no hay nada que preservar.
  */
 export async function seedDefaultTemplates(shopId: string): Promise<{
   created: number;
@@ -248,12 +226,19 @@ export async function seedDefaultTemplates(shopId: string): Promise<{
 
   const existing = await db.whatsAppTemplate.findMany({
     where: { shopId },
-    select: { purpose: true },
+    select: { id: true, purpose: true, status: true, metaTemplateId: true, bodyText: true },
   });
-  const existingPurposes = new Set(existing.map(t => t.purpose));
+  const byPurpose = new Map(existing.map(t => [t.purpose, t]));
 
   for (const tmpl of templates) {
-    if (existingPurposes.has(tmpl.purpose)) {
+    const prev = byPurpose.get(tmpl.purpose);
+    if (prev) {
+      if (prev.status === 'DRAFT' && !prev.metaTemplateId && prev.bodyText !== tmpl.bodyText) {
+        await db.whatsAppTemplate.update({
+          where: { id: prev.id },
+          data: { bodyText: tmpl.bodyText, variables: tmpl.variables, category: tmpl.category },
+        }).catch((err: any) => result.errors.push(`${tmpl.purpose}: ${err.message}`));
+      }
       result.skipped++;
       continue;
     }

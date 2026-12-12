@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { registerPhone } from '@/lib/whatsapp/meta-graph';
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
         const shop = await db.shop.findUnique({
             where: { id: shopId },
-            select: { metaPhoneNumberId: true, metaAccessToken: true, coexistenceMode: true },
+            select: { id: true, metaPhoneNumberId: true, metaAccessToken: true, coexistenceMode: true },
         });
         if (!shop?.metaPhoneNumberId) {
             return NextResponse.json({ error: 'Este negocio no tiene un número de WhatsApp conectado.' }, { status: 400 });
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
             }, { status: 409 });
         }
 
-        const token = process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN || shop.metaAccessToken || '';
+        const token = process.env.WHATSAPP_SYSTEM_USER_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN || decryptShopSecrets(shop).metaAccessToken || '';
         if (!token) {
             return NextResponse.json({ error: 'Falta el token de Meta' }, { status: 500 });
         }

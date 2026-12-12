@@ -9,7 +9,18 @@
  */
 
 import { db } from '@/lib/database';
-import type { WhatsAppProvider } from '@prisma/client';
+import type { WhatsAppProvider, Prisma } from '@prisma/client';
+import { decryptShopSecrets } from '@/lib/security/shop-secrets';
+
+/**
+ * Lee la clínica con sus credenciales **descifradas** (DEF-007). Antes se leía el token
+ * tal cual de la base y se mandaba cifrado a Meta, que respondía «Bad signature».
+ */
+async function findShopWithSecrets<S extends Prisma.ShopSelect>(args: { where: { id: string }; select: S }) {
+  const row = await db.shop.findUnique({ where: args.where, select: { ...(args.select as Prisma.ShopSelect), id: true } });
+  if (!row) return null;
+  return decryptShopSecrets(row as any) as unknown as Prisma.ShopGetPayload<{ select: S }>;
+}
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -312,7 +323,7 @@ export async function createTemplate(
   shopId: string,
   input: CreateTemplateInput
 ): Promise<TemplateRecord> {
-  const shop = await db.shop.findUnique({
+  const shop = await findShopWithSecrets({
     where: { id: shopId },
     select: {
       whatsappProvider: true,
@@ -406,7 +417,7 @@ export async function submitForApproval(
     throw new Error(`Cannot submit template in status "${template.status}"`);
   }
 
-  const shop = await db.shop.findUnique({
+  const shop = await findShopWithSecrets({
     where: { id: shopId },
     select: {
       whatsappProvider: true,
@@ -459,7 +470,7 @@ export async function syncApprovalStatus(
 
   if (!template) throw new Error('Template not found');
 
-  const shop = await db.shop.findUnique({
+  const shop = await findShopWithSecrets({
     where: { id: shopId },
     select: {
       whatsappProvider: true,
@@ -512,7 +523,7 @@ export async function deleteTemplate(
 
   if (!template) throw new Error('Template not found');
 
-  const shop = await db.shop.findUnique({
+  const shop = await findShopWithSecrets({
     where: { id: shopId },
     select: {
       whatsappProvider: true,
@@ -554,7 +565,7 @@ export async function registerPendingMetaTemplates(
 ): Promise<{ registered: number; skipped: number; errors: string[] }> {
   const result = { registered: 0, skipped: 0, errors: [] as string[] };
 
-  const shop = await db.shop.findUnique({
+  const shop = await findShopWithSecrets({
     where: { id: shopId },
     select: {
       whatsappProvider: true,
