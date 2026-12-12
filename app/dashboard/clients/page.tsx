@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { useTerminology } from "@/contexts/TerminologyContext";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -63,6 +64,8 @@ let toastId = 0;
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function ClientsPage() {
+    const { terminology } = useTerminology();
+    const plural = terminology.client.clients;
     const [searchTerm, setSearchTerm]   = useState("");
     const [activeTab, setActiveTab]     = useState<TabKey>("all");
     const [clients, setClients]         = useState<Client[]>([]);
@@ -164,8 +167,8 @@ export default function ClientsPage() {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-black text-charcoal">Clientes</h1>
-                    <p className="text-gray-500 font-medium">Listado de clientes y su historial de consumo.</p>
+                    <h1 className="text-2xl font-black text-charcoal">{plural}</h1>
+                    <p className="text-gray-500 font-medium">Quién viene, cuándo vino por última vez y a quién conviene recuperar.</p>
                 </div>
                 <button className="flex items-center gap-2 bg-charcoal text-white px-6 py-2.5 rounded-xl font-bold hover:scale-105 active:scale-95 transition-all shadow-xl">
                     <Users className="h-4 w-4" /> Exportar Lista

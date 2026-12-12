@@ -145,7 +145,7 @@ export default function LocationsPage() {
         </div>
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-primary-dark transition-colors"
         >
           <Plus className="h-5 w-5" />
           Nueva Ubicación
@@ -164,7 +164,7 @@ export default function LocationsPage() {
           </p>
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-primary-dark transition-colors"
           >
             <Plus className="h-5 w-5" />
             Crear Ubicación
@@ -192,7 +192,7 @@ export default function LocationsPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => openEditModal(location)}
-                    className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    className="p-2 text-gray-600 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
                   >
                     <Edit className="h-4 w-4" />
                   </button>
@@ -224,12 +224,12 @@ export default function LocationsPage() {
                 <div className="flex items-center gap-1 text-gray-600">
                   <Users className="h-4 w-4" />
                   <span className="font-medium">{location._count.professionals}</span>
-                  <span>profesionales</span>
+                  <span>{location._count.professionals === 1 ? 'profesional' : 'profesionales'}</span>
                 </div>
                 <div className="flex items-center gap-1 text-gray-600">
                   <Calendar className="h-4 w-4" />
                   <span className="font-medium">{location._count.appointments}</span>
-                  <span>citas</span>
+                  <span>{location._count.appointments === 1 ? 'cita' : 'citas'}</span>
                 </div>
               </div>
             </div>
@@ -257,7 +257,7 @@ export default function LocationsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   placeholder="Ej: Sucursal Centro"
                 />
               </div>
@@ -272,7 +272,7 @@ export default function LocationsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, address: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   placeholder="Calle, número, ciudad"
                 />
               </div>
@@ -287,7 +287,7 @@ export default function LocationsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, phoneNumber: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   placeholder="+1 (809) 123-4567"
                 />
               </div>
@@ -302,7 +302,7 @@ export default function LocationsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, whatsappNumber: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                   placeholder="+1 (809) 123-4567"
                 />
               </div>
@@ -316,7 +316,7 @@ export default function LocationsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, timezone: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
                   <option value="America/Santo_Domingo">
                     Santo Domingo (UTC-4)
@@ -339,7 +339,7 @@ export default function LocationsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+                  className="flex-1 px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors disabled:opacity-50"
                 >
                   {saving ? (
                     <Loader2 className="h-5 w-5 animate-spin mx-auto" />

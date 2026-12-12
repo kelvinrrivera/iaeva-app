@@ -16,6 +16,8 @@ interface UsageData {
   professionals: number;
   whatsappMessages: number;
   appointments: number;
+  maxProfessionals?: number | null;
+  maxWhatsAppMessages?: number | null;
   currentPeriodEnd?: Date;
   subscriptionStatus?: string;
   stripeSubscriptionId?: string | null;
@@ -147,14 +149,17 @@ export default function BillingPage() {
 
   const currentPlan = PLANS.find((p) => p.name === usage?.plan) || PLANS[0];
   const profLimit = typeof currentPlan.professionals === 'number' ? currentPlan.professionals : Infinity;
-  const usagePercentage = profLimit === Infinity ? 100 : ((usage?.professionals || 0) / profLimit) * 100;
+  const usagePercentage = profLimit === Infinity ? 0 : ((usage?.professionals || 0) / profLimit) * 100;
+  // La API envía Infinity como null: «sin límite».
+  const msgLimit = typeof usage?.maxWhatsAppMessages === 'number' && Number.isFinite(usage.maxWhatsAppMessages) ? usage.maxWhatsAppMessages : null;
+  const msgPct = msgLimit ? Math.min(100, Math.round(((usage?.whatsappMessages || 0) / msgLimit) * 100)) : 0;
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-charcoal mb-1">Facturación y Planes</h1>
-        <p className="text-sm text-gray-500 font-medium">Gestiona tu suscripción y método de pago</p>
+        <h1 className="text-2xl font-black text-charcoal mb-1">Plan y facturación</h1>
+        <p className="text-sm text-gray-500 font-medium">Tu plan, lo que llevas usado este mes y tu método de pago</p>
       </div>
 
       {/* Action error banner */}
@@ -219,28 +224,30 @@ export default function BillingPage() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-600">Mensajes WhatsApp</span>
-                <span className="text-sm font-bold text-charcoal">
-                  {usage?.whatsappMessages || 0}
-                  {currentPlan.whatsappMessages !== 'Ilimitados' && ` / ${currentPlan.whatsappMessages}`}
+                <span className="text-sm font-semibold text-gray-600">Mensajes de WhatsApp este mes</span>
+                <span className="text-sm font-bold text-charcoal tabular-nums">
+                  {(usage?.whatsappMessages || 0).toLocaleString('es-DO')}
+                  {msgLimit !== null && ` / ${msgLimit.toLocaleString('es-DO')}`}
                 </span>
               </div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all"
-                  style={{ width: currentPlan.whatsappMessages === 'Ilimitados' ? '100%' : '50%' }}
-                />
-              </div>
+              {msgLimit !== null ? (
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden" role="progressbar" aria-valuenow={msgPct} aria-valuemin={0} aria-valuemax={100}>
+                  <div
+                    className={`h-full rounded-full transition-all ${msgPct >= 90 ? 'bg-red-500' : msgPct >= 75 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                    style={{ width: `${msgPct}%` }}
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-gray-400">Sin límite en tu plan</p>
+              )}
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-600">Citas este mes</span>
-                <span className="text-sm font-bold text-charcoal">{usage?.appointments || 0}</span>
+                <span className="text-sm font-semibold text-gray-600">Citas creadas este mes</span>
+                <span className="text-sm font-bold text-charcoal tabular-nums">{(usage?.appointments || 0).toLocaleString('es-DO')}</span>
               </div>
-              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                <div className="h-full bg-primary/60 rounded-full" style={{ width: '60%' }} />
-              </div>
+              <p className="text-xs text-gray-400">Sin límite en ningún plan</p>
             </div>
           </div>
 

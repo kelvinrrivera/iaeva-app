@@ -192,7 +192,7 @@ export default function FinancePage() {
                                 <AlertCircle className="h-5 w-5 text-amber-500" />
                             </div>
                             <p className="text-3xl font-black text-amber-700">{fmt(summary?.totalDebt ?? 0)}</p>
-                            <p className="text-xs text-amber-500 font-semibold mt-1">{summary?.clientsWithDebt ?? 0} clientes deben</p>
+                            <p className="text-xs text-amber-500 font-semibold mt-1">{(summary?.clientsWithDebt ?? 0) === 1 ? '1 paciente debe' : `${summary?.clientsWithDebt ?? 0} pacientes deben`}</p>
                         </div>
                     </div>
 

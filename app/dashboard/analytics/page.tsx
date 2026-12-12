@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+              <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('es-DO', { maximumFractionDigits: 1 })}k` : v.toLocaleString('es-DO'))} allowDecimals={false} />
               <Tooltip content={<RevenueTooltip />} />
               <Area type="monotone" dataKey="revenue" stroke="#0369A1" strokeWidth={2.5} fill="url(#revenueGradient)" />
             </AreaChart>

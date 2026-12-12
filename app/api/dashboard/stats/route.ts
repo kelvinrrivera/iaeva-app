@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
-import { startOfDay, endOfDay } from "date-fns";
+import { startOfDay, endOfDay, subDays } from "date-fns";
+import { buildActivitySeries } from "@/lib/dashboard/activity-series";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 export async function GET(request: Request) {
@@ -74,7 +75,23 @@ export async function GET(request: Request) {
             const hoursConfigured = (await db.shopAvailability.count({ where: { shopId } })) > 0;
             const chatbotEverUsed = (await db.chatHistory.count({ where: { shopId }, take: 1 })) > 0;
 
+            // 6. Actividad de los últimos 7 días (hoy incluido): citas por fecha de la
+            //    cita y mensajes de pacientes recibidos por WhatsApp.
+            const seriesStart = startOfDay(subDays(now, 6));
+            const [aptRows, msgRows] = await Promise.all([
+                db.appointment.findMany({
+                    where: { shopId, startTime: { gte: seriesStart, lte: end }, status: { notIn: ["CANCELLED"] } },
+                    select: { startTime: true },
+                }),
+                db.chatHistory.findMany({
+                    where: { shopId, role: "user", createdAt: { gte: seriesStart, lte: end } },
+                    select: { createdAt: true },
+                }),
+            ]);
+            const activity = buildActivitySeries(seriesStart, 7, aptRows.map((r) => r.startTime), msgRows.map((r) => r.createdAt));
+
             return NextResponse.json({
+                activity,
                 appointmentsToday,
                 revenueToday,
                 revenuePending,
@@ -90,3 +107,4 @@ export async function GET(request: Request) {
         }
     }, request as any);
 }
+

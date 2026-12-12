@@ -208,7 +208,7 @@ export default function ChatbotConfigPage() {
                                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                         }`}
                     >
-                        Analytics
+                        Estadísticas
                     </button>
                 </div>
             </div>
@@ -452,7 +452,7 @@ export default function ChatbotConfigPage() {
                                 { n: 1, title: "Respuestas instantáneas", desc: "Para FAQs ya configuradas en la pestaña Configuración" },
                                 { n: 2, title: "Búsqueda inteligente", desc: "Entiende variaciones y sinónimos de las preguntas" },
                                 { n: 3, title: "Gemini AI", desc: "Genera respuestas personalizadas con tu catálogo" },
-                                { n: 4, title: "Analytics", desc: "Aprende qué preguntan tus clientes para mejorar el bot" },
+                                { n: 4, title: "Estadísticas", desc: "Aprende qué preguntan tus clientes para mejorar el bot" },
                             ].map(({ n, title, desc }) => (
                                 <div key={n} className="flex gap-3">
                                     <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-black text-xs shrink-0">{n}</div>

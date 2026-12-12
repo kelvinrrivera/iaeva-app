@@ -1,31 +1,40 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import SidebarNav from "./SidebarNav";
-import type { NavItem } from "./SidebarNav";
+import type { NavGroup } from "./SidebarNav";
 
 interface MobileSidebarProps {
-    navItems: NavItem[];
+    navGroups: NavGroup[];
     shopName?: string;
     shopTypeBadge?: string;
     planLabel?: string;
 }
 
 export default function MobileSidebar({
-    navItems,
+    navGroups,
     shopName,
     shopTypeBadge,
     planLabel,
 }: MobileSidebarProps) {
     const [open, setOpen] = useState(false);
 
-    // Close on route change
+    // Se cierra al cambiar de página (también con atrás/adelante) y con Escape.
+    const pathname = usePathname();
+    const [lastPath, setLastPath] = useState(pathname);
+    if (lastPath !== pathname) {
+        setLastPath(pathname);
+        setOpen(false);
+    }
     useEffect(() => {
-        const handleRouteChange = () => setOpen(false);
-        window.addEventListener("popstate", handleRouteChange);
-        return () => window.removeEventListener("popstate", handleRouteChange);
-    }, []);
+        if (!open) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [open]);
 
     // Prevent body scroll when open
     useEffect(() => {
@@ -58,6 +67,9 @@ export default function MobileSidebar({
 
             {/* Drawer */}
             <aside
+                aria-label="Menú"
+                aria-hidden={!open}
+                inert={!open}
                 className={`fixed top-0 left-0 h-full w-72 bg-white z-50 flex flex-col shadow-2xl transition-transform duration-300 md:hidden ${
                     open ? "translate-x-0" : "-translate-x-full"
                 }`}
@@ -65,13 +77,13 @@ export default function MobileSidebar({
                 {/* Header */}
                 <div className="px-5 py-5 flex items-center justify-between border-b border-gray-100">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white shadow-sm shrink-0">
-                            <span className="text-xs font-black">DC</span>
+                        <div className="w-8 h-8 shrink-0">
+                            <Image src="/logo-icon.svg" alt="" width={32} height={32} />
                         </div>
                         <div>
                             <span className="block text-sm font-bold text-charcoal">IAEVA</span>
                             {shopTypeBadge && (
-                                <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                                <span className="block text-[11px] text-gray-400">
                                     {shopTypeBadge}
                                 </span>
                             )}
@@ -91,18 +103,16 @@ export default function MobileSidebar({
                     <div className="px-5 py-3 border-b border-gray-100">
                         <p className="text-xs font-bold text-charcoal truncate">{shopName}</p>
                         {planLabel && (
-                            <p className="text-[10px] text-gray-400 mt-0.5 font-medium uppercase tracking-wide">Plan {planLabel}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {({ SOLO: "Solo", TEAM: "Equipo", BUSINESS: "Negocios" } as Record<string, string>)[planLabel] ?? planLabel}</p>
                         )}
                     </div>
                 )}
 
                 {/* Nav — clicking any item closes the drawer */}
-                <div onClick={() => setOpen(false)}>
-                    <SidebarNav items={navItems} />
-                </div>
+                <SidebarNav groups={navGroups} onNavigate={() => setOpen(false)} />
 
                 {/* Help link */}
-                <div className="px-3 mt-auto pb-4">
+                <div className="px-3 pb-4 border-t border-gray-100 pt-2">
                     <a
                         href="/guia"
                         target="_blank"

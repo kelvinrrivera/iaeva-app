@@ -159,7 +159,7 @@ export function describeConnection(state: ConnectionState): ConnectionView {
     case 'paused':
       return {
         state,
-        label: 'Actualización en pausa. Puede haber mensajes nuevos.',
+        label: 'Actualización en directo en pausa: la bandeja se recarga cada 20 segundos.',
         offerRefetch: true,
       };
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ActivityChart from "@/components/dashboard/ActivityChart";
 import {
     TrendingUp,
     Calendar as CalendarIcon,
@@ -235,20 +236,9 @@ export default function DashboardPage() {
 
             {/* Main grid */}
             <div className="grid gap-5 lg:grid-cols-7">
-                {/* Activity placeholder — lg:col-span-4 */}
+                {/* Actividad de los últimos 7 días — lg:col-span-4 */}
                 <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                    <div className="flex items-center justify-between mb-5">
-                        <h3 className="text-base font-bold text-charcoal">Actividad</h3>
-                        <select className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all bg-white">
-                            <option>Últimos 7 días</option>
-                            <option>Últimos 30 días</option>
-                            <option>Este mes</option>
-                        </select>
-                    </div>
-                    <div className="h-56 flex flex-col items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-200 gap-2">
-                        <CalendarIcon className="h-8 w-8 text-gray-300" />
-                        <p className="text-xs font-semibold text-gray-400">Gráfica de actividad próximamente</p>
-                    </div>
+                    <ActivityChart days={stats?.activity} loading={loading} />
                 </div>
 
                 {/* Upcoming appointments — lg:col-span-3 */}

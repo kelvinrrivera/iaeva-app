@@ -12,6 +12,7 @@ import { getTerminology } from "@/lib/terminology";
 import ProfileMenu from "@/components/dashboard/ProfileMenu";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import MobileSidebar from "@/components/dashboard/MobileSidebar";
+import DashboardHeaderTitle from "@/components/dashboard/DashboardHeaderTitle";
 import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
 
 function getShopIcon(shopType?: string) {
@@ -62,37 +63,67 @@ export default async function DashboardLayout({
         return planOrder[plan] >= planOrder[minPlan];
     };
 
-    const allNavItems = [
-        { name: "Dashboard", iconName: "LayoutDashboard", href: "/dashboard", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
-        { name: "Calendario", iconName: "Calendar", href: "/dashboard/calendar", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        // Bandeja (T47). Accesible también a PROFESSIONAL: quien atiende necesita poder
-        // responder, y el permiso fino lo aplica el servidor, no este menú.
-        { name: "Bandeja", iconName: "Inbox", href: "/dashboard/inbox", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        // Paneles de T40, T42 y T43. El permiso fino lo aplica el servidor; este menú
-        // solo decide qué se ofrece.
-        { name: "Conocimiento", iconName: "BookOpen", href: "/dashboard/knowledge", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        { name: "Resultados", iconName: "TrendingUp", href: "/dashboard/outcomes", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
-        { name: "Estado WhatsApp", iconName: "Signal", href: "/dashboard/channel", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        { name: "Disponibilidad", iconName: "Clock", href: "/dashboard/availability", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"], minPlan: "SOLO" as const },
-        { name: "Servicios", iconName: "Stethoscope", href: "/dashboard/services", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
-        { name: "Clientes", iconName: "Users", href: "/dashboard/clients", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "SOLO" as const },
-        { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"], minPlan: "TEAM" as const },
-        { name: "Membresías", iconName: "Ticket", href: "/dashboard/memberships", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "TEAM" as const },
-        { name: "Finanzas", iconName: "DollarSign", href: "/dashboard/finance", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
-        { name: "Chatbot", iconName: "MessageSquare", href: "/dashboard/chatbot", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
-        { name: "Planes", iconName: "Zap", href: "/dashboard/plans", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
-        { name: "Ajustes", iconName: "Settings", href: "/dashboard/settings", roles: ["SUPER_ADMIN", "ORG_ADMIN"], minPlan: "SOLO" as const },
+    // Menú agrupado por la tarea que resuelve, no por cómo está construido.
+    // El permiso fino lo aplica el servidor; este menú solo decide qué se ofrece.
+    const ALL = ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"];
+    const LEADS = ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"];
+    const ADMINS = ["SUPER_ADMIN", "ORG_ADMIN"];
+    type Item = { name: string; iconName: string; href: string; roles: string[]; minPlan: "SOLO" | "TEAM" | "BUSINESS" };
+    const allNavGroups: { label: string | null; items: Item[] }[] = [
+        {
+            label: null,
+            items: [
+                { name: "Resumen", iconName: "LayoutDashboard", href: "/dashboard", roles: LEADS, minPlan: "SOLO" },
+                { name: "Agenda", iconName: "Calendar", href: "/dashboard/calendar", roles: ALL, minPlan: "SOLO" },
+                { name: "Sala de espera", iconName: "ListOrdered", href: "/dashboard/walkins", roles: ALL, minPlan: "SOLO" },
+                // Bandeja (T47). También PROFESSIONAL: quien atiende necesita poder responder.
+                { name: "Conversaciones", iconName: "Inbox", href: "/dashboard/inbox", roles: ALL, minPlan: "SOLO" },
+            ],
+        },
+        {
+            label: terminology.client.clients,
+            items: [
+                { name: `Ficha de ${terminology.client.clients.toLowerCase()}`, iconName: "Contact", href: "/dashboard/clients", roles: LEADS, minPlan: "SOLO" },
+                { name: "Membresías", iconName: "Ticket", href: "/dashboard/memberships", roles: ADMINS, minPlan: "TEAM" },
+            ],
+        },
+        {
+            label: "Asistente de WhatsApp",
+            items: [
+                { name: "Comportamiento", iconName: "Sparkles", href: "/dashboard/chatbot", roles: ADMINS, minPlan: "SOLO" },
+                { name: "Respuestas", iconName: "BookOpen", href: "/dashboard/knowledge", roles: ALL, minPlan: "SOLO" },
+                { name: "Estado de la conexión", iconName: "Signal", href: "/dashboard/channel", roles: ALL, minPlan: "SOLO" },
+            ],
+        },
+        {
+            label: "Negocio",
+            items: [
+                { name: "Finanzas", iconName: "Wallet", href: "/dashboard/finance", roles: ADMINS, minPlan: "SOLO" },
+                { name: "Analíticas", iconName: "BarChart3", href: "/dashboard/analytics", roles: LEADS, minPlan: "SOLO" },
+                { name: "Impacto del asistente", iconName: "TrendingUp", href: "/dashboard/outcomes", roles: LEADS, minPlan: "SOLO" },
+            ],
+        },
+        {
+            label: "Clínica",
+            items: [
+                { name: "Servicios y precios", iconName: "Stethoscope", href: "/dashboard/services", roles: ADMINS, minPlan: "SOLO" },
+                { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: LEADS, minPlan: "TEAM" },
+                { name: "Horarios", iconName: "Clock", href: "/dashboard/availability", roles: ALL, minPlan: "SOLO" },
+                { name: "Sedes", iconName: "MapPin", href: "/dashboard/locations", roles: ADMINS, minPlan: "TEAM" },
+                { name: "Plan y facturación", iconName: "CreditCard", href: "/dashboard/billing", roles: ADMINS, minPlan: "SOLO" },
+                { name: "Ajustes", iconName: "Settings", href: "/dashboard/settings", roles: ADMINS, minPlan: "SOLO" },
+            ],
+        },
     ];
 
-    const navItems = allNavItems
-        .filter((item) => {
-            // Check role permission
-            if (!item.roles.includes(role)) return false;
-            // Check plan permission
-            if (!canAccessByPlan(item.minPlan)) return false;
-            return true;
-        })
-        .map(({ name, iconName, href }) => ({ name, iconName, href }));
+    const navGroups = allNavGroups
+        .map((g) => ({
+            label: g.label,
+            items: g.items
+                .filter((item) => item.roles.includes(role) && canAccessByPlan(item.minPlan))
+                .map(({ name, iconName, href }) => ({ name, iconName, href })),
+        }))
+        .filter((g) => g.items.length > 0);
 
     return (
         <TerminologyProvider shopType={shopType as any}>
@@ -108,7 +139,7 @@ export default async function DashboardLayout({
                         </div>
                         <div className="min-w-0">
                             <span className="block text-sm font-bold text-charcoal leading-tight">IAEVA</span>
-                            <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                            <span className="block text-[11px] text-gray-400">
                                 {getShopTypeBadge(shopType)}
                             </span>
                         </div>
@@ -118,12 +149,12 @@ export default async function DashboardLayout({
                     {shop && (
                         <div className="px-5 py-3 border-b border-gray-100">
                             <p className="text-xs font-bold text-charcoal truncate">{shop.name}</p>
-                            <p className="text-[10px] text-gray-400 mt-0.5 font-medium uppercase tracking-wide">Plan {shop.plan}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {({ SOLO: "Solo", TEAM: "Equipo", BUSINESS: "Negocios" } as Record<string, string>)[shop.plan] ?? shop.plan}</p>
                         </div>
                     )}
 
                     {/* Nav */}
-                    <SidebarNav items={navItems} />
+                    <SidebarNav groups={navGroups} />
 
                     {/* Help link */}
                     <div className="px-3 mt-auto">
@@ -158,25 +189,16 @@ export default async function DashboardLayout({
                         <div className="flex items-center gap-2 min-w-0">
                             {/* Mobile hamburger */}
                             <MobileSidebar
-                                navItems={navItems}
+                                navGroups={navGroups}
                                 shopName={shop?.name}
                                 shopTypeBadge={getShopTypeBadge(shopType)}
                                 planLabel={shop?.plan}
                             />
-                            <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest truncate hidden sm:block">
-                                {shop?.name || "Dashboard"}
-                            </span>
-                            <span className="text-gray-200 text-xs hidden sm:block">/</span>
-                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">
-                                {role === "ORG_ADMIN" ? "Admin" : role === "SUPER_ADMIN" ? "Super Admin" : role === "TEAM_LEADER" ? "Líder" : "Profesional"}
-                            </span>
+                            <DashboardHeaderTitle groups={navGroups} shopName={shop?.name} />
                         </div>
-                        <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100">
-                                <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">En línea</span>
-                            </div>
-                        </div>
+                        <span className="text-xs text-gray-500 hidden sm:block">
+                            {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : terminology.professional.professional}
+                        </span>
                     </header>
 
                     {/* Reconnect banner */}

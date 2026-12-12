@@ -59,7 +59,7 @@ export default function ConversationList({
       </div>
 
       <div className="flex-1 overflow-y-auto" role="list">
-        {loading && (
+        {loading && conversations.length === 0 && (
           <p className="p-4 text-sm text-gray-500">Cargando conversaciones…</p>
         )}
 

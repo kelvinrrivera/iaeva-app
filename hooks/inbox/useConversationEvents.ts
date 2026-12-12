@@ -118,6 +118,28 @@ export function useConversationEvents(shopId: string | null): UseConversationEve
     };
   }, [shopId]);
 
+  // Si el canal no llega a conectar en 10 s se deja de prometer «Conectando…».
+  useEffect(() => {
+    if (state !== 'connecting') return;
+    const t = setTimeout(() => {
+      estabaCaido.current = true;
+      setState((s) => (s === 'connecting' ? 'paused' : s));
+    }, 10_000);
+    return () => clearTimeout(t);
+  }, [state]);
+
+  // Sin tiempo real, la bandeja se recarga sola: nadie debe tener que pulsar
+  // «actualizar» para ver que un paciente escribió.
+  useEffect(() => {
+    if (!shopId || state === 'live') return;
+    const t = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        setRefetchToken((n) => n + 1);
+      }
+    }, 20_000);
+    return () => clearInterval(t);
+  }, [shopId, state]);
+
   return {
     events,
     connection: describeConnection(state),
