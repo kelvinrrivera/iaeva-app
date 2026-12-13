@@ -6,7 +6,7 @@
  */
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format, isSameDay, isSameMonth, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -57,7 +57,13 @@ const PAYMENT_METHODS = [
 const VIEW_LABEL: Record<CalendarView, string> = { day: "Día", week: "Semana", month: "Mes" };
 const VIEW_KEY = "iaeva.calendar.view";
 
+const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 function rangeTitle(view: CalendarView, from: Date, to: Date, anchor: Date) {
+    return upperFirst(rangeTitleRaw(view, from, to, anchor));
+}
+
+function rangeTitleRaw(view: CalendarView, from: Date, to: Date, anchor: Date) {
     if (view === "day") return format(anchor, "EEEE d 'de' MMMM yyyy", { locale: es });
     if (view === "month") return format(anchor, "MMMM yyyy", { locale: es });
     const last = addDays(to, -1);
@@ -118,21 +124,26 @@ export default function CalendarPage() {
 
     const { from, to } = useMemo(() => viewRange(view, anchor), [view, anchor]);
 
+    // Solo cuenta la respuesta de la última petición: si el usuario cambia de semana
+    // rápido, una respuesta lenta del periodo anterior no debe pisar la actual.
+    const latestReq = useRef(0);
     const fetchAppointments = useCallback(async () => {
+        const req = ++latestReq.current;
         setLoadError(false);
         try {
             const qs = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
             const res = await fetch(`/api/appointments?${qs}`, { credentials: "include" });
             const data = await res.json();
+            if (req !== latestReq.current) return;
             if (!res.ok || !Array.isArray(data)) {
                 setLoadError(true);
                 return;
             }
             setRaw(data);
         } catch {
-            setLoadError(true);
+            if (req === latestReq.current) setLoadError(true);
         } finally {
-            setLoading(false);
+            if (req === latestReq.current) setLoading(false);
         }
     }, [from, to]);
 
@@ -484,7 +495,7 @@ export default function CalendarPage() {
                             <ChevronRight className="h-5 w-5" />
                         </button>
                     </div>
-                    <h2 className="text-base sm:text-lg font-bold text-charcoal capitalize mr-auto" aria-live="polite">
+                    <h2 className="text-base sm:text-lg font-bold text-charcoal mr-auto" aria-live="polite">
                         {rangeTitle(view, from, to, anchor)}
                     </h2>
 
@@ -532,7 +543,7 @@ export default function CalendarPage() {
                                 {p.name}
                             </button>
                         ))}
-                        <span className="ml-auto hidden md:inline text-gray-400">Pulsa un hueco para agendar</span>
+                        <span className="ml-auto hidden md:inline text-gray-400">{view === "month" ? "Pulsa un día para verlo en detalle" : "Pulsa un hueco para agendar"}</span>
                     </div>
                 )}
 

@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { format, isSameDay } from "date-fns";
-import { es } from "date-fns/locale";
 import { Check, Repeat } from "lucide-react";
 import { layoutOverlaps } from "@/lib/calendar/layout";
 import type { CalendarAppointment } from "./types";
 
-const HOUR_PX = 64; // 16 px por cuarto de hora: cabe el nombre en una cita de 30 min.
+const HOUR_PX = 88; // 22 px por cuarto de hora: una cita de 30 min muestra nombre y servicio.
 
 export interface GridColumn {
     key: string;
@@ -27,6 +26,12 @@ interface Props {
     byProfessional: boolean;
     onSlotClick: (start: Date, professionalId?: string | null) => void;
     onAppointmentClick: (apt: CalendarAppointment) => void;
+}
+
+/** «9 a. m.», «3 p. m.»: formato de 12 horas habitual en República Dominicana. */
+function hourLabel(h: number) {
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}\u00a0${h < 12 || h === 24 ? "a.\u00a0m." : "p.\u00a0m."}`;
 }
 
 function minutesSince(hourStart: number, d: Date) {
@@ -52,7 +57,7 @@ export default function TimeGrid({ columns, appointments, hours, byProfessional,
         if (!el) return;
         const showsToday = columns.some((c) => isSameDay(c.date, new Date()));
         const target = showsToday ? Math.max(startH, new Date().getHours() - 1) : Math.max(startH, 8);
-        el.scrollTop = (target - startH) * HOUR_PX;
+        el.scrollTop = Math.max(0, (target - startH) * HOUR_PX - 12);
         // Solo al cambiar de periodo, no en cada recarga de datos.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [firstKey, startH]);
@@ -103,7 +108,7 @@ export default function TimeGrid({ columns, appointments, hours, byProfessional,
                     <div className="relative border-r border-gray-100">
                         {Array.from({ length: totalH }).map((_, i) => (
                             <div key={i} className="absolute right-2 -translate-y-1/2 text-[11px] text-gray-400 tabular-nums" style={{ top: i * HOUR_PX }}>
-                                {i === 0 ? "" : format(new Date(2000, 0, 1, startH + i), "h a", { locale: es }).replace(".", "").replace(" ", " ")}
+                                {i === 0 ? "" : hourLabel(startH + i)}
                             </div>
                         ))}
                     </div>
@@ -137,7 +142,7 @@ export default function TimeGrid({ columns, appointments, hours, byProfessional,
                                     const noShow = a.status === "NO_SHOW";
                                     const done = a.status === "COMPLETED";
                                     const unconfirmed = a.status === "SCHEDULED";
-                                    const compact = height < 40;
+                                    const compact = height < 36;
                                     return (
                                         <button
                                             key={a.id}
