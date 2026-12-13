@@ -56,3 +56,21 @@ describe("formatPhoneDisplay", () => {
     expect(formatPhoneDisplay("5215512345678")).toMatch(/^\+52 55/);
   });
 });
+
+import { cleanProfileName } from "@/lib/whatsapp/inbound-processor";
+import { contactLabel } from "@/components/inbox/ContactAvatar";
+
+describe("nombre de WhatsApp", () => {
+  it("quita caracteres de control y respeta emojis compuestos", () => {
+    expect(cleanProfileName("  Ana‮\u0007 ")).toBe("Ana");
+    expect(cleanProfileName("Familia 👨‍👩‍👧")).toBe("Familia 👨‍👩‍👧");
+    expect(cleanProfileName("")).toBeNull();
+    expect(cleanProfileName(undefined)).toBeNull();
+  });
+
+  it("la ficha gana al nombre de WhatsApp, y este al teléfono", () => {
+    expect(contactLabel({ phoneNumber: "18095550100", clientName: "Ana", whatsappName: "Anita" })).toBe("Ana");
+    expect(contactLabel({ phoneNumber: "18095550100", clientName: null, whatsappName: "Anita" })).toBe("Anita");
+    expect(contactLabel({ phoneNumber: "18095550100", clientName: null, whatsappName: null })).toBe("+1 809 555 0100");
+  });
+});

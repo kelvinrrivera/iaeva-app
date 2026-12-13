@@ -991,6 +991,9 @@ model WhatsAppConversation {
   shopId         String
   phase          String   @default("greeting") // greeting | booking | confirming | done
   stateJson      String // JSON blob with ConversationState fields
+  /// Nombre de perfil de WhatsApp que Meta envía con cada mensaje. Lo elige el propio
+  /// contacto («Mami ❤️»): se muestra como tal y nunca sustituye al nombre de la ficha.
+  contactName    String?
   lastActivityAt DateTime @default(now())
 
   // Bot/Human control

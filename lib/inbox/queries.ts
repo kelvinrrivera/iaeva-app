@@ -7,6 +7,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { phoneLookupVariants } from '@/lib/phone';
 import {
   type ConversationFilter,
   type ConversationListItem,
@@ -64,7 +65,11 @@ export async function listConversations(
   // de una conversación sanitaria no se indexa para búsqueda libre sin una decisión
   // explícita sobre retención y permisos, que no está tomada.
   if (opts.search?.trim()) {
-    where.phoneNumber = { contains: opts.search.trim() };
+    const q = opts.search.trim();
+    where.OR = [
+      { phoneNumber: { contains: q.replace(/\D/g, '') || q } },
+      { contactName: { contains: q, mode: 'insensitive' } },
+    ];
   }
 
   const convs = await prisma.whatsAppConversation.findMany({
@@ -73,13 +78,17 @@ export async function listConversations(
     take: limit,
     select: {
       id: true, phoneNumber: true, controlMode: true,
-      humanTakerId: true, lastActivityAt: true,
+      humanTakerId: true, lastActivityAt: true, contactName: true,
     },
   });
 
   if (convs.length === 0) return [];
 
   const ids = convs.map((c) => c.id);
+  const variantesDe = new Map<string, string>();
+  for (const c of convs) {
+    for (const v of phoneLookupVariants(c.phoneNumber)) variantesDe.set(v, c.phoneNumber);
+  }
 
   const [cursores, ultimos, clientes] = await Promise.all([
     prisma.inboxReadCursor.findMany({
@@ -92,15 +101,17 @@ export async function listConversations(
       distinct: ['conversationId'],
       select: { conversationId: true, body: true, actorKind: true },
     }),
+    // El paciente puede estar guardado con otro formato («809-555-0100») que el número
+    // con el que escribe por WhatsApp («18095550100»): se busca por todas las variantes.
     prisma.client.findMany({
-      where: { shopId: ctx.shopId, phoneNumber: { in: convs.map((c) => c.phoneNumber) } },
+      where: { shopId: ctx.shopId, phoneNumber: { in: [...variantesDe.keys()] } },
       select: { phoneNumber: true, name: true },
     }),
   ]);
 
   const porCursor = new Map(cursores.map((c) => [c.conversationId, c.lastReadAt]));
   const porUltimo = new Map(ultimos.map((m) => [m.conversationId, m]));
-  const porNombre = new Map(clientes.map((c) => [c.phoneNumber, c.name]));
+  const porNombre = new Map(clientes.map((c) => [variantesDe.get(c.phoneNumber) ?? c.phoneNumber, c.name]));
 
   // Los no leídos de cada conversación, en una sola consulta agrupada.
   const noLeidos = await prisma.inboxMessage.groupBy({
@@ -148,6 +159,7 @@ export async function listConversations(
       phoneNumber: c.phoneNumber,
       // `null` y no el teléfono: inventar un nombre es peor que no tenerlo.
       clientName: porNombre.get(c.phoneNumber) ?? null,
+      whatsappName: c.contactName ?? null,
       controlMode: c.controlMode,
       humanTakerId: c.humanTakerId,
       lastActivityAt: c.lastActivityAt.toISOString(),

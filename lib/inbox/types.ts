@@ -65,6 +65,8 @@ export interface ConversationListItem {
   phoneNumber: string;
   /** Nombre conocido, o `null`. Nunca se inventa. */
   clientName: string | null;
+  /** Nombre de perfil de WhatsApp (lo elige el contacto). Solo para mostrar. */
+  whatsappName: string | null;
   controlMode: string;
   /** Quién la tiene aceptada. */
   humanTakerId: string | null;

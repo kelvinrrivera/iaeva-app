@@ -210,23 +210,31 @@ export async function processInboundMessage(
   // El primer mensaje de un paciente nuevo también va a la bandeja: si la conversación
   // aún no existe se crea aquí (antes la creaba el agente después de responder, y ese
   // primer mensaje —el más importante para recepción— nunca aparecía).
-  let conversation: { id: string; closedAutoReplySentAt: Date | null } | null =
+  // Nombre de perfil de WhatsApp tal como llega (sin el «Cliente» de relleno), para que
+  // recepción vea un nombre en vez de un número. Se refresca si la persona lo cambia.
+  const profileName = cleanProfileName(value.contacts?.[0]?.profile?.name);
+  let conversation: { id: string; closedAutoReplySentAt: Date | null; contactName?: string | null } | null =
     await db.whatsAppConversation.findUnique({
       where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
-      select: { id: true, closedAutoReplySentAt: true },
+      select: { id: true, closedAutoReplySentAt: true, contactName: true },
     });
   if (!conversation) {
     try {
       conversation = (await db.whatsAppConversation.upsert({
         where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
-        update: {},
-        create: { shopId: shop.id, phoneNumber: from, stateJson: '{}' },
+        update: profileName ? { contactName: profileName } : {},
+        create: { shopId: shop.id, phoneNumber: from, stateJson: '{}', contactName: profileName },
         select: { id: true, closedAutoReplySentAt: true },
       })) ?? null;
     } catch (e: any) {
       // Nunca bloquea la respuesta al paciente.
       log.error('[Meta] No se pudo crear la conversación', { error: e?.message, shopId: shop.id });
     }
+  } else if (profileName && conversation.contactName !== profileName) {
+    await db.whatsAppConversation.update({
+      where: { id: conversation.id },
+      data: { contactName: profileName },
+    }).catch((e: any) => log.error('[Meta] No se pudo guardar el nombre de WhatsApp', { error: e?.message, shopId: shop.id }));
   }
 
   // ── Bandeja de recepción (T45/T47) ───────────────────────────────────────
@@ -373,4 +381,15 @@ export async function processInboundMessage(
 
   log.info('[Meta] Response sent', { shopId: shop.id });
   return 'sent';
+}
+
+/**
+ * Nombre de perfil de WhatsApp limpio: sin caracteres de control y con un máximo de 80.
+ * Es texto que elige un tercero; se muestra como texto plano, nunca como HTML.
+ */
+export function cleanProfileName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+   
+  const v = raw.replace(/[\u0000-\u001f\u007f\u200b\u200c\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 80);
+  return v || null;
 }

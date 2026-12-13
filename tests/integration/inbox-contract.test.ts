@@ -468,3 +468,30 @@ describe('T45 — reasignar', () => {
     expect(canAssign({ id: USER_A, shopId: shopA, role: 'PROFESSIONAL' })).toBe(false);
   });
 });
+
+describe('Bandeja — nombre del contacto', () => {
+  it('reconoce al paciente aunque su teléfono esté guardado con guiones', async () => {
+    const cli = await prisma.client.create({
+      data: { shopId: shopA, name: 'Ana Pérez', phoneNumber: '809-555-1111' },
+    });
+    try {
+      const [c] = await listConversations(prisma, { shopId: shopA, userId: USER_A });
+      expect(c.clientName).toBe('Ana Pérez');
+    } finally {
+      await prisma.client.delete({ where: { id: cli.id } });
+    }
+  });
+
+  it('sin ficha muestra el nombre de WhatsApp, sin hacerlo pasar por paciente', async () => {
+    await prisma.whatsAppConversation.update({ where: { id: convA }, data: { contactName: 'Juanca 🔥' } });
+    const [c] = await listConversations(prisma, { shopId: shopA, userId: USER_A });
+    expect(c.clientName).toBeNull();
+    expect(c.whatsappName).toBe('Juanca 🔥');
+  });
+
+  it('se puede buscar por el nombre de WhatsApp', async () => {
+    await prisma.whatsAppConversation.update({ where: { id: convA }, data: { contactName: 'Juanca 🔥' } });
+    const r = await listConversations(prisma, { shopId: shopA, userId: USER_A }, { search: 'juanca' });
+    expect(r.map((c) => c.id)).toEqual([convA]);
+  });
+});

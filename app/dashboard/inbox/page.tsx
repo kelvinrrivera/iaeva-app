@@ -18,6 +18,8 @@ import ConversationList from '@/components/inbox/ConversationList';
 import ConversationThread from '@/components/inbox/ConversationThread';
 import ContextPanel, { type ContextData } from '@/components/inbox/ContextPanel';
 import Composer from '@/components/inbox/Composer';
+import ContactAvatar, { contactLabel } from '@/components/inbox/ContactAvatar';
+import { formatPhoneDisplay } from '@/lib/phone';
 import { useConversationEvents } from '@/hooks/inbox/useConversationEvents';
 import type {
   ConversationFilter,
@@ -203,6 +205,16 @@ function InboxContent() {
 
   const canSend = !context?.assigneeId || context.assigneeId === me;
 
+  // Cabecera del hilo: con quién se habla. Sale de la lista para pintarse al instante.
+  const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
+
+  const reloadContext = useCallback(async () => {
+    if (!selectedId) return;
+    const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
+    if (c.ok) setContext(await c.json());
+    loadList();
+  }, [selectedId, loadList]);
+
   return (
     <div className="flex flex-col h-full">
       <header className="flex items-center gap-2 px-4 py-3 border-b border-gray-200 bg-white">
@@ -227,6 +239,17 @@ function InboxContent() {
         }
         thread={
           <>
+            {selectedConv && (
+              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-200 bg-white">
+                <ContactAvatar contact={selectedConv} size="sm" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-gray-900 truncate">{contactLabel(selectedConv)}</p>
+                  {(selectedConv.clientName || selectedConv.whatsappName) && (
+                    <p className="text-xs text-gray-500 truncate">{formatPhoneDisplay(selectedConv.phoneNumber)}</p>
+                  )}
+                </div>
+              </div>
+            )}
             <ConversationThread
               messages={messages}
               loadingMore={loadingMore}
@@ -244,7 +267,7 @@ function InboxContent() {
             />
           </>
         }
-        context={context ? <ContextPanel data={context} /> : null}
+        context={context ? <ContextPanel data={context} onClientCreated={reloadContext} /> : null}
       />
     </div>
   );

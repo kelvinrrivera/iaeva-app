@@ -3,7 +3,8 @@
  *
  *   GET /api/inbox/conversations/[id]/context
  *
- * **Mínimo dato.** Próxima cita, gestiones abiertas e idioma preferido. No va el historial
+ * **Mínimo dato.** Próxima cita, gestiones abiertas, idioma preferido, nombre de WhatsApp
+ * y un resumen administrativo de visitas (cuántas, última, ausencias). No va el historial
  * clínico ni las notas del equipo sobre el paciente: esta pantalla está abierta todo el
  * día delante de una sala de espera.
  */
@@ -13,6 +14,7 @@ import { prisma } from '@/lib/db';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { canAccessConversation } from '@/lib/inbox/permissions';
+import { phoneLookupVariants } from '@/lib/phone';
 
 export async function GET(
   request: NextRequest,
@@ -30,19 +32,32 @@ export async function GET(
 
     const conv = await db.whatsAppConversation.findUniqueOrThrow({
       where: { id },
-      select: { phoneNumber: true, humanTakerId: true },
+      select: { phoneNumber: true, humanTakerId: true, contactName: true },
     });
 
+    // El paciente puede estar guardado con otro formato que el número de WhatsApp.
+    const variants = phoneLookupVariants(conv.phoneNumber);
     const client = await db.client.findFirst({
-      where: { shopId: access.shopId, phoneNumber: conv.phoneNumber },
-      select: { id: true, name: true, preferredLocale: true },
+      where: { shopId: access.shopId, phoneNumber: { in: variants } },
+      select: { id: true, name: true, preferredLocale: true, email: true, createdAt: true },
     });
+
+    const apptWhere = { shopId: access.shopId, clientWhatsApp: { in: variants } };
+    const [visits, lastVisit, noShows] = await Promise.all([
+      db.appointment.count({ where: { ...apptWhere, status: 'COMPLETED' } }),
+      db.appointment.findFirst({
+        where: { ...apptWhere, status: 'COMPLETED' },
+        orderBy: { startTime: 'desc' },
+        select: { startTime: true },
+      }),
+      db.appointment.count({ where: { ...apptWhere, status: 'NO_SHOW' } }),
+    ]);
 
     const [nextAppointment, openCases, assignee] = await Promise.all([
       db.appointment.findFirst({
         where: {
           shopId: access.shopId,
-          clientWhatsApp: conv.phoneNumber,
+          clientWhatsApp: { in: variants },
           startTime: { gte: new Date() },
           status: { in: ['SCHEDULED', 'CONFIRMED'] },
         },
@@ -71,7 +86,14 @@ export async function GET(
 
     return NextResponse.json({
       phoneNumber: conv.phoneNumber,
+      clientId: client?.id ?? null,
       clientName: client?.name ?? null,
+      whatsappName: conv.contactName ?? null,
+      email: client?.email ?? null,
+      clientSince: client?.createdAt.toISOString() ?? null,
+      visits,
+      lastVisit: lastVisit?.startTime.toISOString() ?? null,
+      noShows,
       preferredLocale: client?.preferredLocale ?? null,
       nextAppointment: nextAppointment
         ? {

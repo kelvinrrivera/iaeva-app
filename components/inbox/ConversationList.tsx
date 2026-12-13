@@ -9,6 +9,7 @@
 
 import { Bot, UserCircle2, Clock, CheckCircle2, Users } from 'lucide-react';
 import type { ConversationFilter, ConversationListItem } from '@/lib/inbox/types';
+import ContactAvatar, { contactLabel } from '@/components/inbox/ContactAvatar';
 
 interface Props {
   conversations: ConversationListItem[];
@@ -82,30 +83,38 @@ export default function ConversationList({
               selectedId === c.id ? 'bg-emerald-50' : 'hover:bg-white'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-sm text-gray-900 truncate">
-                {/* Nunca se inventa un nombre: si no lo hay, el teléfono. */}
-                {c.clientName ?? c.phoneNumber}
-              </span>
-              {c.unreadCount > 0 && (
-                <span
-                  className="shrink-0 bg-emerald-600 text-white text-[11px] rounded-full px-1.5 py-0.5"
-                  aria-label={`${c.unreadCount} sin leer`}
-                >
-                  {c.unreadCount}
-                </span>
-              )}
-            </div>
+            <div className="flex items-center gap-2.5">
+              <ContactAvatar contact={c} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-sm text-gray-900 truncate">
+                    {/* Nunca se inventa un nombre: ficha, nombre de WhatsApp o teléfono. */}
+                    {contactLabel(c)}
+                    {!c.clientName && c.whatsappName && (
+                      <span className="ml-1.5 text-[11px] font-normal text-gray-400">sin ficha</span>
+                    )}
+                  </span>
+                  {c.unreadCount > 0 && (
+                    <span
+                      className="shrink-0 bg-emerald-600 text-white text-[11px] rounded-full px-1.5 py-0.5"
+                      aria-label={`${c.unreadCount} sin leer`}
+                    >
+                      {c.unreadCount}
+                    </span>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {c.controlMode === 'BOT' ? (
-                <Bot className="w-3 h-3 text-violet-500 shrink-0" aria-label="La IA atiende" />
-              ) : (
-                <UserCircle2 className="w-3 h-3 text-emerald-600 shrink-0" aria-label="Atiende una persona" />
-              )}
-              <p className="text-xs text-gray-500 truncate">
-                {c.preview ?? 'Sin mensajes'}
-              </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  {c.controlMode === 'BOT' ? (
+                    <Bot className="w-3 h-3 text-violet-500 shrink-0" aria-label="La IA atiende" />
+                  ) : (
+                    <UserCircle2 className="w-3 h-3 text-emerald-600 shrink-0" aria-label="Atiende una persona" />
+                  )}
+                  <p className="text-xs text-gray-500 truncate">
+                    {c.preview ?? 'Sin mensajes'}
+                  </p>
+                </div>
+              </div>
             </div>
           </button>
         ))}
