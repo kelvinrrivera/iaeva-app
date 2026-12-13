@@ -57,13 +57,14 @@ export default function WaitingRoomScreen() {
     const { data, error, now } = useWaitingRoom(5_000);
     const [started, setStarted] = useState(false);
     const [sound, setSound] = useState(true);
-    const [clock, setClock] = useState(() => Date.now());
+    const [clock, setClock] = useState<number | null>(null);
     const [flashId, setFlashId] = useState<string | null>(null);
     const audio = useRef<AudioContext | null>(null);
     const seen = useRef<Map<string, number> | null>(null);
     const soundRef = useRef(true);
 
     useEffect(() => {
+        // El reloj solo se pinta en el navegador: en el servidor la hora y la zona son otras.
         const t = setInterval(() => setClock(Date.now()), 1000);
         return () => clearInterval(t);
     }, []);
@@ -135,7 +136,7 @@ export default function WaitingRoomScreen() {
                     )}
                     <p className="text-[2.6vh] font-bold text-white/85">{data?.shop.name ?? ""}</p>
                 </div>
-                <p className="text-[4vh] font-black tabular-nums">{format(clock, "h:mm a", { locale: es })}</p>
+                <p className="text-[4vh] font-black tabular-nums">{clock ? format(clock, "h:mm a", { locale: es }) : ""}</p>
             </header>
 
             <main className="grid flex-1 grid-cols-1 gap-[3vw] px-[4vw] py-[4vh] lg:grid-cols-[1.6fr_1fr]">
