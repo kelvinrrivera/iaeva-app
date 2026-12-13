@@ -20,7 +20,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Send, Loader2, Lock, StickyNote, AlertTriangle } from 'lucide-react';
+import { Send, Loader2, Lock, StickyNote, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export interface ComposerProps {
   /** ¿Se puede escribir texto libre ahora? */
@@ -33,13 +33,17 @@ export interface ComposerProps {
   cannotSendReason?: string | null;
   onSend: (body: string, clientMessageId: string) => Promise<{ ok: boolean; detail?: string }>;
   onAddNote: (body: string) => Promise<{ ok: boolean; detail?: string }>;
+  /** Plantilla para retomar la conversación pasadas 24 h, si la clínica la tiene. */
+  followup?: { status: string; text: string } | null;
+  onSendFollowup?: () => Promise<{ ok: boolean; detail?: string }>;
 }
 
 type Mode = 'reply' | 'note';
 
 export default function Composer({
-  windowOpen, blockedReason, canSend, cannotSendReason, onSend, onAddNote,
+  windowOpen, blockedReason, canSend, cannotSendReason, onSend, onAddNote, followup, onSendFollowup,
 }: ComposerProps) {
+  const [sendingFollowup, setSendingFollowup] = useState(false);
   const [mode, setMode] = useState<Mode>('reply');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -104,14 +108,45 @@ export default function Composer({
       </div>
 
       {mode === 'reply' && !windowOpen && (
-        <p className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
-          <Lock className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
-          <span>
-            {blockedReason ??
-              'Han pasado más de 24 h desde el último mensaje del paciente, así que Meta no permite texto libre.'}
-            {' '}Puedes escribir una nota interna.
-          </span>
-        </p>
+        <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2 space-y-2">
+          <p className="flex items-start gap-2">
+            <Lock className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
+            <span>
+              {blockedReason ??
+                'Han pasado más de 24 h desde el último mensaje del paciente, así que Meta no permite texto libre.'}
+              {followup?.status === 'APPROVED' && canSend
+                ? ' Puedes enviarle este mensaje aprobado para retomar la conversación; cuando responda, podrás escribirle con normalidad.'
+                : ' Puedes escribir una nota interna.'}
+            </span>
+          </p>
+          {followup?.status === 'APPROVED' && canSend && onSendFollowup && (
+            <div className="rounded-lg border border-amber-200 bg-white p-2.5">
+              <p className="text-gray-700 italic">«{followup.text}»</p>
+              <button
+                type="button"
+                disabled={sendingFollowup}
+                onClick={async () => {
+                  setSendingFollowup(true);
+                  setError(null);
+                  const r = await onSendFollowup();
+                  if (!r.ok) setError(r.detail ?? 'No se pudo enviar.');
+                  setSendingFollowup(false);
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {sendingFollowup
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  : <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
+                Enviar para retomar la conversación
+              </button>
+            </div>
+          )}
+          {followup && followup.status !== 'APPROVED' && (
+            <p className="text-amber-700">
+              El mensaje para retomar conversaciones está {followup.status === 'REJECTED' ? 'rechazado' : 'pendiente de aprobación'} por Meta.
+            </p>
+          )}
+        </div>
       )}
 
       {mode === 'reply' && windowOpen && !canSend && (

@@ -73,7 +73,7 @@ export async function POST(
     }
 
     if (body.action === 'return_to_bot') {
-      const r = await returnToBot(prisma, ctx, id);
+      const r = await returnToBot(prisma, ctx, id, { force: canAssign(actor) });
       return r.ok
         ? NextResponse.json(r)
         : NextResponse.json(

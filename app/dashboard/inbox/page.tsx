@@ -19,6 +19,7 @@ import ConversationThread from '@/components/inbox/ConversationThread';
 import ContextPanel, { type ContextData } from '@/components/inbox/ContextPanel';
 import Composer from '@/components/inbox/Composer';
 import ContactAvatar, { contactLabel } from '@/components/inbox/ContactAvatar';
+import HandoffBar from '@/components/inbox/HandoffBar';
 import { formatPhoneDisplay } from '@/lib/phone';
 import { useConversationEvents } from '@/hooks/inbox/useConversationEvents';
 import type {
@@ -208,6 +209,40 @@ function InboxContent() {
   // Cabecera del hilo: con quién se habla. Sale de la lista para pintarse al instante.
   const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
 
+  const onHandoff = useCallback(async (a: { action: string; toUserId?: string }) => {
+    if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/assignment`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(a),
+    });
+    const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
+    if (c.ok) setContext(await c.json());
+    loadList();
+    if (r.ok) return { ok: true };
+    const err = await r.json().catch(() => ({}));
+    return { ok: false, detail: err?.detail ?? 'No se pudo cambiar quién la atiende.' };
+  }, [selectedId, loadList]);
+
+  const onSendFollowup = useCallback(async () => {
+    if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/reply`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ body: '-', purpose: 'conversation_followup', clientMessageId: crypto.randomUUID() }),
+    });
+    if (r.ok) {
+      const page = await loadMessages(selectedId);
+      if (page) setMessages([...page.messages].reverse());
+      const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
+      if (c.ok) setContext(await c.json());
+      loadList();
+      return { ok: true };
+    }
+    const err = await r.json().catch(() => ({}));
+    return { ok: false, detail: err?.detail ?? 'No se pudo enviar.' };
+  }, [selectedId, loadMessages, loadList]);
+
   const reloadContext = useCallback(async () => {
     if (!selectedId) return;
     const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
@@ -240,14 +275,29 @@ function InboxContent() {
         thread={
           <>
             {selectedConv && (
-              <div className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-200 bg-white">
-                <ContactAvatar contact={selectedConv} size="sm" />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{contactLabel(selectedConv)}</p>
-                  {(selectedConv.clientName || selectedConv.whatsappName) && (
-                    <p className="text-xs text-gray-500 truncate">{formatPhoneDisplay(selectedConv.phoneNumber)}</p>
-                  )}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 border-b border-gray-200 bg-white">
+                <div className="flex items-center gap-3 min-w-0">
+                  <ContactAvatar contact={selectedConv} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 truncate">{contactLabel(selectedConv)}</p>
+                    {(selectedConv.clientName || selectedConv.whatsappName) && (
+                      <p className="text-xs text-gray-500 truncate">{formatPhoneDisplay(selectedConv.phoneNumber)}</p>
+                    )}
+                  </div>
                 </div>
+                {context && (
+                  <HandoffBar
+                    state={{
+                      controlMode: context.controlMode,
+                      assigneeId: context.assigneeId,
+                      assigneeName: context.assigneeName,
+                      canReassign: context.canReassign,
+                      team: context.team ?? [],
+                    }}
+                    me={me}
+                    onAction={onHandoff}
+                  />
+                )}
               </div>
             )}
             <ConversationThread
@@ -264,6 +314,8 @@ function InboxContent() {
               }
               onSend={onSend}
               onAddNote={onAddNote}
+              followup={context?.followupTemplate ?? null}
+              onSendFollowup={onSendFollowup}
             />
           </>
         }

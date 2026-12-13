@@ -83,14 +83,26 @@ export async function POST(
       category: t.category,
     }));
 
+    // Retomar fuera de las 24 h: el texto es el de la plantilla aprobada, no el que mande
+    // el navegador, para que la bandeja muestre exactamente lo que recibió el paciente.
+    const purpose = typeof body.purpose === 'string' ? body.purpose : undefined;
+    let replyBody: string = body.body;
+    if (purpose === 'conversation_followup') {
+      const t = await db.whatsAppTemplate.findFirst({
+        where: { shopId: access.shopId, purpose: 'conversation_followup' },
+        select: { bodyText: true },
+      });
+      if (t?.bodyText) replyBody = t.bodyText;
+    }
+
     const result = await sendHumanReply(
       prisma,
       { shopId: access.shopId, actorId: user.id },
       {
         conversationId: id,
-        body: body.body,
+        body: replyBody,
         clientMessageId: body.clientMessageId,
-        purpose: typeof body.purpose === 'string' ? body.purpose : undefined,
+        purpose,
         language: typeof body.language === 'string' ? body.language : undefined,
       },
       {

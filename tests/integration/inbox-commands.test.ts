@@ -504,3 +504,60 @@ describe('T48 — validaciones de cuerpo', () => {
     if (!r.ok) expect(r.code).toBe('NOT_FOUND');
   });
 });
+
+describe('Responder es atender: la IA se calla', () => {
+  it('quien responde sin responsable se queda la conversación y la IA deja de contestar', async () => {
+    const r = await sendHumanReply(
+      prisma, ctxAna(),
+      { conversationId: conv, body: 'Hola, soy Ana de recepción', clientMessageId: 'auto1' },
+      deps(RECIENTE), AHORA,
+    );
+    expect(r.ok).toBe(true);
+    const c = await prisma.whatsAppConversation.findUniqueOrThrow({ where: { id: conv } });
+    expect(c.humanTakerId).toBe(ANA);
+    expect(c.controlMode).toBe('HUMAN');
+    expect(c.takeoverReason).toBe('manual_reply');
+  });
+
+  it('después, otra persona ya no puede responder', async () => {
+    await sendHumanReply(prisma, ctxAna(), { conversationId: conv, body: 'Hola', clientMessageId: 'auto2' }, deps(RECIENTE), AHORA);
+    const r = await sendHumanReply(prisma, ctxLuis(), { conversationId: conv, body: 'Hola', clientMessageId: 'auto3' }, deps(RECIENTE), AHORA);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('NOT_OWNER');
+  });
+
+  it('una respuesta rechazada (ventana cerrada) no se queda la conversación', async () => {
+    await sendHumanReply(prisma, ctxAna(), { conversationId: conv, body: 'Hola', clientMessageId: 'auto4' }, deps(VIEJO), AHORA);
+    const c = await prisma.whatsAppConversation.findUniqueOrThrow({ where: { id: conv } });
+    expect(c.humanTakerId).toBeNull();
+  });
+
+  it('retomar con la plantilla de seguimiento fuera de 24 h sí sale y la acepta', async () => {
+    const r = await sendHumanReply(
+      prisma, ctxAna(),
+      { conversationId: conv, body: 'Hola. Te escribimos…', clientMessageId: 'seg1', purpose: 'conversation_followup' },
+      deps(VIEJO, [{ name: 'seguimiento', language: 'es', status: 'APPROVED', purpose: 'conversation_followup', category: 'UTILITY' }]),
+      AHORA,
+    );
+    expect(r.ok).toBe(true);
+    const c = await prisma.whatsAppConversation.findUniqueOrThrow({ where: { id: conv } });
+    expect(c.humanTakerId).toBe(ANA);
+  });
+});
+
+describe('Devolver a la IA', () => {
+  it('quien no la atiende no la devuelve, salvo con permiso de reasignación', async () => {
+    await acceptConversation(prisma, ctxAna(), conv, AHORA);
+    const sin = await returnToBot(prisma, ctxLuis(), conv);
+    expect(sin.ok).toBe(false);
+    if (!sin.ok) expect(sin.code).toBe('NOT_OWNER');
+    const con = await returnToBot(prisma, ctxLuis(), conv, { force: true });
+    expect(con.ok).toBe(true);
+  });
+
+  it('una conversación en espera sin responsable se puede devolver', async () => {
+    await prisma.whatsAppConversation.update({ where: { id: conv }, data: { controlMode: 'BOT_PAUSED' } });
+    const r = await returnToBot(prisma, ctxLuis(), conv);
+    expect(r.ok).toBe(true);
+  });
+});

@@ -38,6 +38,10 @@ export interface ContextData {
   nextAppointment: { id: string; startTime: string; serviceName: string } | null;
   openCases: Array<{ id: string; type: string; nextAction: string | null }>;
   assigneeName: string | null;
+  controlMode: string;
+  canReassign: boolean;
+  team: Array<{ id: string; name: string }>;
+  followupTemplate: { status: string; text: string } | null;
 }
 
 export default function ContextPanel({

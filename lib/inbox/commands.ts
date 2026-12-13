@@ -171,7 +171,22 @@ export async function returnToBot(
   prisma: PrismaClient,
   ctx: CommandContext,
   conversationId: string,
+  opts: { force?: boolean } = {},
 ): Promise<CommandResult<object>> {
+  // Devolver a la IA una conversación que atiende otra persona la deja hablando a la vez
+  // que la IA. Solo quien la atiende, o quien puede reasignar.
+  const actual = await prisma.whatsAppConversation.findFirst({
+    where: { id: conversationId, shopId: ctx.shopId },
+    select: { humanTakerId: true },
+  });
+  if (actual?.humanTakerId && actual.humanTakerId !== ctx.actorId && !opts.force) {
+    return {
+      ok: false,
+      code: 'NOT_OWNER',
+      detail: 'La atiende otra persona. Solo ella o un responsable puede devolverla a la IA.',
+    };
+  }
+
   const updated = await prisma.whatsAppConversation.updateMany({
     where: { id: conversationId, shopId: ctx.shopId },
     data: {
@@ -294,6 +309,29 @@ export async function sendHumanReply(
       code: 'NOT_OWNER',
       detail: 'Otra persona la tiene aceptada. Pídele que te la transfiera.',
     };
+  }
+
+  // Responder es aceptar. Si la conversación no la atiende nadie, quien escribe se la
+  // queda y la IA deja de contestar: si no, el paciente recibiría la respuesta de la
+  // persona y la de la IA a la vez. Compare-and-swap, como `acceptConversation`.
+  if (!conv.humanTakerId) {
+    const tomada = await prisma.whatsAppConversation.updateMany({
+      where: { id: input.conversationId, shopId: ctx.shopId, humanTakerId: null },
+      data: {
+        humanTakerId: ctx.actorId,
+        controlMode: 'HUMAN',
+        humanTookOverAt: now,
+        takeoverReason: 'manual_reply',
+        botResumesAt: null,
+      },
+    });
+    if (tomada.count === 0) {
+      return {
+        ok: false,
+        code: 'NOT_OWNER',
+        detail: 'Otra persona acaba de aceptarla. Pídele que te la transfiera.',
+      };
+    }
   }
 
   // Idempotencia: si el mismo `clientMessageId` ya existe, se devuelve aquel. Un doble

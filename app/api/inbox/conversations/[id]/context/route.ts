@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
-import { canAccessConversation } from '@/lib/inbox/permissions';
+import { canAccessConversation, canAssign } from '@/lib/inbox/permissions';
 import { phoneLookupVariants } from '@/lib/phone';
 
 export async function GET(
@@ -32,7 +32,7 @@ export async function GET(
 
     const conv = await db.whatsAppConversation.findUniqueOrThrow({
       where: { id },
-      select: { phoneNumber: true, humanTakerId: true, contactName: true },
+      select: { phoneNumber: true, humanTakerId: true, contactName: true, controlMode: true },
     });
 
     // El paciente puede estar guardado con otro formato que el número de WhatsApp.
@@ -84,7 +84,24 @@ export async function GET(
         : Promise.resolve(null),
     ]);
 
+    // Para los botones de la cabecera: con quién se puede compartir y si se puede retomar
+    // la conversación pasadas 24 h (plantilla aprobada por Meta).
+    const [equipo, seguimiento] = await Promise.all([
+      db.membership.findMany({
+        where: { shopId: access.shopId, status: 'ACTIVE' },
+        select: { userId: true, user: { select: { name: true, email: true } } },
+      }),
+      db.whatsAppTemplate.findFirst({
+        where: { shopId: access.shopId, purpose: 'conversation_followup' },
+        select: { status: true, bodyText: true },
+      }),
+    ]);
+
     return NextResponse.json({
+      controlMode: conv.controlMode,
+      canReassign: canAssign({ id: user.id, shopId: user.shopId, role: user.role }),
+      team: equipo.map((m) => ({ id: m.userId, name: m.user?.name || m.user?.email || 'Sin nombre' })),
+      followupTemplate: seguimiento ? { status: seguimiento.status, text: seguimiento.bodyText } : null,
       phoneNumber: conv.phoneNumber,
       clientId: client?.id ?? null,
       clientName: client?.name ?? null,

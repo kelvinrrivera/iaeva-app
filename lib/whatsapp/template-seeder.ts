@@ -167,6 +167,13 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': ex.nombre },
     },
     {
+      // Para retomar desde la bandeja una conversación con más de 24 h sin mensajes del
+      // paciente. Sin variables a propósito: un nombre vacío haría fallar el envío.
+      name: `seguimiento_conversacion_${slug}`, category: 'UTILITY', purpose: 'conversation_followup',
+      bodyText: `Hola. Te escribimos desde ${safeName} para dar seguimiento a tu consulta. Responde a este mensaje cuando puedas y te atendemos por aquí.`,
+      variables: {},
+    },
+    {
       name: `aviso_nueva_cita_${slug}`, category: 'UTILITY', purpose: 'owner_new_booking',
       bodyText: `Nueva reserva en ${safeName}. ${cap(v.clientWord)}: {{1}}. ${cap(v.serviceWord)}: {{2}}. Fecha: {{3}} a las {{4}}. ${prof}: {{5}}. Tienes el detalle en IAEVA.`,
       variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.fecha, '4': ex.hora, '5': ex.prof },

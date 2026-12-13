@@ -16,4 +16,5 @@ export const PURPOSE_LABELS: Record<string, string> = {
   new_booking: 'Nueva reserva (admin)',
   cancellation: 'Cancelacion',
   reactivation: 'Reactivacion de cliente',
+  conversation_followup: 'Retomar conversación',
 };
