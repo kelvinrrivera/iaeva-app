@@ -257,6 +257,7 @@ export async function acceptOffer(
     locationId: offer.locationId ?? undefined,
     // La misma clave que la oferta: un reintento devuelve la cita existente.
     idempotencyKey: offer.idempotencyKey,
+    source: 'whatsapp',
   });
 
   if (!booking.ok) {

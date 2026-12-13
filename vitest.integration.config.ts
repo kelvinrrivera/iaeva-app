@@ -16,6 +16,10 @@ import path from 'path';
  *  - **Timeout amplio.** Crear base y aplicar esquema cuesta segundos; un timeout corto
  *    produce fallos intermitentes que se confunden con defectos reales.
  */
+// Las pruebas corren en UTC, como el servidor de producción (Vercel). En la zona de una
+// máquina de desarrollo, un error de zona horaria de la clínica queda oculto.
+process.env.TZ = 'UTC';
+
 export default defineConfig({
   test: {
     globals: true,

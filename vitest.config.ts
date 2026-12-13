@@ -2,6 +2,10 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+// Las pruebas corren en UTC, como el servidor de producción (Vercel). En la zona de una
+// máquina de desarrollo, un error de zona horaria de la clínica queda oculto.
+process.env.TZ = 'UTC';
+
 export default defineConfig({
   plugins: [react()],
   test: {

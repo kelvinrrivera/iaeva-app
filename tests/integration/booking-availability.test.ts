@@ -24,6 +24,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { zonedTimeToInstant } from '@/lib/time/zoned';
 import { execFileSync } from 'node:child_process';
 import type { PrismaClient } from '@prisma/client';
 import {
@@ -45,11 +46,12 @@ let serviceId: string;
 /**
  * 2026-12-07 es LUNES (dayOfWeek = 1); 2026-12-06 es DOMINGO (dayOfWeek = 0).
  *
- * Las horas se construyen en hora LOCAL porque `ShopAvailability.startTime` es "HH:mm"
- * local, y así es como lo interpreta `slot-optimizer`.
+ * Las horas se construyen en la hora de la CLÍNICA (por defecto America/Santo_Domingo),
+ * no en la del proceso: `ShopAvailability.startTime` es "HH:mm" de la clínica, y el
+ * servidor de producción corre en UTC. Así la prueba da lo mismo en cualquier máquina.
  */
 function localDate(day: number, hour: number, minute = 0): Date {
-  return new Date(2026, 11, day, hour, minute, 0, 0);
+  return zonedTimeToInstant(`2026-12-${String(day).padStart(2, '0')}`, hour * 60 + minute, 'America/Santo_Domingo');
 }
 
 const MONDAY = 7;

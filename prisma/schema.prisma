@@ -709,6 +709,7 @@ model Professional {
   shopId     String
   locationId String? // Optional location assignment
   userId     String? // Link to User if they have an account
+  externalId String? // Id en el sistema de gestión de la clínica (API pública)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -717,6 +718,8 @@ model Professional {
   timeBlocks   TimeBlock[]
   shop         Shop           @relation(fields: [shopId], references: [id])
   location     Location?      @relation(fields: [locationId], references: [id])
+
+  @@unique([shopId, externalId])
 }
 
 model Service {
@@ -743,6 +746,10 @@ model Service {
   appointmentServices AppointmentService[]
   shop                Shop                 @relation(fields: [shopId], references: [id])
 
+  /// Id en el sistema de gestión de la clínica (API pública).
+  externalId String?
+
+  @@unique([shopId, externalId])
   @@index([shopId, serviceType])
 }
 
@@ -753,9 +760,15 @@ model TimeBlock {
   startTime      DateTime
   endTime        DateTime
   professionalId String
+  /// Ocupación que viene del sistema de gestión de la clínica (API pública): su id y su
+  /// origen. Sin datos del paciente: para no ofrecer ese hueco basta saber que está ocupado.
+  externalId     String?
+  source         String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   professional   Professional @relation(fields: [professionalId], references: [id])
+
+  @@unique([professionalId, externalId])
 }
 
 model Appointment {
@@ -795,6 +808,11 @@ model Appointment {
   clientMembership   ClientMembership? @relation(fields: [clientMembershipId], references: [id])
 
   googleCalendarEventId String? // Google Calendar event ID for sync
+  /// Id de la cita en el sistema de gestión de la clínica (API pública). Único por clínica.
+  externalId            String?
+  /// Por dónde se creó: whatsapp | dashboard | api. Lo devuelven los webhooks para que un
+  /// integrador ignore los cambios que él mismo hizo.
+  source                String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
@@ -807,6 +825,8 @@ model Appointment {
   appointmentServices AppointmentService[]
 
   @@unique([shopId, idempotencyKey])
+  @@unique([shopId, externalId])
+  @@index([shopId, updatedAt])
   @@index([shopId, startTime])
   @@index([shopId, status, startTime])
   @@index([clientId, status])
@@ -844,6 +864,9 @@ model Client {
   /// puede preferir el usted igual que un dominicano el vos.
   preferredAddress String?
 
+  /// Id del paciente en el sistema de gestión de la clínica (API pública).
+  externalId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -854,6 +877,8 @@ model Client {
   consentEvents ConsentEvent[]
 
   @@unique([shopId, phoneNumber]) // Unique per shop
+  @@unique([shopId, externalId])
+  @@index([shopId, updatedAt])
   @@index([shopId, phoneNumber])
 }
 
@@ -1528,4 +1553,73 @@ model UsageReservation {
 
   @@index([shopId, month, kind])
   @@index([shopId, operationId])
+}
+
+// ==========================================
+// API pública (v1)
+// ==========================================
+
+/// Clave de la API pública de una clínica. Solo se guarda el hash: la clave completa se
+/// muestra una vez al crearla.
+model ApiKey {
+  id          String    @id @default(cuid())
+  shopId      String
+  name        String
+  /// Primeros caracteres, para reconocerla en la lista («iaeva_sk_ab12…»).
+  prefix      String
+  /// SHA-256 de la clave completa.
+  hash        String    @unique
+  /// read | write
+  scopes      String[]  @default(["read", "write"])
+  createdById String?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+
+  @@index([shopId])
+}
+
+/// Destino de webhooks de una clínica.
+model WebhookEndpoint {
+  id                  String    @id @default(cuid())
+  shopId              String
+  url                 String
+  /// Secreto de firma, cifrado con secret-box.
+  secret              String
+  /// Eventos suscritos. Vacío = todos.
+  events              String[]  @default([])
+  description         String?
+  active              Boolean   @default(true)
+  consecutiveFailures Int       @default(0)
+  disabledAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([shopId])
+}
+
+/// Un evento pendiente o enviado a un destino. Lo crean triggers de la base de datos, así
+/// que ningún camino que cambie una cita o un paciente se queda sin aviso.
+model WebhookDelivery {
+  id             String    @id @default(dbgenerated("gen_random_uuid()::text"))
+  shopId         String
+  endpointId     String
+  /// appointment.created | appointment.updated | appointment.rescheduled |
+  /// appointment.cancelled | patient.created | patient.updated | ping
+  eventType      String
+  resourceType   String
+  resourceId     String
+  /// Por dónde se hizo el cambio (whatsapp | dashboard | api), si se sabe.
+  source         String?
+  /// pending | delivered | failed
+  status         String    @default("pending")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  lastStatusCode Int?
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  deliveredAt    DateTime?
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
 }

@@ -55,8 +55,8 @@ beforeAll(async () => {
   });
   ({ prisma, disconnect } = createTestPrismaClient(db.url));
 
-  shopA = (await prisma.shop.create({ data: { name: 'Clínica A' } })).id;
-  shopB = (await prisma.shop.create({ data: { name: 'Clínica B' } })).id;
+  shopA = (await prisma.shop.create({ data: { timezone: 'UTC', name: 'Clínica A' } })).id;
+  shopB = (await prisma.shop.create({ data: { timezone: 'UTC', name: 'Clínica B' } })).id;
 
   proA = (await prisma.professional.create({ data: { shopId: shopA, name: 'Dra. A' } })).id;
   proB = (await prisma.professional.create({ data: { shopId: shopB, name: 'Dr. B' } })).id;
@@ -280,7 +280,7 @@ describe('createBooking — sede sin horario configurado (falla cerrado)', () =>
     // Es deliberado y conservador: aceptar reservas "porque no hay horario definido"
     // permitiría citas a las 3 de la madrugada en una clínica recién creada. El coste es
     // que el onboarding DEBE configurar el horario antes de poder recibir citas.
-    const sinHorario = await prisma.shop.create({ data: { name: 'Clínica sin horario' } });
+    const sinHorario = await prisma.shop.create({ data: { timezone: 'UTC', name: 'Clínica sin horario' } });
     const pro = await prisma.professional.create({
       data: { shopId: sinHorario.id, name: 'Dr. Nuevo' },
     });

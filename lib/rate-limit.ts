@@ -96,6 +96,7 @@ export const RATE_LIMITS = {
   api: 30,         // General API routes
   auth: 10,        // Login/signup — strict
   appointment: 15, // Booking endpoints
+  publicApi: 120,  // API pública v1, por clave
 } as const;
 
 export type RateLimitPreset = keyof typeof RATE_LIMITS;

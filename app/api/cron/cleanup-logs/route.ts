@@ -37,17 +37,21 @@ export async function GET(request: NextRequest) {
   const d90 = new Date(Date.now() - 90 * day);
 
   try {
-    const [toolDeleted, systemDeleted, cronDeleted, inboundDeleted] = await Promise.all([
+    const [toolDeleted, systemDeleted, cronDeleted, inboundDeleted, webhookDeleted] = await Promise.all([
       prisma.toolCall.deleteMany({ where: { createdAt: { lt: d30 } } }),
       prisma.systemLog.deleteMany({ where: { createdAt: { lt: d90 } } }),
       prisma.cronRun.deleteMany({ where: { startedAt: { lt: d90 } } }),
       prisma.inboundEvent.deleteMany({
         where: { createdAt: { lt: d30 }, status: { in: ['processed', 'dead'] } },
       }),
+      // Historial de avisos de la API pública: solo sirve para diagnosticar entregas recientes.
+      prisma.webhookDelivery.deleteMany({
+        where: { createdAt: { lt: d30 }, status: { in: ['delivered', 'failed'] } },
+      }),
     ]);
 
     const total =
-      toolDeleted.count + systemDeleted.count + cronDeleted.count + inboundDeleted.count;
+      toolDeleted.count + systemDeleted.count + cronDeleted.count + inboundDeleted.count + webhookDeleted.count;
 
     await finishCronRun(runId, {
       status: 'success',
@@ -57,6 +61,7 @@ export async function GET(request: NextRequest) {
         systemLogDeleted: systemDeleted.count,
         cronRunDeleted: cronDeleted.count,
         inboundEventDeleted: inboundDeleted.count,
+        webhookDeliveryDeleted: webhookDeleted.count,
       },
     });
 
@@ -67,6 +72,7 @@ export async function GET(request: NextRequest) {
         systemLog: systemDeleted.count,
         cronRun: cronDeleted.count,
         inboundEvent: inboundDeleted.count,
+        webhookDelivery: webhookDeleted.count,
       },
     });
   } catch (err: any) {

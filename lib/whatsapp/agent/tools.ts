@@ -494,6 +494,7 @@ export function buildTools(ctx: ToolContext) {
             clientName,
             clientPhone: ctx.phoneNumber,
             startTime: start,
+            source: 'whatsapp',
           });
 
           if (!booking.ok) {

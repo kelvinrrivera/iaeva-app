@@ -24,6 +24,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { isSlotOverlapError, isTransientConcurrencyError } from './errors';
+import { toZonedIso, weekdayOf } from '@/lib/time/zoned';
 import { recordOutcome } from '@/lib/outcomes/events';
 import { OFFICIAL_MESSAGE_COST_MINOR, AGENT_TURN_COST_MINOR } from '@/lib/outcomes/costs';
 
@@ -43,6 +44,16 @@ export interface BookingCommand {
   /** Opcional: sede. Debe pertenecer al mismo tenant si se indica. */
   locationId?: string;
   notes?: string;
+  /** Id de la cita en el sistema de gestión de la clínica (API pública). */
+  externalId?: string;
+  /** Origen de la cita: whatsapp | dashboard | api. */
+  source?: string;
+  /**
+   * Solo para la API pública: el sistema de gestión de la clínica es la fuente de verdad
+   * de su agenda y puede registrar citas fuera del horario que IAEVA conoce (urgencias,
+   * horas extra). Los solapes y bloqueos se siguen comprobando.
+   */
+  skipBusinessHours?: boolean;
 }
 
 export type BookingFailureCode =
@@ -164,12 +175,14 @@ async function attemptBooking(
   const endsAt = new Date(startsAt.getTime() + occupiedMinutes * 60_000);
 
   // --- Horario laboral (T11) ------------------------------------------------
-  const withinHours = await isWithinBusinessHours(prisma, {
-    shopId,
-    professionalId: professional.id,
-    startsAt,
-    endsAt,
-  });
+  const withinHours =
+    command.skipBusinessHours ||
+    (await isWithinBusinessHours(prisma, {
+      shopId,
+      professionalId: professional.id,
+      startsAt,
+      endsAt,
+    }));
   if (!withinHours) return { ok: false, code: 'OUTSIDE_BUSINESS_HOURS' };
 
   // --- Bloqueos de agenda (T12) ---------------------------------------------
@@ -205,6 +218,8 @@ async function attemptBooking(
         locationId: command.locationId,
         notes: command.notes,
         idempotencyKey: command.idempotencyKey,
+        externalId: command.externalId,
+        source: command.source,
         startTime: startsAt,
         endTime: endsAt,
       },
@@ -281,10 +296,6 @@ function parseHHmm(value: string): number | null {
   return hours * 60 + minutes;
 }
 
-/** Minutos desde medianoche de una fecha, en hora LOCAL. */
-function minutesOfDay(date: Date): number {
-  return date.getHours() * 60 + date.getMinutes();
-}
 
 /**
  * ¿La cita cabe dentro del horario laboral?
@@ -302,20 +313,25 @@ function minutesOfDay(date: Date): number {
  * minutos locales del día. Esto hereda la limitación de zona horaria del código actual:
  * no hay huso por sede (pendiente en T24, que introduce la zona IANA por sede).
  */
-async function isWithinBusinessHours(
+export async function isWithinBusinessHours(
   prisma: PrismaClient,
   args: { shopId: string; professionalId: string; startsAt: Date; endsAt: Date },
 ): Promise<boolean> {
   const { shopId, professionalId, startsAt, endsAt } = args;
 
+  // En la hora de la clínica, no en la del servidor (UTC): una cita de las 16:00 en Santo
+  // Domingo son las 20:00 UTC, y comparada con un cierre a las 18:00 se rechazaba.
+  const tz = (await prisma.shop.findUnique({ where: { id: shopId }, select: { timezone: true } }))
+    ?.timezone || 'America/Santo_Domingo';
+  const startLocal = toZonedIso(startsAt, tz);
+  const endLocal = toZonedIso(endsAt, tz);
+
   // Una cita que cruza la medianoche nunca cabe en un horario diario.
-  if (startsAt.getDate() !== endsAt.getDate()
-    || startsAt.getMonth() !== endsAt.getMonth()
-    || startsAt.getFullYear() !== endsAt.getFullYear()) {
+  if (startLocal.slice(0, 10) !== endLocal.slice(0, 10)) {
     return false;
   }
 
-  const dayOfWeek = startsAt.getDay();
+  const dayOfWeek = weekdayOf(startLocal.slice(0, 10));
 
   const [shopHours, professionalHours] = await Promise.all([
     prisma.shopAvailability.findFirst({ where: { shopId, dayOfWeek } }),
@@ -336,8 +352,8 @@ async function isWithinBusinessHours(
   const effectiveOpen = Math.max(shopOpen, proOpen);
   const effectiveClose = Math.min(shopClose, proClose);
 
-  const start = minutesOfDay(startsAt);
-  const end = minutesOfDay(endsAt);
+  const start = Number(startLocal.slice(11, 13)) * 60 + Number(startLocal.slice(14, 16));
+  const end = Number(endLocal.slice(11, 13)) * 60 + Number(endLocal.slice(14, 16));
 
   // Intervalo semiabierto [inicio, fin): terminar justo al cierre es válido.
   return start >= effectiveOpen && end <= effectiveClose && start < end;
@@ -352,7 +368,7 @@ async function isWithinBusinessHours(
  * Solape con intervalo semiabierto: `inicioExistente < finNuevo && finExistente > inicioNuevo`.
  * Tocarse en el borde no es solaparse.
  */
-async function hasBlockingOverlap(
+export async function hasBlockingOverlap(
   prisma: PrismaClient,
   args: { shopId: string; professionalId: string; startsAt: Date; endsAt: Date },
 ): Promise<boolean> {

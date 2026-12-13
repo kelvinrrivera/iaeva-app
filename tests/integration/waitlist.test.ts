@@ -54,8 +54,8 @@ beforeAll(async () => {
   });
   ({ prisma, disconnect } = createTestPrismaClient(db.url));
 
-  shopA = (await prisma.shop.create({ data: { name: 'Clínica A' } })).id;
-  shopB = (await prisma.shop.create({ data: { name: 'Clínica B' } })).id;
+  shopA = (await prisma.shop.create({ data: { timezone: 'UTC', name: 'Clínica A' } })).id;
+  shopB = (await prisma.shop.create({ data: { timezone: 'UTC', name: 'Clínica B' } })).id;
 
   proA = (await prisma.professional.create({
     data: { shopId: shopA, name: 'Profesional A' },

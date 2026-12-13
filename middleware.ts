@@ -10,7 +10,9 @@ export async function middleware(req: NextRequest) {
         pathname.startsWith('/api/whatsapp/webhook') ||
         pathname.startsWith('/api/twilio/webhook') ||
         pathname.startsWith('/api/stripe/webhook') ||
-        pathname.startsWith('/api/cron/')
+        pathname.startsWith('/api/cron/') ||
+        // API pública: se autentica con clave, no con sesión.
+        pathname.startsWith('/api/v1/')
     ) {
         return NextResponse.next();
     }

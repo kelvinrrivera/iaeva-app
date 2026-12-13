@@ -189,6 +189,7 @@ export async function POST(request: Request) {
                 clientPhone,
                 startTime: new Date(appointmentData.startTime),
                 notes: appointmentData.notes,
+                source: 'dashboard',
             });
 
             if (!booking.ok) {

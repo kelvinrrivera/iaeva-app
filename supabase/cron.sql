@@ -38,6 +38,7 @@ revoke all on function iaeva_cron.call(text, int) from public;
 
 -- cron.schedule con nombre sustituye el trabajo si ya existe.
 select cron.schedule('iaeva-dispatch-outbox',          '*/5 * * * *',  $$select iaeva_cron.call('dispatch-outbox')$$);
+select cron.schedule('iaeva-deliver-webhooks',         '* * * * *',    $$select iaeva_cron.call('deliver-webhooks')$$);
 select cron.schedule('iaeva-process-inbox',            '*/5 * * * *',  $$select iaeva_cron.call('process-inbox', 300000)$$);
 select cron.schedule('iaeva-owner-digest',             '*/15 * * * *', $$select iaeva_cron.call('owner-digest')$$);
 select cron.schedule('iaeva-followups',                '*/30 * * * *', $$select iaeva_cron.call('followups')$$);

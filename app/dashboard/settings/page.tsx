@@ -34,6 +34,7 @@ import {
     ChevronDown,
     ChevronRight,
     Eye,
+    Plug,
 } from "lucide-react";
 import { AddressAutocomplete } from "@/components/ui/AddressAutocomplete";
 import { useToast } from "@/contexts/ToastContext";
@@ -43,6 +44,7 @@ import { ConnectGuide } from "@/components/whatsapp/ConnectGuide";
 import { CountryLocaleFields } from "@/components/settings/CountryLocaleFields";
 import { phoneExample, formatPhoneDisplay } from "@/lib/phone";
 import CalendarsTab from "@/components/dashboard/settings/CalendarsTab";
+import IntegrationsTab from "@/components/dashboard/settings/IntegrationsTab";
 import BotScheduleCard from "@/components/dashboard/settings/BotScheduleCard";
 import { PURPOSE_LABELS } from "@/lib/whatsapp/template-constants";
 
@@ -51,7 +53,7 @@ export default function SettingsPage() {
     const searchParams = useSearchParams();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [activeTab, setActiveTab] = useState<'negocio' | 'calendarios' | 'whatsapp'>('negocio');
+    const [activeTab, setActiveTab] = useState<'negocio' | 'calendarios' | 'whatsapp' | 'integraciones'>('negocio');
 
     const toast = useToast();
     const [shopData, setShopData] = useState<any>(null);
@@ -341,7 +343,7 @@ export default function SettingsPage() {
 
         // ?tab=whatsapp|calendarios abre esa pestaña (enlaces desde Estado de la conexión).
         const tab = searchParams.get('tab');
-        if (tab === 'whatsapp' || tab === 'calendarios') setActiveTab(tab);
+        if (tab === 'whatsapp' || tab === 'calendarios' || tab === 'integraciones') setActiveTab(tab);
 
         // Check for callback parameters
         const calendarSuccess = searchParams.get('calendar_success');
@@ -472,6 +474,7 @@ export default function SettingsPage() {
         { id: 'negocio' as const, label: 'Negocio', icon: Store },
         { id: 'calendarios' as const, label: 'Calendarios', icon: Calendar },
         { id: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
+        { id: 'integraciones' as const, label: 'Integraciones', icon: Plug },
     ];
 
     return (
@@ -669,6 +672,8 @@ export default function SettingsPage() {
 
             </div>
             )}
+
+            {activeTab === 'integraciones' && <IntegrationsTab clinicName={shopData?.name} />}
 
             {/* TAB: CALENDARIOS */}
             {activeTab === 'calendarios' && (

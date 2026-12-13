@@ -21,8 +21,12 @@
  *  - Edge bonus — first slot of the day or last slot before closing: +15.
  */
 
-import { startOfDay, endOfDay, areIntervalsOverlapping, addMinutes, isBefore, format } from 'date-fns';
+import { areIntervalsOverlapping, addMinutes, isBefore } from 'date-fns';
 import { db } from '@/lib/database';
+import { zonedTimeToInstant, weekdayOf } from '@/lib/time/zoned';
+
+/** «09:30» a partir de minutos desde medianoche. */
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 export async function getOptimizedSlots(
   shopId: string,
@@ -33,14 +37,18 @@ export async function getOptimizedSlots(
   try {
     if (!serviceId) return [];
 
-    const date = new Date(dateStr + 'T12:00:00');
-    const dayOfWeek = date.getDay();
+    // Todo en la hora de la clínica (DEF tz): el servidor corre en UTC, y comparar «09:00»
+    // del servidor con citas guardadas como instantes ofrecía horas ya ocupadas.
+    const dayOfWeek = weekdayOf(dateStr);
 
-    const [service, availability, shopHours] = await Promise.all([
+    const [service, availability, shopHours, shopTz] = await Promise.all([
       db.service.findFirst({ where: { id: serviceId, shopId } }),
       db.availability.findFirst({ where: { professionalId, dayOfWeek } }),
       db.shopAvailability.findFirst({ where: { shopId, dayOfWeek } }),
+      db.shop.findUnique({ where: { id: shopId }, select: { timezone: true } }),
     ]);
+    const tz = shopTz?.timezone || 'America/Santo_Domingo';
+    const at = (min: number) => zonedTimeToInstant(dateStr, min, tz);
 
     if (!service || !shopHours) return [];
     // If the professional has no per-day Availability configured, fall back to
@@ -51,15 +59,16 @@ export async function getOptimizedSlots(
       endTime: shopHours.endTime,
     };
 
-    const dayStart = startOfDay(date);
-    const dayEnd = endOfDay(date);
+    const dayStart = at(0);
+    const dayEnd = at(24 * 60);
 
     const [appointments, timeBlocks] = await Promise.all([
       db.appointment.findMany({
-        where: { professionalId, startTime: { gte: dayStart, lte: dayEnd }, status: { notIn: ['CANCELLED'] } },
+        // Solapes con el día, no solo citas que empiezan en él.
+        where: { professionalId, startTime: { lt: dayEnd }, endTime: { gt: dayStart }, status: { notIn: ['CANCELLED'] } },
       }),
       db.timeBlock.findMany({
-        where: { professionalId, startTime: { gte: dayStart, lte: dayEnd } },
+        where: { professionalId, startTime: { lt: dayEnd }, endTime: { gt: dayStart } },
       }),
     ]);
 
@@ -79,16 +88,13 @@ export async function getOptimizedSlots(
     const now = new Date();
 
     // Day open/close as Date objects so we can compute edge bonuses + orphan gaps
-    const dayOpen = new Date(date);
-    dayOpen.setHours(Math.floor(effectiveStartMin / 60), effectiveStartMin % 60, 0, 0);
-    const dayClose = new Date(date);
-    dayClose.setHours(Math.floor(effectiveEndMin / 60), effectiveEndMin % 60, 0, 0);
+    const dayOpen = at(effectiveStartMin);
+    const dayClose = at(effectiveEndMin);
 
     const scored: { time: string; score: number }[] = [];
 
     for (let min = effectiveStartMin; min + totalDuration <= effectiveEndMin; min += 15) {
-      const slotStart = new Date(date);
-      slotStart.setHours(Math.floor(min / 60), min % 60, 0, 0);
+      const slotStart = at(min);
       const slotEnd = addMinutes(slotStart, totalDuration);
 
       if (!isBefore(now, slotStart)) continue;
@@ -99,7 +105,7 @@ export async function getOptimizedSlots(
       if (hasConflict) continue;
 
       let score = 50;
-      const hour = slotStart.getHours();
+      const hour = Math.floor(min / 60);
       if ((hour >= 9 && hour < 11) || (hour >= 14 && hour < 17)) score += 10;
 
       // Find immediate neighbors (closest occupied block before and after this slot)
@@ -137,7 +143,7 @@ export async function getOptimizedSlots(
       const isLast = slotEnd.getTime() === dayClose.getTime();
       if (isFirst || isLast) score += 15;
 
-      scored.push({ time: format(slotStart, 'HH:mm'), score });
+      scored.push({ time: hhmm(min), score });
     }
 
     return scored.sort((a, b) => b.score - a.score).map(s => s.time);
