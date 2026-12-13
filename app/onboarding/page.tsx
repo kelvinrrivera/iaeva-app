@@ -33,6 +33,7 @@ import PricingPlans from '@/components/ui/PricingPlans';
 import type { ShopType } from '@prisma/client';
 import FacebookSDKScript from '@/components/whatsapp/FacebookSDKScript';
 import { EmbeddedSignupLauncher } from '@/components/whatsapp/EmbeddedSignupLauncher';
+import { ConnectGuide } from '@/components/whatsapp/ConnectGuide';
 import {
   getCatalogForShopType,
   getCategoriesForShopType,
@@ -912,6 +913,7 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
               >
                 ← Cambiar opción
               </button>
+              <ConnectGuide mode={mode} />
               <EmbeddedSignupLauncher
                 featureType={mode}
                 onSuccess={handleSuccess}

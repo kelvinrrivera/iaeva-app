@@ -489,7 +489,7 @@ export default function ChannelHealthPage() {
               <p className="text-sm text-muted-foreground mt-1">
                 Conéctalo para que el asistente pueda atender a tus pacientes.
               </p>
-              <Link href="/dashboard/settings" className="inline-block mt-3 text-sm font-medium text-primary hover:underline">
+              <Link href="/dashboard/settings?tab=whatsapp" className="inline-block mt-3 text-sm font-medium text-primary hover:underline">
                 Conectar WhatsApp
               </Link>
             </section>

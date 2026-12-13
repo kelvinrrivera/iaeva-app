@@ -39,6 +39,7 @@ import { AddressAutocomplete } from "@/components/ui/AddressAutocomplete";
 import { useToast } from "@/contexts/ToastContext";
 import FacebookSDKScript from "@/components/whatsapp/FacebookSDKScript";
 import { EmbeddedSignupLauncher } from "@/components/whatsapp/EmbeddedSignupLauncher";
+import { ConnectGuide } from "@/components/whatsapp/ConnectGuide";
 import CalendarsTab from "@/components/dashboard/settings/CalendarsTab";
 import BotScheduleCard from "@/components/dashboard/settings/BotScheduleCard";
 import { PURPOSE_LABELS } from "@/lib/whatsapp/template-constants";
@@ -335,6 +336,10 @@ export default function SettingsPage() {
 
     useEffect(() => {
         Promise.all([fetchShop(), fetchHours(), fetchCalendarSettings(), fetchWhatsAppSettings(), fetchReminderConfig()]).finally(() => setLoading(false));
+
+        // ?tab=whatsapp|calendarios abre esa pestaña (enlaces desde Estado de la conexión).
+        const tab = searchParams.get('tab');
+        if (tab === 'whatsapp' || tab === 'calendarios') setActiveTab(tab);
 
         // Check for callback parameters
         const calendarSuccess = searchParams.get('calendar_success');
@@ -767,6 +772,7 @@ export default function SettingsPage() {
                                     >
                                         ← Cambiar opción
                                     </button>
+                                    <ConnectGuide mode={whatsappMode} />
                                     <EmbeddedSignupLauncher
                                         featureType={whatsappMode}
                                         onSuccess={handleEmbeddedSignupSuccess}
