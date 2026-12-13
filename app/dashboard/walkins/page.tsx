@@ -1,472 +1,403 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import {
-    Users, Plus, Clock, Loader2, UserCheck,
-    Timer, RefreshCw, Calendar, Phone, X,
-} from "lucide-react";
-import { useToast } from "@/contexts/ToastContext";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import {
+    Monitor, Loader2, Check, DoorOpen, Undo2, BellRing, UserX, MessageCircle, ChevronDown,
+} from "lucide-react";
+import { useToast } from "@/contexts/ToastContext";
+import { useTerminology } from "@/contexts/TerminologyContext";
+import { colorForIndex } from "@/lib/calendar/layout";
+import { stageOf, minutesBetween, type WaitingRoomAction } from "@/lib/waiting-room";
+import { useWaitingRoom, type WaitingRoomAppointment } from "@/components/waiting-room/useWaitingRoom";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+type Color = ReturnType<typeof colorForIndex>;
 
-interface WalkIn {
-    id: string;
-    clientName: string;
-    serviceId?: string;
-    professionalId?: string;
-    whatsappNumber?: string;
-    notes?: string;
-    arrivedAt: string;
-    estimatedEnd?: string;
-    status: "WAITING" | "IN_PROGRESS" | "DONE" | "LEFT";
-    position: number;
+function hm(d: string) {
+    return format(new Date(d), "h:mm a", { locale: es });
 }
 
-interface ScheduledAppointment {
-    id: string;
-    clientName: string;
-    clientWhatsApp?: string;
-    startTime: string;
-    endTime: string;
-    status: string;
-    service?: { name: string; duration: number };
-    professional?: { id: string };
-    notes?: string;
+function duration(min: number) {
+    if (min < 60) return `${min} min`;
+    return `${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
-interface Service {
-    id: string;
-    name: string;
-    duration: number;
-}
+/** Espera a partir de la cual se avisa en ámbar y en rojo. */
+const WAIT_WARN = 15;
+const WAIT_ALERT = 30;
+/** Margen antes de marcar a alguien como «llega tarde». */
+const LATE_AFTER = 5;
 
-interface Professional {
-    id: string;
-    name: string;
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function formatTime(date: string | Date) {
-    return format(new Date(date), "h:mm a", { locale: es });
-}
-
-function getWaitLabel(arrivedAt: string): string {
-    const diff = Math.floor((Date.now() - new Date(arrivedAt).getTime()) / 60000);
-    if (diff < 1) return "Ahora";
-    if (diff < 60) return `${diff} min`;
-    return `${Math.floor(diff / 60)}h ${diff % 60}m`;
-}
-
-function getEstimatedLabel(estimatedEnd?: string): string | null {
-    if (!estimatedEnd) return null;
-    const diff = Math.round((new Date(estimatedEnd).getTime() - Date.now()) / 60000);
-    if (diff <= 0) return "En cualquier momento";
-    if (diff < 60) return `~${diff} min`;
-    return `~${Math.floor(diff / 60)}h ${diff % 60}m`;
-}
-
-// ─── Page ────────────────────────────────────────────────────────────────────
-
-export default function WalkInsPage() {
-    const [walkIns, setWalkIns] = useState<WalkIn[]>([]);
-    const [appointments, setAppointments] = useState<ScheduledAppointment[]>([]);
-    const [services, setServices] = useState<Service[]>([]);
-    const [professionals, setProfessionals] = useState<Professional[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [showForm, setShowForm] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
+export default function WaitingRoomPage() {
     const toast = useToast();
-    const [form, setForm] = useState({
-        clientName: "", serviceId: "", professionalId: "",
-        whatsappNumber: "", notes: "",
-    });
+    const { terminology } = useTerminology();
+    const { data, error, now, refresh, setData } = useWaitingRoom(15_000);
+    const [proFilter, setProFilter] = useState<string>("all");
+    const [busy, setBusy] = useState<string | null>(null);
+    const [showFinished, setShowFinished] = useState(false);
 
-    const fetchQueue = useCallback(async () => {
-        try {
-            const res = await fetch("/api/walkins");
-            if (res.ok) {
-                const data = await res.json();
-                setWalkIns(Array.isArray(data.walkIns) ? data.walkIns : []);
-                setAppointments(Array.isArray(data.appointments) ? data.appointments : []);
-            } else {
-                const err = await res.json().catch(() => ({}));
-                console.error("Queue fetch error:", res.status, err);
-            }
-        } catch (err) {
-            console.error("Failed to fetch queue:", err);
-        }
-    }, []);
+    const colorByPro = useMemo(() => {
+        const m = new Map<string, Color>();
+        data?.professionals.forEach((p, i) => m.set(p.id, colorForIndex(i)));
+        return m;
+    }, [data?.professionals]);
 
-    useEffect(() => {
-        const init = async () => {
-            try {
-                const [svcRes, shopRes] = await Promise.all([
-                    fetch("/api/services"),
-                    fetch("/api/shop"),
-                ]);
-                if (svcRes.ok) {
-                    const data = await svcRes.json();
-                    setServices(Array.isArray(data) ? data : []);
-                }
-                if (shopRes.ok) {
-                    const shop = await shopRes.json();
-                    setProfessionals(shop.professionals || []);
-                }
-            } catch (err) {
-                console.error("Init error:", err);
-            }
-            await fetchQueue();
-            setLoading(false);
+    const groups = useMemo(() => {
+        const g = {
+            expected: [] as WaitingRoomAppointment[],
+            waiting: [] as WaitingRoomAppointment[],
+            in_consult: [] as WaitingRoomAppointment[],
+            finished: [] as WaitingRoomAppointment[],
         };
-        init();
-        const interval = setInterval(fetchQueue, 30000);
-        return () => clearInterval(interval);
-    }, [fetchQueue]);
+        for (const a of data?.appointments ?? []) {
+            if (proFilter !== "all" && a.professionalId !== proFilter) continue;
+            const s = stageOf(a);
+            if (s === "expected") g.expected.push(a);
+            else if (s === "waiting") g.waiting.push(a);
+            else if (s === "in_consult") g.in_consult.push(a);
+            else if (s === "done" || s === "no_show") g.finished.push(a);
+        }
+        g.waiting.sort((a, b) => +new Date(a.arrivedAt!) - +new Date(b.arrivedAt!));
+        g.in_consult.sort((a, b) => +new Date(a.calledAt ?? a.startTime) - +new Date(b.calledAt ?? b.startTime));
+        return g;
+    }, [data, proFilter]);
 
-    const handleAdd = async () => {
-        if (!form.clientName.trim()) return;
-        setSubmitting(true);
+    async function act(a: WaitingRoomAppointment, action: WaitingRoomAction, okMessage: string) {
+        setBusy(a.id);
         try {
-            const res = await fetch("/api/walkins", {
-                method: "POST",
+            const res = await fetch(`/api/appointments/${a.id}`, {
+                method: "PATCH",
+                credentials: "include",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    clientName:     form.clientName.trim(),
-                    serviceId:      form.serviceId      || undefined,
-                    professionalId:      form.professionalId      || undefined,
-                    whatsappNumber: form.whatsappNumber.trim() || undefined,
-                    notes:          form.notes          || undefined,
-                }),
+                body: JSON.stringify({ waitingRoom: action }),
             });
-            if (res.ok) {
-                await fetchQueue();
-                setForm({ clientName: "", serviceId: "", professionalId: "", whatsappNumber: "", notes: "" });
-                setShowForm(false);
-                toast.success("Cliente agregado a la cola");
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                toast.error(body.error || "No se pudo actualizar el turno");
             } else {
-                const err = await res.json().catch(() => ({}));
-                toast.error(err.error || `Error ${res.status}`);
+                // Se aplica ya lo devuelto para que la tarjeta cambie de columna sin esperar.
+                setData((d) => d && {
+                    ...d,
+                    appointments: d.appointments.map((x) => x.id === a.id ? {
+                        ...x,
+                        status: body.status ?? x.status,
+                        arrivedAt: body.arrivedAt !== undefined ? body.arrivedAt : x.arrivedAt,
+                        calledAt: body.calledAt !== undefined ? body.calledAt : x.calledAt,
+                    } : x),
+                });
+                toast.success(okMessage);
             }
-        } catch (err: any) {
-            toast.error(err.message || "Error de conexión");
+        } catch {
+            toast.error("Sin conexión. Inténtalo de nuevo.");
         } finally {
-            setSubmitting(false);
+            setBusy(null);
+            refresh();
         }
-    };
+    }
 
-    const removeWalkIn = async (id: string) => {
-        const res = await fetch(`/api/walkins/${id}`, { method: "DELETE" });
-        if (res.ok) {
-            setWalkIns(prev => prev.filter(w => w.id !== id));
-            toast.success("Cliente eliminado de la cola");
-        } else {
-            toast.error("No se pudo eliminar el cliente");
-        }
-    };
+    const today = upperFirst(format(new Date(now), "EEEE d 'de' MMMM", { locale: es }));
+    const multiPro = (data?.professionals.length ?? 0) > 1;
+    const client = terminology.client.client.toLowerCase();
 
-    const inProgress = walkIns.filter(w => w.status === "IN_PROGRESS");
-    const waiting    = walkIns.filter(w => w.status === "WAITING");
+    const cardProps = { now, busy, act, colorByPro, multiPro };
 
     return (
-        <div className="space-y-6 max-w-4xl">
-            {/* Header */}
-            <div className="flex items-center justify-between">
+        <div className="space-y-5 pb-16">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 className="text-3xl font-black text-charcoal">Cola del Día</h1>
-                    <p className="text-sm text-gray-400 mt-0.5">
-                        {inProgress.length > 0 && `${inProgress.length} en servicio · `}
-                        {waiting.length} esperando · {appointments.length} agendados hoy
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button
-                        onClick={fetchQueue}
-                        aria-label="Actualizar cola"
-                        className="p-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-primary hover:border-primary/30 transition-all"
-                    >
-                        <RefreshCw className="h-4 w-4" />
-                    </button>
-                    <button
-                        onClick={() => setShowForm(!showForm)}
-                        className="btn-accent-luxury flex items-center gap-2 h-10 px-5 rounded-xl text-sm font-bold"
-                    >
-                        <Plus className="h-4 w-4" />
-                        Llegó un cliente
-                    </button>
-                </div>
-            </div>
-
-            {/* Formulario */}
-            {showForm && (
-                <div className="bg-white rounded-2xl border border-primary/20 p-6 shadow-sm space-y-4">
-                    <h3 className="text-sm font-black text-charcoal">Agregar a la cola</h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Nombre *</label>
-                            <input
-                                autoFocus
-                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary/30 transition-all"
-                                placeholder="Juan Pérez"
-                                value={form.clientName}
-                                onChange={e => setForm(f => ({ ...f, clientName: e.target.value }))}
-                                onKeyDown={e => e.key === "Enter" && handleAdd()}
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                                WhatsApp <span className="font-normal normal-case text-green-600">(aviso automático)</span>
-                            </label>
-                            <input
-                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/10 transition-all"
-                                placeholder="8091234567"
-                                value={form.whatsappNumber}
-                                onChange={e => setForm(f => ({ ...f, whatsappNumber: e.target.value }))}
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Servicio</label>
-                            <select
-                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/10 transition-all bg-white"
-                                value={form.serviceId}
-                                onChange={e => setForm(f => ({ ...f, serviceId: e.target.value }))}
-                            >
-                                <option value="">Sin especificar (30 min)</option>
-                                {services.map(s => (
-                                    <option key={s.id} value={s.id}>{s.name} ({s.duration} min)</option>
-                                ))}
-                            </select>
-                        </div>
-                        {professionals.length > 0 && (
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Profesional</label>
-                                <select
-                                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-primary/10 transition-all bg-white"
-                                    value={form.professionalId}
-                                    onChange={e => setForm(f => ({ ...f, professionalId: e.target.value }))}
-                                >
-                                    <option value="">Cualquiera</option>
-                                    {professionals.map(s => (
-                                        <option key={s.id} value={s.id}>{s.name}</option>
-                                    ))}
-                                </select>
-                            </div>
+                    <h1 className="text-2xl font-black text-charcoal">Sala de espera</h1>
+                    <p className="text-sm text-gray-500">
+                        {today}
+                        {data && (
+                            <>
+                                {" · "}{groups.waiting.length} en sala · {groups.in_consult.length} en consulta · {groups.expected.length} por llegar
+                            </>
                         )}
-                    </div>
-
-                    <p className="text-[11px] text-gray-400 bg-gray-50 rounded-lg px-3 py-2">
-                        💡 Al agregar, el cliente anterior en servicio se marca como completado automáticamente.
-                        {form.whatsappNumber && " Se avisará por WhatsApp ~15 min antes de su turno."}
                     </p>
-
-                    <div className="flex justify-end gap-3">
-                        <button
-                            onClick={() => { setShowForm(false); }}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-400 hover:text-charcoal transition-all"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            onClick={handleAdd}
-                            disabled={!form.clientName.trim() || submitting}
-                            className="flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold disabled:opacity-50"
-                        >
-                            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                            Agregar
-                        </button>
-                    </div>
                 </div>
-            )}
+                <Link
+                    href="/dashboard/walkins/pantalla"
+                    target="_blank"
+                    className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-charcoal hover:border-primary/40 hover:text-primary"
+                >
+                    <Monitor className="h-4 w-4" />
+                    Abrir pantalla de la sala
+                </Link>
+            </div>
 
-            {/* En Servicio */}
-            {inProgress.length > 0 && (
-                <div className="space-y-2">
-                    <SectionLabel icon={<UserCheck className="h-3.5 w-3.5 text-emerald-500" />} label="En Servicio Ahora" />
-                    {inProgress.map(w => (
-                        <WalkInCard
-                            key={w.id}
-                            walkIn={w}
-                            services={services}
-                            professionals={professionals}
-                            onRemove={removeWalkIn}
-                            variant="active"
-                        />
+            {multiPro && data && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por profesional">
+                    <FilterChip active={proFilter === "all"} onClick={() => setProFilter("all")}>Todos</FilterChip>
+                    {data.professionals.map((p) => (
+                        <FilterChip key={p.id} active={proFilter === p.id} onClick={() => setProFilter(p.id)} color={colorByPro.get(p.id)}>
+                            {p.name}
+                        </FilterChip>
                     ))}
                 </div>
             )}
 
-            {/* Cola de Espera */}
+            {error && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{error}</p>
+            )}
+
+            {!data ? (
+                <div className="flex justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-gray-300" /></div>
+            ) : data.appointments.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center">
+                    <p className="font-bold text-charcoal">Hoy no hay citas</p>
+                    <p className="mt-1 text-sm text-gray-500">Cuando haya citas para hoy aparecerán aquí para marcar quién llega y quién pasa a consulta.</p>
+                </div>
+            ) : (
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <Column
+                        title="Por llegar"
+                        count={groups.expected.length}
+                        empty={`No queda ningún ${client} por llegar.`}
+                        className="order-3 lg:order-1"
+                    >
+                        {groups.expected.map((a) => <ExpectedCard key={a.id} a={a} {...cardProps} />)}
+                    </Column>
+                    <Column
+                        title="En sala"
+                        count={groups.waiting.length}
+                        empty="La sala está vacía."
+                        className="order-1 lg:order-2"
+                        highlight
+                    >
+                        {groups.waiting.map((a, i) => <WaitingCard key={a.id} a={a} position={i + 1} {...cardProps} />)}
+                    </Column>
+                    <Column
+                        title="En consulta"
+                        count={groups.in_consult.length}
+                        empty="Nadie en consulta ahora."
+                        className="order-2 lg:order-3"
+                    >
+                        {groups.in_consult.map((a) => <ConsultCard key={a.id} a={a} {...cardProps} />)}
+                    </Column>
+                </div>
+            )}
+
+            {groups.finished.length > 0 && (
+                <section className="rounded-2xl border border-gray-100 bg-white">
+                    <button
+                        onClick={() => setShowFinished((v) => !v)}
+                        aria-expanded={showFinished}
+                        className="flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-gray-600"
+                    >
+                        Finalizadas hoy ({groups.finished.length})
+                        <ChevronDown className={`h-4 w-4 transition-transform ${showFinished ? "rotate-180" : ""}`} />
+                    </button>
+                    {showFinished && (
+                        <ul className="divide-y divide-gray-100 border-t border-gray-100">
+                            {groups.finished.map((a) => {
+                                const noShow = a.status === "NO_SHOW";
+                                return (
+                                    <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
+                                        <span className="w-16 tabular-nums text-gray-400">{hm(a.startTime)}</span>
+                                        <span className="flex-1 font-semibold text-charcoal">{a.clientName}</span>
+                                        <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${noShow ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                                            {noShow ? "No vino" : "Atendida"}
+                                        </span>
+                                        {noShow && (
+                                            <button
+                                                onClick={() => act(a, "arrive", `${a.clientName} está en sala`)}
+                                                disabled={busy === a.id}
+                                                className="text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                                            >
+                                                Sí llegó
+                                            </button>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
+            )}
+        </div>
+    );
+}
+
+function upperFirst(s: string) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function FilterChip({ active, onClick, color, children }: { active: boolean; onClick: () => void; color?: Color; children: React.ReactNode }) {
+    return (
+        <button
+            onClick={onClick}
+            aria-pressed={active}
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                active ? "border-charcoal bg-charcoal text-white" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+            }`}
+        >
+            {color && <span className="h-2 w-2 rounded-full" style={{ background: color.bar }} />}
+            {children}
+        </button>
+    );
+}
+
+function Column({ title, count, empty, className, highlight, children }: {
+    title: string; count: number; empty: string; className?: string; highlight?: boolean; children: React.ReactNode;
+}) {
+    return (
+        <section className={`rounded-2xl p-3 ${highlight ? "bg-primary/5 ring-1 ring-primary/15" : "bg-gray-50"} ${className ?? ""}`}>
+            <h2 className="mb-3 flex items-center justify-between px-1 text-sm font-black text-charcoal">
+                {title}
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-gray-500">{count}</span>
+            </h2>
             <div className="space-y-2">
-                <SectionLabel
-                    icon={<Timer className="h-3.5 w-3.5 text-amber-500" />}
-                    label={`Cola de Espera (${waiting.length})`}
-                />
-                {waiting.length === 0 && appointments.length === 0 ? (
-                    <EmptyQueue />
-                ) : waiting.length === 0 ? (
-                    <p className="text-sm text-gray-400 py-2 px-4">Sin walk-ins en espera.</p>
-                ) : (
-                    waiting.map((w, idx) => (
-                        <WalkInCard
-                            key={w.id}
-                            walkIn={w}
-                            position={idx + 1}
-                            services={services}
-                            professionals={professionals}
-                            onRemove={removeWalkIn}
-                            variant="waiting"
-                        />
-                    ))
-                )}
+                {count === 0 ? <p className="px-1 py-6 text-center text-sm text-gray-400">{empty}</p> : children}
             </div>
-
-            {/* Citas Agendadas del Día */}
-            {appointments.length > 0 && (
-                <div className="space-y-2">
-                    <SectionLabel
-                        icon={<Calendar className="h-3.5 w-3.5 text-blue-500" />}
-                        label={`Citas Agendadas Hoy (${appointments.length})`}
-                    />
-                    {appointments.map(appt => (
-                        <AppointmentCard key={appt.id} appointment={appt} professionals={professionals} />
-                    ))}
-                </div>
-            )}
-        </div>
+        </section>
     );
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+interface CardProps {
+    a: WaitingRoomAppointment;
+    now: number;
+    busy: string | null;
+    act: (a: WaitingRoomAppointment, action: WaitingRoomAction, ok: string) => void;
+    colorByPro: Map<string, Color>;
+    multiPro: boolean;
+}
 
-function SectionLabel({ icon, label }: { icon: React.ReactNode; label: string }) {
+function CardShell({ a, colorByPro, multiPro, children, top }: CardProps & { children: React.ReactNode; top: React.ReactNode }) {
+    const color = colorByPro.get(a.professionalId);
     return (
-        <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+        <article className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm" style={{ borderLeft: `4px solid ${color?.bar ?? "#d1d5db"}` }}>
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="truncate font-bold text-charcoal">{a.clientName}</p>
+                    <p className="truncate text-xs text-gray-500">
+                        {a.service?.name ?? "Cita"}
+                        {multiPro && a.professional?.name && <> · {a.professional.name}</>}
+                    </p>
+                </div>
+                {top}
+            </div>
+            {a.notes && <p className="mt-1.5 line-clamp-2 text-xs italic text-gray-500">{a.notes}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
+        </article>
+    );
+}
+
+function PrimaryButton({ onClick, disabled, icon, children }: { onClick: () => void; disabled: boolean; icon: React.ReactNode; children: React.ReactNode }) {
+    return (
+        <button
+            onClick={onClick}
+            disabled={disabled}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary/90 disabled:opacity-50"
+        >
+            {disabled ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : icon}
+            {children}
+        </button>
+    );
+}
+
+function GhostButton({ onClick, disabled, icon, children, danger }: { onClick: () => void; disabled: boolean; icon: React.ReactNode; children: React.ReactNode; danger?: boolean }) {
+    return (
+        <button
+            onClick={onClick}
+            disabled={disabled}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+                danger ? "text-gray-500 hover:bg-red-50 hover:text-red-700" : "text-gray-500 hover:bg-gray-100 hover:text-charcoal"
+            }`}
+        >
             {icon}
-            {label}
-        </h2>
+            {children}
+        </button>
     );
 }
 
-function EmptyQueue() {
+function ExpectedCard(props: CardProps) {
+    const { a, now, busy, act } = props;
+    const late = minutesBetween(a.startTime, new Date(now));
+    const isLate = now > +new Date(a.startTime) + LATE_AFTER * 60_000;
+    const started = now >= +new Date(a.startTime);
+    const phone = a.clientWhatsApp?.replace(/\D/g, "");
     return (
-        <div className="flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-dashed border-gray-200 gap-3">
-            <Users className="h-10 w-10 text-gray-200" />
-            <p className="text-sm font-semibold text-gray-400">La cola está vacía</p>
-            <p className="text-xs text-gray-300">Usa "Llegó un cliente" cuando alguien llegue sin cita</p>
-        </div>
+        <CardShell
+            {...props}
+            top={
+                <div className="shrink-0 text-right">
+                    <p className="text-sm font-black tabular-nums text-charcoal">{hm(a.startTime)}</p>
+                    {isLate && <p className="text-[11px] font-bold text-red-600">Tarde · {duration(late)}</p>}
+                    {!isLate && a.status === "SCHEDULED" && <p className="text-[11px] font-semibold text-amber-700">Sin confirmar</p>}
+                </div>
+            }
+        >
+            <PrimaryButton onClick={() => act(a, "arrive", `${a.clientName} está en sala`)} disabled={busy === a.id} icon={<Check className="h-3.5 w-3.5" />}>
+                Llegó
+            </PrimaryButton>
+            {phone && (
+                <a
+                    href={`https://wa.me/${phone}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-100 hover:text-charcoal"
+                >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    WhatsApp
+                </a>
+            )}
+            {started && (
+                <GhostButton onClick={() => act(a, "no_show", `${a.clientName}: no vino`)} disabled={busy === a.id} icon={<UserX className="h-3.5 w-3.5" />} danger>
+                    No vino
+                </GhostButton>
+            )}
+        </CardShell>
     );
 }
 
-function WalkInCard({
-    walkIn, position, services, professionals, onRemove, variant,
-}: {
-    walkIn: WalkIn;
-    position?: number;
-    services: Service[];
-    professionals: Professional[];
-    onRemove: (id: string) => void;
-    variant: "active" | "waiting";
-}) {
-    const service = services.find(s => s.id === walkIn.serviceId);
-    const professional = professionals.find(s => s.id === walkIn.professionalId);
-    const estimatedLabel = getEstimatedLabel(walkIn.estimatedEnd);
-    const isActive = variant === "active";
-
+function WaitingCard(props: CardProps & { position: number }) {
+    const { a, now, busy, act, position } = props;
+    const waited = minutesBetween(a.arrivedAt!, new Date(now));
+    const tone = waited >= WAIT_ALERT ? "bg-red-50 text-red-700" : waited >= WAIT_WARN ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-600";
     return (
-        <div className={`bg-white rounded-2xl border shadow-sm p-4 flex items-center gap-4 ${
-            isActive ? "border-emerald-200 bg-emerald-50/30" : "border-gray-100"
-        }`}>
-            {isActive ? (
-                <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 shrink-0">
-                    <UserCheck className="h-4 w-4 text-emerald-600" />
+        <CardShell
+            {...props}
+            top={
+                <div className="shrink-0 text-right">
+                    <p className={`rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${tone}`}>{waited < 1 ? "Recién llegado" : `Espera ${duration(waited)}`}</p>
+                    <p className="mt-1 text-[11px] text-gray-400">Turno {position} · cita {hm(a.startTime)}</p>
                 </div>
-            ) : position !== undefined ? (
-                <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/8 text-primary font-black text-sm shrink-0">
-                    #{position}
-                </div>
-            ) : null}
-
-            <div className="flex-1 min-w-0">
-                <p className="font-black text-charcoal text-sm">{walkIn.clientName}</p>
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    {service && <span className="text-xs text-gray-500 font-medium">{service.name}</span>}
-                    {professional && <span className="text-xs text-gray-400">· {professional.name}</span>}
-                    {walkIn.whatsappNumber && (
-                        <span className="flex items-center gap-1 text-xs text-green-600">
-                            <Phone className="h-3 w-3" />{walkIn.whatsappNumber}
-                        </span>
-                    )}
-                    {walkIn.notes && <span className="text-xs text-gray-400 italic truncate">· {walkIn.notes}</span>}
-                </div>
-            </div>
-
-            <div className="flex flex-col items-end gap-1 shrink-0 text-right">
-                <div className="flex items-center gap-1 text-xs text-gray-400">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span className="font-semibold">{getWaitLabel(walkIn.arrivedAt)}</span>
-                </div>
-                {!isActive && estimatedLabel && (
-                    <span className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
-                        turno en {estimatedLabel}
-                    </span>
-                )}
-                {isActive && walkIn.estimatedEnd && (
-                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-1.5 py-0.5">
-                        termina ~{formatTime(walkIn.estimatedEnd)}
-                    </span>
-                )}
-            </div>
-
-            <button
-                onClick={() => onRemove(walkIn.id)}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all shrink-0"
-                title="Quitar de la cola"
-            >
-                <X className="h-4 w-4" />
-            </button>
-        </div>
+            }
+        >
+            <PrimaryButton onClick={() => act(a, "call", `${a.clientName} pasa a consulta`)} disabled={busy === a.id} icon={<DoorOpen className="h-3.5 w-3.5" />}>
+                Pasar a consulta
+            </PrimaryButton>
+            <GhostButton onClick={() => act(a, "unarrive", "Llegada deshecha")} disabled={busy === a.id} icon={<Undo2 className="h-3.5 w-3.5" />}>
+                Deshacer llegada
+            </GhostButton>
+        </CardShell>
     );
 }
 
-function AppointmentCard({
-    appointment, professionals,
-}: {
-    appointment: ScheduledAppointment;
-    professionals: Professional[];
-}) {
-    const professional = professionals.find(s => s.id === appointment.professional?.id);
-
+function ConsultCard(props: CardProps) {
+    const { a, now, busy, act } = props;
+    const since = a.calledAt ?? a.startTime;
+    const mins = minutesBetween(since, new Date(now));
+    const planned = a.service?.duration ?? 30;
+    const over = mins > planned;
     return (
-        <div className="bg-white rounded-2xl border border-blue-100 bg-blue-50/10 shadow-sm p-4 flex items-center gap-4">
-            <div className="flex items-center justify-center w-14 h-9 rounded-xl bg-blue-50 shrink-0">
-                <span className="text-xs font-black text-blue-600">{formatTime(appointment.startTime)}</span>
-            </div>
-
-            <div className="flex-1 min-w-0">
-                <p className="font-black text-charcoal text-sm">{appointment.clientName}</p>
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    {appointment.service && (
-                        <span className="text-xs text-gray-500 font-medium">{appointment.service.name}</span>
-                    )}
-                    {professional && <span className="text-xs text-gray-400">· {professional.name}</span>}
-                    {appointment.clientWhatsApp && (
-                        <span className="flex items-center gap-1 text-xs text-green-600">
-                            <Phone className="h-3 w-3" />{appointment.clientWhatsApp}
-                        </span>
-                    )}
+        <CardShell
+            {...props}
+            top={
+                <div className="shrink-0 text-right">
+                    <p className={`text-xs font-bold tabular-nums ${over ? "text-amber-700" : "text-emerald-700"}`}>{duration(mins)} de {duration(planned)}</p>
+                    <p className="mt-1 text-[11px] text-gray-400">desde {hm(since)}</p>
                 </div>
-            </div>
-
-            <div className="flex items-center gap-1 text-xs text-gray-400 shrink-0">
-                <Clock className="h-3.5 w-3.5" />
-                <span className="font-semibold">{appointment.service?.duration ?? 30} min</span>
-            </div>
-
-            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-md px-1.5 py-0.5 shrink-0">
-                Agendado
-            </span>
-        </div>
+            }
+        >
+            <PrimaryButton onClick={() => act(a, "complete", `${a.clientName}: atendida`)} disabled={busy === a.id} icon={<Check className="h-3.5 w-3.5" />}>
+                Atendida
+            </PrimaryButton>
+            <GhostButton onClick={() => act(a, "recall", "Llamada repetida en la pantalla")} disabled={busy === a.id} icon={<BellRing className="h-3.5 w-3.5" />}>
+                Volver a llamar
+            </GhostButton>
+        </CardShell>
     );
 }

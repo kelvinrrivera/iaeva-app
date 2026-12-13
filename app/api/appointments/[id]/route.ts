@@ -6,6 +6,7 @@ import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
 import { recordOutcome } from "@/lib/outcomes/events";
 import { offerReleasedSlot } from "@/lib/waitlist/slot-release";
 import type { Role, Prisma } from "@prisma/client";
+import { applyWaitingRoomAction, WAITING_ROOM_ACTIONS, type WaitingRoomAction } from "@/lib/waiting-room";
 
 /**
  * PATCH /api/appointments/[id]
@@ -91,6 +92,24 @@ export async function PATCH(
             }
             if (data.endTime !== undefined)        updateData.endTime        = new Date(data.endTime);
             if (data.status !== undefined)         updateData.status         = data.status;
+
+            // Sala de espera: llegada, llamada a consulta, atendida, no vino.
+            if (data.waitingRoom !== undefined) {
+                if (!WAITING_ROOM_ACTIONS.includes(data.waitingRoom)) {
+                    return NextResponse.json({ error: 'Invalid waitingRoom action' }, { status: 400 });
+                }
+                const result = applyWaitingRoomAction(
+                    data.waitingRoom as WaitingRoomAction,
+                    { status: existingAppointment.status, arrivedAt: existingAppointment.arrivedAt },
+                    new Date(),
+                );
+                if (!result.ok) {
+                    return NextResponse.json({ error: result.error }, { status: 409 });
+                }
+                Object.assign(updateData, result.data);
+                // Los efectos de estado de más abajo (asistencia, calendario) leen `data.status`.
+                if (result.data.status) data.status = result.data.status;
+            }
 
             // Payment tracking: CASH | CARD | TRANSFER | DEBT | MEMBERSHIP
             const VALID_PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'DEBT', 'MEMBERSHIP'];

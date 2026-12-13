@@ -777,6 +777,10 @@ model Appointment {
   status              AppointmentStatus @default(SCHEDULED)
   notes               String?
 
+  // Sala de espera: cuándo llegó el paciente y cuándo se le llamó a consulta.
+  arrivedAt           DateTime?
+  calledAt            DateTime?
+
   // Multi-cycle reminder tracking
   reminder24hSentAt   DateTime?
   reminder6hSentAt    DateTime?

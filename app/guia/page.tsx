@@ -73,7 +73,7 @@ export default function GuiaPage() {
     { id: 'calendar-sync', label: 'Google Calendar', icon: CalendarCheck },
     { id: 'recordatorios', label: 'Recordatorios', icon: Bell },
     { id: 'notificaciones-dueno', label: 'Alertas al Dueño', icon: BellRing },
-    { id: 'walkins', label: 'Walk-ins', icon: ListOrdered },
+    { id: 'walkins', label: 'Sala de espera', icon: ListOrdered },
     { id: 'clientes', label: 'Clientes', icon: Users },
     { id: 'equipo', label: 'Equipo', icon: UserPlus },
     { id: 'finanzas', label: 'Finanzas y Cobros', icon: CreditCard },
@@ -296,7 +296,7 @@ export default function GuiaPage() {
 
               <Note tone="success">
                 <strong>El bot no inventa horarios.</strong> Solo propone slots que están realmente disponibles
-                según tu calendario, walk-ins en cola y citas existentes.
+                según tu calendario, bloqueos y citas existentes.
               </Note>
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo IAEVA llena tu agenda mejor que un humano</h3>
@@ -515,21 +515,17 @@ export default function GuiaPage() {
               </Note>
             </FeatureSection>
 
-            <FeatureSection id="walkins" title="Cola del Día (Walk-ins)" icon={ListOrdered}>
+            <FeatureSection id="walkins" title="Sala de espera" icon={ListOrdered}>
               <p>
-                Para clientes que llegan sin cita previa, la <strong>Cola del Día</strong> los organiza en orden
-                de llegada con tiempo estimado de espera.
+                La <strong>Sala de espera</strong> muestra las citas de hoy en tres columnas: por llegar,
+                en sala y en consulta. Recepción marca cada paso con un botón y todo queda reflejado en la agenda.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
-                <li><strong>Agregar:</strong> pulsa "Llegó un cliente", ingresa nombre, número y servicio deseado.</li>
-                <li><strong>Cola visual:</strong> los clientes aparecen en orden con minutos de espera estimados.</li>
-                <li><strong>Aviso por WhatsApp:</strong> el cliente recibe automáticamente un mensaje cuando se acerca su turno (~15 minutos antes).</li>
-                <li><strong>Estados:</strong> Esperando → Atendiendo → Completado.</li>
+                <li><strong>Llegó:</strong> el paciente pasa a la sala y empieza a contar su tiempo de espera. Si espera más de 15 minutos se marca en ámbar, y en rojo a partir de 30.</li>
+                <li><strong>Pasar a consulta:</strong> su nombre aparece en grande en la pantalla de la sala, con un aviso sonoro y por voz.</li>
+                <li><strong>Atendida / No vino:</strong> cierra el turno y cuenta en las estadísticas de asistencia.</li>
+                <li><strong>Pantalla de la sala:</strong> abre «Abrir pantalla de la sala» en el televisor o la tableta de la sala. Solo muestra el nombre y la inicial del apellido.</li>
               </ul>
-              <p>
-                El sistema considera tanto los walk-ins como las citas agendadas para calcular la disponibilidad
-                real — así el chatbot no propone slots que en realidad están ocupados por la cola.
-              </p>
             </FeatureSection>
 
             <FeatureSection id="clientes" title="Gestión de Clientes" icon={Users}>
@@ -662,7 +658,7 @@ export default function GuiaPage() {
               </div>
               <div className="grid sm:grid-cols-3 gap-4 mt-4">
                 {[
-                  { name: 'SOLO', price: '$19/mes', features: ['1 profesional', '1,000 mensajes WhatsApp/mes', 'Chatbot 24/7', 'Recordatorios automáticos', 'Cola de walk-ins', 'Analíticas básicas'] },
+                  { name: 'SOLO', price: '$19/mes', features: ['1 profesional', '1,000 mensajes WhatsApp/mes', 'Chatbot 24/7', 'Recordatorios automáticos', 'Sala de espera con pantalla', 'Analíticas básicas'] },
                   { name: 'TEAM', price: '$39/mes', features: ['Hasta 5 profesionales', '3,000 mensajes/mes', 'Todo lo del Solo', 'Gestión de equipo', 'Multi-servicio por cita', 'Soporte prioritario'] },
                   { name: 'BUSINESS', price: '$79/mes', features: ['Profesionales ilimitados', '10,000 mensajes/mes', 'Multi-sucursal', 'Bot personalizable', 'Acceso a API', 'Soporte dedicado'] },
                 ].map(plan => (
