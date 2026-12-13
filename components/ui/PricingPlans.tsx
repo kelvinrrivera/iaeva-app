@@ -211,7 +211,7 @@ export default function PricingPlans({
                     ) : (
                       dopRate && (
                         <p className={`text-[11px] -mt-0.5 mb-1 ${darkCard ? 'text-white/50' : 'text-gray-400'}`}>
-                          ≈ {formatMoney(Math.round(plan.usd * dopRate), localCurrency)}/mes
+                          ≈ {formatMoney(Math.round(plan.usd * dopRate), localCurrency).replace(/[.,]00$/, '')}/mes
                         </p>
                       )
                     )}

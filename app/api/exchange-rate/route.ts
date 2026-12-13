@@ -35,14 +35,16 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const res = await fetch(
-      `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
-      { next: { revalidate: 14400 }, signal: AbortSignal.timeout(10000) }
-    );
+    // Sin clave se usa el endpoint abierto del mismo proveedor (se actualiza a diario,
+    // suficiente para una equivalencia orientativa).
+    const url = API_KEY
+      ? `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`
+      : 'https://open.er-api.com/v6/latest/USD';
+    const res = await fetch(url, { next: { revalidate: 14400 }, signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`ExchangeRate API error: ${res.status}`);
 
     const data = await res.json();
-    const rates = data?.conversion_rates as Record<string, number> | undefined;
+    const rates = (data?.conversion_rates ?? data?.rates) as Record<string, number> | undefined;
     if (!rates?.[requested]) throw new Error(`${requested} rate not found in response`);
 
     cached = { rates, fetchedAt: now };

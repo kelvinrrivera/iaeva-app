@@ -49,7 +49,7 @@ export function CountryLocaleFields({ value, onChange, selectClassName = '', lab
   };
 
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="@container"><div className="grid gap-4 @xl:grid-cols-3">
       <div>
         <label htmlFor="locale-country" className={labelClassName}>País</label>
         <select
@@ -93,6 +93,6 @@ export function CountryLocaleFields({ value, onChange, selectClassName = '', lab
           <p className="mt-1 text-xs text-gray-500">Cambiar la moneda no convierte los precios que ya tienes: revísalos después.</p>
         )}
       </div>
-    </div>
+    </div></div>
   );
 }
