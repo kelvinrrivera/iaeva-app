@@ -52,6 +52,14 @@ export async function GET(request: Request) {
                 };
             }
 
+            const ranged = !!(queryValidation.data.from && queryValidation.data.to);
+            if (ranged) {
+                where.startTime = {
+                    gte: new Date(queryValidation.data.from!),
+                    lt: new Date(queryValidation.data.to!),
+                };
+            }
+
             if (queryValidation.data.status) {
                 where.status = queryValidation.data.status;
             }
@@ -74,8 +82,9 @@ export async function GET(request: Request) {
                 orderBy: {
                     startTime: "asc"
                 },
-                take: queryValidation.data.limit || 50,
-                skip: queryValidation.data.page ? (queryValidation.data.page - 1) * (queryValidation.data.limit || 50) : 0,
+                // Con rango la agenda necesita todas las citas de la vista, no las 50 primeras.
+                take: ranged ? 1000 : (queryValidation.data.limit || 50),
+                skip: ranged ? 0 : (queryValidation.data.page ? (queryValidation.data.page - 1) * (queryValidation.data.limit || 50) : 0),
             });
 
             return NextResponse.json(appointments);

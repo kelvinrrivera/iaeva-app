@@ -167,6 +167,10 @@ export const appointmentQuerySchema = z.object({
   // Filter by date (ISO 8601 format)
   date: z.string().datetime().optional(),
 
+  // Rango [from, to) para las vistas de agenda (día, semana, mes). Máximo 62 días.
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+
   // Filter by status
   status: AppointmentStatusEnum.optional(),
 
@@ -179,7 +183,15 @@ export const appointmentQuerySchema = z.object({
   // Pagination
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
-});
+}).refine(
+  (q) => {
+    if (!q.from && !q.to) return true;
+    if (!q.from || !q.to) return false;
+    const ms = new Date(q.to).getTime() - new Date(q.from).getTime();
+    return ms > 0 && ms <= 62 * 24 * 60 * 60 * 1000;
+  },
+  { message: 'from y to van juntos, to > from y el rango no supera 62 días', path: ['to'] },
+);
 
 export type AppointmentQueryInput = z.infer<typeof appointmentQuerySchema>;
 
