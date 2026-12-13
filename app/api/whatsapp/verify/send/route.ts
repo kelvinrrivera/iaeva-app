@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
         if (!/^\+\d{10,15}$/.test(normalized)) {
             return NextResponse.json(
-                { error: 'Formato de número inválido. Usa formato internacional: +18091112222' },
+                { error: 'Formato de número inválido. Escríbelo con el prefijo de tu país, por ejemplo +34612345678' },
                 { status: 400 }
             );
         }

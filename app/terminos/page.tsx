@@ -150,7 +150,8 @@ export default function TerminosPage() {
             <p className="text-slate-600 leading-relaxed">
               El tratamiento de datos personales se rige por nuestra{' '}
               <Link href="/privacidad" className="text-accent hover:underline">Política de Privacidad</Link>{' '}
-              y la Ley 172-13 sobre Protección de Datos Personales de la República Dominicana.
+              y la Ley 172-13 sobre Protección de Datos Personales de la República Dominicana y, si la clínica está
+              en otro país, por su ley local, que la Política de Privacidad indica para cada país.
             </p>
           </section>
 

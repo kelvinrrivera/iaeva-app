@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
+import { ALL_TIMEZONES } from '@/lib/localization/countries';
 
 const createLocationSchema = z.object({
   name: z.string().min(1).max(100),
   address: z.string().max(300).optional(),
   phoneNumber: z.string().regex(/^[\d+\-() ]{7,20}$/).optional().nullable(),
   whatsappNumber: z.string().regex(/^[\d+\-() ]{7,20}$/).optional().nullable(),
-  timezone: z.string().max(50).optional(),
+  timezone: z.string().refine((tz) => ALL_TIMEZONES.includes(tz), 'Zona horaria no admitida').optional(),
 });
 
 /**
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
         address,
         phoneNumber,
         whatsappNumber,
-        timezone: timezone || 'America/Santo_Domingo',
+        timezone: timezone || (await prisma.shop.findUnique({ where: { id: user.shopId }, select: { timezone: true } }))?.timezone || 'America/Santo_Domingo',
         shopId: user.shopId,
       },
     });

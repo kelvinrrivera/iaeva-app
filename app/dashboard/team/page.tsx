@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { formatPhoneDisplay, phoneExample } from "@/lib/phone";
+import { useShopCountry } from "@/hooks/useShopCountry";
 import {
     Users,
     UserPlus,
@@ -31,18 +33,10 @@ type Member = {
     } | null;
 };
 
-function formatPhone(phone: string): string {
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length === 11 && digits.startsWith("1")) {
-        return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
-    }
-    if (digits.length === 10) {
-        return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-    }
-    return phone;
-}
+const formatPhone = formatPhoneDisplay;
 
 export default function TeamPage() {
+    const { country: shopCountry } = useShopCountry();
     const [members, setMembers] = useState<Member[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -389,7 +383,7 @@ export default function TeamPage() {
                                         type="tel"
                                         value={newPhone}
                                         onChange={(e) => setNewPhone(e.target.value)}
-                                        placeholder="+1 809 123 4567"
+                                        placeholder={phoneExample(shopCountry)}
                                         className="w-full px-4 py-3 pl-10 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal transition-all"
                                     />
                                 </div>

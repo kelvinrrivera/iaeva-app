@@ -5,6 +5,8 @@
  * horaria, panel lateral con las acciones de cada cita y alta desde cualquier hueco.
  */
 import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { useShopCountry } from "@/hooks/useShopCountry";
+import { phoneExample } from "@/lib/phone";
 import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format, isSameDay, isSameMonth, addDays } from "date-fns";
@@ -76,6 +78,7 @@ type Appointment = CalendarAppointment;
 export default function CalendarPage() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
+    const { country: shopCountry } = useShopCountry();
     const toast = useToast();
     const { terminology } = useTerminology();
 
@@ -730,7 +733,7 @@ export default function CalendarPage() {
                                 </div>
                                 <div className="col-span-2 sm:col-span-1">
                                     <label htmlFor="f-phone" className={labelCls}>WhatsApp</label>
-                                    <input id="f-phone" required inputMode="tel" className={inputCls} placeholder="809 555 0100" value={formData.clientWhatsApp} onChange={(e) => setFormData({ ...formData, clientWhatsApp: e.target.value })} />
+                                    <input id="f-phone" required inputMode="tel" className={inputCls} placeholder={phoneExample(shopCountry)} value={formData.clientWhatsApp} onChange={(e) => setFormData({ ...formData, clientWhatsApp: e.target.value })} />
                                 </div>
                             </div>
 

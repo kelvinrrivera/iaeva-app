@@ -8,10 +8,9 @@
 import { z } from 'zod';
 
 /**
- * Dominican Republic phone number regex
- * Supports formats: +18091234567, 809-123-4567, (809) 123-4567, etc.
+ * El teléfono solo se comprueba aquí por longitud: si es válido depende del país de la
+ * clínica, y eso lo resuelve la ruta con `normalizePhone` (lib/phone.ts).
  */
-const DR_PHONE_REGEX = /^(\+1)?[\s\−]?[(]?[8,9][0-9]{2}[)]?[\s\−]?[0-9]{3}[\s\−]?[0-9]{4}$/;
 
 /**
  * Create Client Schema
@@ -24,12 +23,7 @@ export const createClientSchema = z.object({
     .max(100, 'Client name must be less than 100 characters')
     .transform(val => val.trim()),
 
-  // Phone number (required, DR format)
-  phoneNumber: z.string()
-    .min(10, 'Phone number must be at least 10 digits')
-    .max(15, 'Phone number must be less than 15 digits')
-    .regex(DR_PHONE_REGEX, 'Invalid Dominican Republic phone number format. Use format: 809-123-4567 or +18091234567')
-    .transform(val => val.replace(/[\s\−()]/g, '')), // Remove spaces, dashes, and parentheses
+  phoneNumber: z.string().min(6, 'Teléfono demasiado corto').max(30, 'Teléfono demasiado largo'),
 
   // Email (optional)
   email: z.string()
@@ -61,13 +55,7 @@ export const updateClientSchema = z.object({
     .transform(val => val.trim())
     .optional(),
 
-  // Phone number (optional, DR format)
-  phoneNumber: z.string()
-    .min(10, 'Phone number must be at least 10 digits')
-    .max(15, 'Phone number must be less than 15 digits')
-    .regex(DR_PHONE_REGEX, 'Invalid Dominican Republic phone number format')
-    .transform(val => val.replace(/[\s\−()]/g, ''))
-    .optional(),
+  phoneNumber: z.string().min(6).max(30).optional(),
 
   // Email (optional)
   email: z.string()
@@ -131,42 +119,4 @@ export function validateUpdateClient(data: unknown) {
  */
 export function validateClientQuery(data: unknown) {
   return clientQuerySchema.safeParse(data);
-}
-
-/**
- * Validate and format phone number to standard format
- * Converts: 8091234567 -> +18091234567
- */
-export function formatDRPhoneNumber(phone: string): string {
-  // Remove all non-digits
-  const cleaned = phone.replace(/\D/g, '');
-
-  // Add +1 if missing
-  if (cleaned.length === 10) {
-    return `+1${cleaned}`;
-  }
-
-  // Already has country code
-  if (cleaned.length === 11 && cleaned.startsWith('1')) {
-    return `+${cleaned}`;
-  }
-
-  return phone;
-}
-
-/**
- * Extract area code from DR phone number
- * Returns: 809, 829, or 849
- */
-export function getDRAreaCode(phone: string): string | null {
-  const cleaned = phone.replace(/\D/g, '');
-
-  if (cleaned.length >= 10) {
-    const areaCode = cleaned.substring(0, 3);
-    if (['809', '829', '849'].includes(areaCode)) {
-      return areaCode;
-    }
-  }
-
-  return null;
 }

@@ -17,9 +17,8 @@
  * ## Por qué cae a DOP y no a null
  *
  * Mientras carga, o si la petición falla, hay que formatear algo. `DOP` es la moneda del
- * único mercado abierto (D-13), así que es el valor correcto hoy y no una suposición
- * global. Cuando se abra un mercado con otra moneda, este default deja de ser adecuado y
- * conviene pasar la moneda desde el servidor en el render inicial.
+ * primer mercado abierto (D-13). Desde D-15 hay más países: cada pantalla recibe la
+ * moneda real de `/api/shop` en cuanto carga; DOP solo cubre ese primer instante.
  */
 
 import { useEffect, useState } from 'react';

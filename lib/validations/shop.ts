@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { SHOP_CURRENCIES } from '@/lib/localization/countries';
 import { ShopTypeEnum, ServiceTypeEnum } from './services';
 
 /**
@@ -133,8 +134,7 @@ export const shopSettingsSchema = z.object({
   timezone: z.string()
     .optional(),
 
-  // Currency (optional, default DOP)
-  currency: z.enum(['DOP', 'USD', 'EUR']).optional(),
+  currency: z.enum(SHOP_CURRENCIES).optional(),
 
   // Language (optional, default es)
   language: z.enum(['es', 'en']).optional(),

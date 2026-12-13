@@ -155,35 +155,3 @@ export function getRolesForShopType(shopType: string): RoleOption[] {
     .filter(r => r.shopTypes.includes(shopType))
     .map(({ value, label }) => ({ value, label }));
 }
-
-// ─── Phone Formatting ───────────────────────────────────────────────
-
-/** Auto-format Dominican phone number as user types: (809) 123-4567 */
-export function formatPhoneAsYouType(value: string): string {
-  const digits = value.replace(/\D/g, '');
-  // Strip leading country code '1' if present
-  const local = digits.startsWith('1') && digits.length > 10
-    ? digits.substring(1)
-    : digits;
-
-  if (local.length <= 3) return local;
-  if (local.length <= 6) return `(${local.slice(0, 3)}) ${local.slice(3)}`;
-  return `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6, 10)}`;
-}
-
-/** Clean formatted phone to E.164 for API calls: +18091234567 */
-export function phoneToE164(value: string): string {
-  const digits = value.replace(/\D/g, '');
-  if (digits.startsWith('1') && digits.length === 11) return `+${digits}`;
-  if (digits.length === 10) return `+1${digits}`;
-  return `+${digits}`;
-}
-
-/** Validate Dominican phone: 10 digits starting with 809/829/849 */
-export function isDRPhone(value: string): boolean {
-  const digits = value.replace(/\D/g, '');
-  const local = digits.startsWith('1') && digits.length === 11
-    ? digits.substring(1)
-    : digits;
-  return local.length === 10 && ['809', '829', '849'].includes(local.substring(0, 3));
-}

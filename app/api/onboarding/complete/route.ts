@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveShopLocale } from '@/lib/localization/countries';
 import { toMinorUnits } from '@/lib/localization/money';
 import { requireAuth } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
@@ -67,6 +68,11 @@ const completeOnboardingSchema = z.object({
    * webhook de Stripe, que es quien sabe si alguien pagó.
    */
   plan: z.enum(['SOLO', 'TEAM', 'BUSINESS']).optional(),
+  // País, zona horaria y moneda. Se validan con `resolveShopLocale`: solo países
+  // abiertos (D-15) y una zona horaria de ese país.
+  country: z.string().length(2).optional(),
+  timezone: z.string().max(64).optional(),
+  currency: z.string().length(3).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -103,6 +109,16 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const locale = resolveShopLocale(
+      { country: validatedData.country, timezone: validatedData.timezone, currency: validatedData.currency },
+      existingMembership?.shop
+        ? { country: existingMembership.shop.country, timezone: existingMembership.shop.timezone, currency: existingMembership.shop.currency }
+        : { country: 'DO', timezone: 'America/Santo_Domingo', currency: 'DOP' },
+    );
+    if (!locale.ok) {
+      return NextResponse.json({ error: locale.error }, { status: 400 });
+    }
+
     let shopId: string;
 
     if (existingMembership) {
@@ -119,6 +135,7 @@ export async function POST(request: NextRequest) {
           // T09: `plan` NO se escribe desde el payload. Ver la nota del esquema.
           ...(validatedData.plan ? { requestedPlan: validatedData.plan } : {}),
           ...(validatedData.shopLogo && { logoUrl: validatedData.shopLogo }),
+          ...locale.data,
         },
       });
       shopId = updatedShop.id;
@@ -147,6 +164,7 @@ export async function POST(request: NextRequest) {
           // T09: intención, no permiso.
           ...(validatedData.plan ? { requestedPlan: validatedData.plan } : {}),
           ...(validatedData.shopLogo && { logoUrl: validatedData.shopLogo }),
+          ...locale.data,
         },
       });
       const resolvedShopId = newShop.id;

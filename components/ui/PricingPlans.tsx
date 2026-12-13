@@ -11,6 +11,8 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useShopCurrency } from '@/hooks/useShopCurrency';
+import { formatMoney } from '@/lib/localization/money';
 import { Check, Loader2, Zap } from 'lucide-react';
 import { PLAN_CATALOG, PLAN_IDS } from '@/lib/billing/plans';
 import { ANNUAL_DISCOUNT_PCT, getAnnualMonthlyEquivalent, getAnnualPrice, type BillingCycle } from '@/lib/billing/pricing';
@@ -59,24 +61,27 @@ interface PricingPlansProps {
   upgradeLoading?: string | null;
   /** Hide the monthly/annual toggle (e.g. in onboarding where we keep it simple) */
   hideBillingToggle?: boolean;
-  /** Show DOP rate conversion */
+  /** Mostrar la equivalencia en la moneda de la clínica */
   showDop?: boolean;
-  /** Optional external dopRate (if parent already fetched it) */
+  /** Tasa ya obtenida por el padre (USD → moneda de la clínica) */
   dopRate?: number | null;
   /** Error from parent */
   error?: string | null;
 }
 
-function useDopRate(enabled: boolean, external?: number | null) {
+/** Tasa USD → moneda de la clínica. `null` si es USD o no hay tasa fiable. */
+function useLocalRate(enabled: boolean, currency: string, external?: number | null) {
   const [rate, setRate] = useState<number | null>(external ?? null);
   useEffect(() => {
-    if (!enabled || external !== undefined) return;
-    fetch('/api/exchange-rate')
+    if (!enabled || external !== undefined || currency === 'USD') return;
+    let cancelled = false;
+    fetch(`/api/exchange-rate?currency=${encodeURIComponent(currency)}`)
       .then(r => r.json())
-      .then(d => { if (d.rate) setRate(d.rate); })
-      .catch(() => setRate(60));
-  }, [enabled, external]);
-  return rate;
+      .then(d => { if (!cancelled) setRate(typeof d.rate === 'number' ? d.rate : null); })
+      .catch(() => { if (!cancelled) setRate(null); });
+    return () => { cancelled = true; };
+  }, [enabled, currency, external]);
+  return currency === 'USD' ? null : rate;
 }
 
 export default function PricingPlans({
@@ -91,7 +96,8 @@ export default function PricingPlans({
   error,
   hideBillingToggle = false,
 }: PricingPlansProps) {
-  const dopRate = useDopRate(showDop, externalDopRate);
+  const localCurrency = useShopCurrency();
+  const dopRate = useLocalRate(showDop, localCurrency, externalDopRate);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const isAnnual = billingCycle === 'annual';
 
@@ -205,7 +211,7 @@ export default function PricingPlans({
                     ) : (
                       dopRate && (
                         <p className={`text-[11px] -mt-0.5 mb-1 ${darkCard ? 'text-white/50' : 'text-gray-400'}`}>
-                          ≈ RD$ {Math.round(plan.usd * dopRate).toLocaleString('es-DO')}/mes
+                          ≈ {formatMoney(Math.round(plan.usd * dopRate), localCurrency)}/mes
                         </p>
                       )
                     )}
@@ -284,10 +290,10 @@ export default function PricingPlans({
         })}
       </div>
 
-      {/* DOP footnote */}
+      {/* Nota de la equivalencia */}
       {showDop && dopRate && (
         <p className="text-center text-[11px] text-gray-400 mt-4">
-          * Equivalencia en DOP referencial · Tasa actual: 1 USD = RD$ {dopRate.toFixed(2)} · Se actualiza cada 4 horas
+          * Equivalencia aproximada en {localCurrency}. Cobramos en USD; tu banco aplica su propio cambio. Tasa actual: 1 USD = {formatMoney(dopRate, localCurrency)}.
         </p>
       )}
 

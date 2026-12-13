@@ -180,6 +180,19 @@ export default function PrivacidadPage() {
               Para ejercer estos derechos, contacta a <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a>.
               Responderemos en un plazo máximo de 15 días hábiles.
             </p>
+            <h3 className="text-lg font-semibold text-slate-900 mt-6 mb-2">Si tu clínica está fuera de la República Dominicana</h3>
+            <p className="text-slate-600 leading-relaxed mb-3">
+              Los datos de los pacientes los trata la clínica, que es la responsable; IAEVA los trata por encargo
+              suyo. Además de lo anterior, se aplica la ley de protección de datos del país de la clínica, ante cuya
+              autoridad puedes reclamar:
+            </p>
+            <ul className="list-disc pl-6 text-slate-600 space-y-2">
+              <li><strong>España:</strong> Reglamento General de Protección de Datos (RGPD) y Ley Orgánica 3/2018 (LOPDGDD). Autoridad: Agencia Española de Protección de Datos (AEPD).</li>
+              <li><strong>México:</strong> Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</li>
+              <li><strong>Argentina:</strong> Ley 25.326 de Protección de los Datos Personales. Autoridad: Agencia de Acceso a la Información Pública (AAIP).</li>
+              <li><strong>Chile:</strong> Ley 19.628 sobre Protección de la Vida Privada, reformada por la Ley 21.719.</li>
+              <li><strong>Colombia:</strong> Ley 1581 de 2012. Autoridad: Superintendencia de Industria y Comercio (SIC).</li>
+            </ul>
           </section>
 
           <section>

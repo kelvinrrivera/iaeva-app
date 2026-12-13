@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { getProfileWithMembership } from "@/lib/auth-utils";
 import { z } from "zod";
+import { normalizeLoginPhone, phoneExample } from "@/lib/phone";
 
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 
@@ -66,8 +67,16 @@ export async function POST(request: Request) {
 
             const { name, phone, role } = parsed.data;
 
-            // Normalize phone to digits only (E.164 without +)
-            const normalizedPhone = phone.replace(/\D/g, "");
+            // E.164 sin «+», con el prefijo del país de la clínica si no se escribió.
+            // Antes solo se quitaban los símbolos: «809 555 0100» se guardaba sin el 1.
+            const shop = await db.shop.findUnique({ where: { id: membership.shopId }, select: { country: true } });
+            const normalizedPhone = normalizeLoginPhone(phone, shop?.country);
+            if (!normalizedPhone) {
+                return NextResponse.json(
+                    { error: `Número de teléfono no válido. Ejemplo: ${phoneExample(shop?.country)}` },
+                    { status: 400 }
+                );
+            }
 
             // Enforce plan limits
             const { canAddProfessional } = await import("@/lib/plan-enforcement");

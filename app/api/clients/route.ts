@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { validateCreateClient, validateClientQuery } from "@/lib/validations";
+import { normalizePhone, phoneLookupVariants, phoneExample } from "@/lib/phone";
 import type { Role } from "@prisma/client";
 import { reactivationCadence, segmentForDays } from "@/lib/clients/reactivation";
 
@@ -155,10 +156,21 @@ export async function POST(request: Request) {
                 );
             }
 
+            // Se guarda en el formato de WhatsApp (prefijo de país, sin «+») para que
+            // coincida con el paciente que luego escribe por WhatsApp.
+            const shop = await db.shop.findUnique({ where: { id: shopId }, select: { country: true } });
+            const phoneNumber = normalizePhone(clientData.phoneNumber, shop?.country);
+            if (!phoneNumber) {
+                return NextResponse.json(
+                    { error: `Teléfono no válido. Ejemplo: ${phoneExample(shop?.country)}` },
+                    { status: 400 }
+                );
+            }
+
             // Check if client already exists
             const existingClient = await db.client.findFirst({
                 where: {
-                    phoneNumber: clientData.phoneNumber,
+                    phoneNumber: { in: phoneLookupVariants(phoneNumber, clientData.phoneNumber) },
                     shopId,
                 }
             });
@@ -177,7 +189,7 @@ export async function POST(request: Request) {
             const client = await db.client.create({
                 data: {
                     name: clientData.name,
-                    phoneNumber: clientData.phoneNumber,
+                    phoneNumber,
                     email: clientData.email,
                     notes: clientData.notes,
                     preferredContact: clientData.preferredContact,

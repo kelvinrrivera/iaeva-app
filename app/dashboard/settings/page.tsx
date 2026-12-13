@@ -40,6 +40,8 @@ import { useToast } from "@/contexts/ToastContext";
 import FacebookSDKScript from "@/components/whatsapp/FacebookSDKScript";
 import { EmbeddedSignupLauncher } from "@/components/whatsapp/EmbeddedSignupLauncher";
 import { ConnectGuide } from "@/components/whatsapp/ConnectGuide";
+import { CountryLocaleFields } from "@/components/settings/CountryLocaleFields";
+import { phoneExample, formatPhoneDisplay } from "@/lib/phone";
 import CalendarsTab from "@/components/dashboard/settings/CalendarsTab";
 import BotScheduleCard from "@/components/dashboard/settings/BotScheduleCard";
 import { PURPOSE_LABELS } from "@/lib/whatsapp/template-constants";
@@ -103,7 +105,7 @@ export default function SettingsPage() {
         try {
             const res = await fetch("/api/shop");
             const data = await res.json();
-            setShopData(data);
+            setShopData({ ...data, ownerNotificationPhone: data?.ownerNotificationPhone ? formatPhoneDisplay(data.ownerNotificationPhone) : data?.ownerNotificationPhone });
             // reactivationMessage removed — now handled via templates
         } catch (error) {
             console.error("Failed to fetch shop:", error);
@@ -370,8 +372,18 @@ export default function SettingsPage() {
                     whatsappPhoneNumber: whatsappPhone,
                     logoUrl: shopData.logoUrl,
                     ownerNotificationPhone: shopData.ownerNotificationPhone || null,
+                    country: shopData.country,
+                    timezone: shopData.timezone,
+                    currency: shopData.currency,
                 }),
             });
+            if (!profileRes.ok) {
+                const err = await profileRes.json().catch(() => null);
+                toast.error(err?.error || "No se pudo guardar el perfil del negocio");
+            } else {
+                const saved = await profileRes.json().catch(() => null);
+                if (saved) setShopData((prev: any) => ({ ...prev, ownerNotificationPhone: saved.ownerNotificationPhone ? formatPhoneDisplay(saved.ownerNotificationPhone) : null, country: saved.country, timezone: saved.timezone, currency: saved.currency }));
+            }
 
             // Save Shop Hours
             const hoursRes = await fetch("/api/shop/hours", {
@@ -554,11 +566,24 @@ export default function SettingsPage() {
                                 <Bell className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
                                     className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-12 pr-4 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-cyan-500/10 focus:border-primary/20 transition-all"
-                                    placeholder="+1 809 555 0000"
+                                    placeholder={phoneExample(shopData?.country)}
                                     value={shopData?.ownerNotificationPhone || ""}
                                     onChange={(e) => setShopData({ ...shopData, ownerNotificationPhone: e.target.value })}
                                 />
                             </div>
+                        </div>
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">País y moneda</p>
+                            <p className="text-[11px] text-gray-400 ml-1">Ajustan el horario de los recordatorios, la moneda de tus precios y el prefijo de los teléfonos que escribas sin él.</p>
+                            {shopData && (
+                                <CountryLocaleFields
+                                    value={{ country: shopData.country ?? "DO", timezone: shopData.timezone ?? "America/Santo_Domingo", currency: shopData.currency ?? "DOP" }}
+                                    onChange={(v) => setShopData({ ...shopData, ...v })}
+                                    hasPrices={(shopData.services?.length ?? 0) > 0}
+                                    labelClassName="block text-[11px] font-semibold text-gray-500 mb-1 ml-1"
+                                    selectClassName="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-cyan-500/10 focus:border-primary/20 disabled:text-gray-500"
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

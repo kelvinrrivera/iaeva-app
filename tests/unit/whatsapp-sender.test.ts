@@ -19,7 +19,7 @@ vi.mock('twilio', () => {
   };
 });
 
-import { validatePhoneNumber, formatPhoneNumber, sendWhatsAppMessage } from '@/lib/whatsapp/sender';
+import { validatePhoneNumber, sendWhatsAppMessage } from '@/lib/whatsapp/sender';
 import { db } from '@/lib/database';
 
 describe('whatsapp sender', () => {
@@ -46,24 +46,6 @@ describe('whatsapp sender', () => {
 
     it('rejects empty string', () => {
       expect(validatePhoneNumber('')).toBe(false);
-    });
-  });
-
-  describe('formatPhoneNumber', () => {
-    it('adds +1 prefix to 10-digit number', () => {
-      expect(formatPhoneNumber('8091234567')).toBe('+18091234567');
-    });
-
-    it('adds + prefix to number with country code', () => {
-      expect(formatPhoneNumber('18091234567')).toBe('+18091234567');
-    });
-
-    it('strips non-numeric chars and formats', () => {
-      expect(formatPhoneNumber('+1 (809) 123-4567')).toBe('+18091234567');
-    });
-
-    it('handles already-formatted number', () => {
-      expect(formatPhoneNumber('+18091234567')).toBe('+18091234567');
     });
   });
 

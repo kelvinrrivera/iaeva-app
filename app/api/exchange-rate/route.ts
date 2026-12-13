@@ -1,28 +1,37 @@
 /**
- * GET /api/exchange-rate
+ * GET /api/exchange-rate?currency=MXN
  *
- * Retorna la tasa de cambio USD → DOP desde ExchangeRate-API.
- * Cachea el resultado 4 horas para no abusar de la API.
+ * Tasa USD → moneda local (por defecto DOP) desde ExchangeRate-API, para mostrar la
+ * equivalencia aproximada de los planes. Cachea todas las tasas 4 horas.
+ *
+ * Si la API falla solo hay tasa de respaldo para DOP, que es estable. Para el resto
+ * (el peso argentino cambia demasiado) se devuelve `rate: null` y la pantalla no
+ * muestra equivalencia antes que mostrar una equivocada.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
+import { SHOP_CURRENCIES } from '@/lib/localization/countries';
 
 const API_KEY = process.env.EXCHANGERATE_API_KEY || '';
 const CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 horas
+const FALLBACK: Record<string, number> = { DOP: 60 };
 
-let cached: { rate: number; fetchedAt: number } | null = null;
+let cached: { rates: Record<string, number>; fetchedAt: number } | null = null;
 
 export async function GET(request: NextRequest) {
-  // Rate limit to prevent abuse
   const ip = extractIP(request);
   const { success } = await checkRateLimit(`exchange-rate:${ip}`, 'api');
   if (!success) return rateLimitResponse();
-  const now = Date.now();
 
-  // Servir desde cache si sigue vigente
-  if (cached && now - cached.fetchedAt < CACHE_TTL_MS) {
-    return NextResponse.json({ rate: cached.rate, cached: true });
+  const requested = (request.nextUrl.searchParams.get('currency') || 'DOP').toUpperCase();
+  if (!(SHOP_CURRENCIES as readonly string[]).includes(requested) || requested === 'USD') {
+    return NextResponse.json({ currency: requested, rate: null });
+  }
+
+  const now = Date.now();
+  if (cached && now - cached.fetchedAt < CACHE_TTL_MS && cached.rates[requested]) {
+    return NextResponse.json({ currency: requested, rate: cached.rates[requested], cached: true });
   }
 
   try {
@@ -30,22 +39,15 @@ export async function GET(request: NextRequest) {
       `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
       { next: { revalidate: 14400 }, signal: AbortSignal.timeout(10000) }
     );
-
     if (!res.ok) throw new Error(`ExchangeRate API error: ${res.status}`);
 
     const data = await res.json();
-    const rate: number = data?.conversion_rates?.DOP;
+    const rates = data?.conversion_rates as Record<string, number> | undefined;
+    if (!rates?.[requested]) throw new Error(`${requested} rate not found in response`);
 
-    if (!rate) throw new Error('DOP rate not found in response');
-
-    cached = { rate, fetchedAt: now };
-
-    return NextResponse.json({ rate, cached: false });
-  } catch (err: any) {
-    // Si falla, devuelve una tasa fallback aproximada (el dólar ronda los 60 DOP)
-    return NextResponse.json(
-      { rate: 60, cached: false, fallback: true },
-      { status: 200 } // 200 para que el cliente lo use igual
-    );
+    cached = { rates, fetchedAt: now };
+    return NextResponse.json({ currency: requested, rate: rates[requested], cached: false });
+  } catch {
+    return NextResponse.json({ currency: requested, rate: FALLBACK[requested] ?? null, cached: false, fallback: true });
   }
 }

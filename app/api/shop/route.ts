@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import type { Role } from "@prisma/client";
+import { resolveShopLocale } from "@/lib/localization/countries";
+import { normalizePhone, phoneExample } from "@/lib/phone";
 
 /**
  * GET /api/shop
@@ -69,6 +71,38 @@ export async function PUT(request: Request) {
 
             const data = await request.json();
 
+            // País, zona horaria y moneda: solo países abiertos y combinaciones coherentes.
+            const current = await db.shop.findUnique({
+                where: { id: shopId },
+                select: { country: true, timezone: true, currency: true },
+            });
+            if (!current) {
+                return NextResponse.json({ error: "Shop not found" }, { status: 404 });
+            }
+            const touchesLocale = data.country !== undefined || data.timezone !== undefined || data.currency !== undefined;
+            const locale = resolveShopLocale(data, current);
+            if (touchesLocale && !locale.ok) {
+                return NextResponse.json({ error: locale.error }, { status: 400 });
+            }
+            const country = locale.ok ? locale.data.country : current.country;
+
+            // El teléfono de alertas del dueño recibe mensajes de WhatsApp: mismo formato
+            // que los pacientes, con el prefijo del país si no se escribió.
+            let ownerNotificationPhone: string | null | undefined;
+            if (data.ownerNotificationPhone !== undefined) {
+                if (!data.ownerNotificationPhone) {
+                    ownerNotificationPhone = null;
+                } else {
+                    ownerNotificationPhone = normalizePhone(String(data.ownerNotificationPhone), country);
+                    if (!ownerNotificationPhone) {
+                        return NextResponse.json(
+                            { error: `El teléfono de notificaciones no es válido. Ejemplo: ${phoneExample(country)}` },
+                            { status: 400 }
+                        );
+                    }
+                }
+            }
+
             const updatedShop = await db.shop.update({
                 where: { id: shopId }, // 🔒 SECURITY: Only user's shop
                 data: {
@@ -83,7 +117,8 @@ export async function PUT(request: Request) {
                     ...(data.whatsappEnabled !== undefined && { whatsappEnabled: data.whatsappEnabled }),
                     ...(data.whatsappPhoneNumber !== undefined && { whatsappPhoneNumber: data.whatsappPhoneNumber }),
                     ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl }),
-                    ...(data.ownerNotificationPhone !== undefined && { ownerNotificationPhone: data.ownerNotificationPhone || null }),
+                    ...(ownerNotificationPhone !== undefined && { ownerNotificationPhone }),
+                    ...(touchesLocale && locale.ok && locale.data),
                 }
             });
 

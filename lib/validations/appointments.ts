@@ -31,8 +31,8 @@ export const createAppointmentSchema = z.object({
     .min(2, 'Client name must be at least 2 characters')
     .max(100, 'Client name must be less than 100 characters'),
   clientWhatsApp: z.string()
-    .min(10, 'Phone number must be at least 10 characters')
-    .max(15, 'Phone number must be less than 15 characters')
+    .min(6, 'Teléfono demasiado corto')
+    .max(25, 'Teléfono demasiado largo')
     .regex(/^\+?[\d\s\-()]+$/, 'Invalid phone number format'),
 
   // Service ID (required)
@@ -94,8 +94,8 @@ export const updateAppointmentSchema = z.object({
     .max(100, 'Client name must be less than 100 characters')
     .optional(),
   clientWhatsApp: z.string()
-    .min(10, 'Phone number must be at least 10 characters')
-    .max(15, 'Phone number must be less than 15 characters')
+    .min(6, 'Teléfono demasiado corto')
+    .max(25, 'Teléfono demasiado largo')
     .regex(/^\+?[\d\s\-()]+$/, 'Invalid phone number format')
     .optional(),
 

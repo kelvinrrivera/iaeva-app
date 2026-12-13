@@ -497,7 +497,7 @@ export default function GuiaPage() {
               <h3 className="font-semibold text-charcoal mt-4">Cómo configurar</h3>
               <p>
                 Ve a <strong>Ajustes → Negocio → "Teléfono para notificaciones"</strong>. Ingresa tu número
-                personal en formato +1 809 XXX XXXX. Ese número recibirá todas las alertas.
+                personal; si no escribes el prefijo, se usa el del país de tu clínica. Ese número recibirá todas las alertas.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Tipos de alertas</h3>

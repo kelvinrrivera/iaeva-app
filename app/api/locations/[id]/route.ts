@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ALL_TIMEZONES } from '@/lib/localization/countries';
 import { requireAuth } from '@/lib/auth-middleware';
 import { requireShopAccess } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
@@ -75,6 +76,9 @@ export async function PUT(
 
     const body = await request.json();
     const { name, address, phoneNumber, whatsappNumber, timezone } = body;
+    if (timezone !== undefined && !ALL_TIMEZONES.includes(timezone)) {
+      return NextResponse.json({ error: 'Zona horaria no admitida' }, { status: 400 });
+    }
 
     const updated = await prisma.location.update({
       where: { id },

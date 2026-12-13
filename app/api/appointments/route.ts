@@ -7,6 +7,7 @@ import { sendTemplateByPurpose, sanitizeUserText } from "@/lib/whatsapp/sender";
 import { pushAppointmentToCalendar } from "@/lib/integrations/google-calendar";
 import { toBookingErrorResponse } from "@/lib/booking/errors";
 import { createBooking } from "@/lib/booking/service";
+import { normalizePhone, phoneLookupVariants, phoneExample } from "@/lib/phone";
 import { notifyOwnerNewBooking } from "@/lib/whatsapp/owner-notifier";
 import type { Role, Prisma } from "@prisma/client";
 
@@ -155,23 +156,26 @@ export async function POST(request: Request) {
                 );
             }
 
-            // Find or create client by phone within user's shop
-            let client = await db.client.findFirst({
-                where: {
-                    phoneNumber: appointmentData.clientWhatsApp,
-                    shopId, // 🔒 SECURITY: Client must belong to user's shop
-                }
-            });
-
-            if (!client) {
-                client = await db.client.create({
-                    data: {
-                        name: appointmentData.clientName,
-                        phoneNumber: appointmentData.clientWhatsApp,
-                        shopId, // 🔒 SECURITY: Assign to user's shop
-                    }
-                });
+            // El teléfono se guarda en el formato de WhatsApp (prefijo de país, sin «+»)
+            // para que la cita creada a mano y el paciente que escribe por WhatsApp sean
+            // la misma ficha y los recordatorios lleguen. Si ya existe con un formato
+            // antiguo, se reutiliza esa ficha.
+            const shopCountry = (await db.shop.findUnique({ where: { id: shopId }, select: { country: true } }))?.country;
+            const normalizedPhone = normalizePhone(appointmentData.clientWhatsApp, shopCountry);
+            if (!normalizedPhone) {
+                return NextResponse.json(
+                    { error: `Teléfono no válido. Ejemplo: ${phoneExample(shopCountry)}`, code: "INVALID_PHONE" },
+                    { status: 400 }
+                );
             }
+            const existingClient = await db.client.findFirst({
+                where: {
+                    phoneNumber: { in: phoneLookupVariants(normalizedPhone, appointmentData.clientWhatsApp) },
+                    shopId, // 🔒 SECURITY: Client must belong to user's shop
+                },
+                select: { phoneNumber: true },
+            });
+            const clientPhone = existingClient?.phoneNumber ?? normalizedPhone;
 
             // Create appointment through the single booking service (T10).
             //
@@ -182,7 +186,7 @@ export async function POST(request: Request) {
                 professionalId: appointmentData.professionalId,
                 serviceId: appointmentData.serviceId,
                 clientName: appointmentData.clientName,
-                clientPhone: appointmentData.clientWhatsApp,
+                clientPhone,
                 startTime: new Date(appointmentData.startTime),
                 notes: appointmentData.notes,
             });

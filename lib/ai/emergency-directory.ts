@@ -25,7 +25,8 @@
  *
  * ## Límite declarado
  *
- * Esta lista solo cubre mercados abiertos y verificados. Hoy: **República Dominicana**.
+ * Esta lista solo cubre mercados abiertos y verificados. Hoy: República Dominicana, España,
+ * México, Argentina, Chile y Colombia.
  * Añadir un país exige comprobar el número en una fuente oficial y anotar quién lo hizo —
  * no copiarlo de otra entrada ni deducirlo.
  */
@@ -59,6 +60,50 @@ const DIRECTORY: ReadonlyArray<EmergencyResource> = [
     source: 'https://911.gob.do',
     verifiedAt: '2026-09-23',
     verifiedBy: 'K. Rivera',
+  },
+  // Mercados abiertos el 2026-12-13. Comprobados en fuente oficial por el asistente de IA
+  // que hizo el cambio, por encargo de K. Rivera, que debe confirmarlos.
+  {
+    country: 'ES',
+    emergencyNumber: '112',
+    serviceName: 'Teléfono único de emergencias 112',
+    source: 'https://administracion.gob.es/pag_Home/Tu-espacio-europeo/derechos-obligaciones/ciudadanos/asistencia-sanitaria/numeros-urgencia.html',
+    verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'MX',
+    emergencyNumber: '911',
+    serviceName: 'Número único armonizado de emergencias 9-1-1',
+    source: 'https://www.gob.mx/cms/uploads/attachment/file/895276/NT_CALLE_2023_II-2024_final.pdf',
+    verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    // 911 es la central nacional. El 107 (SAME) es el médico en CABA y parte de la
+    // provincia de Buenos Aires, pero no en todo el país: el 911 es el que vale siempre.
+    country: 'AR',
+    emergencyNumber: '911',
+    serviceName: 'Central de Emergencias Nacional 911',
+    source: 'https://www.argentina.gob.ar/tema/emergencias',
+    verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'CL',
+    emergencyNumber: '131',
+    serviceName: 'SAMU, ambulancias 131',
+    source: 'https://www.bcn.cl/leychile/navegar?idNorma=284665',
+    verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'CO',
+    emergencyNumber: '123',
+    serviceName: 'Línea única de emergencias 123',
+    source: 'https://bogota.gov.co/servicios/linea-123',
+    verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
   },
 ];
 

@@ -142,7 +142,7 @@ describe('T20 — los plazos no se presentan como jurídicos', () => {
   });
 });
 
-describe('T20 — solo RD está autorizado (D-13)', () => {
+describe('T20 — solo los mercados abiertos están autorizados (D-13, D-15)', () => {
   it('RD tiene proveedores aprobados', () => {
     // D-13, 2026-09-23: primer y único mercado abierto.
     const r = selectProvider({ market: 'DO' }, 'messaging');
@@ -157,16 +157,23 @@ describe('T20 — solo RD está autorizado (D-13)', () => {
     if (r.ok) expect(r.provider.id).toBe('deepgram');
   });
 
-  it('**ningún otro mercado** está abierto', () => {
-    // La comprobación que de verdad protege: abrir uno no puede abrir los demás.
-    for (const market of ['ES', 'MX', 'CO', 'CL', 'AR', 'PE', 'BR', 'US']) {
+  it('los cinco mercados de D-15 tienen mensajería aprobada', () => {
+    for (const market of ['ES', 'MX', 'CO', 'CL', 'AR']) {
       const r = selectProvider({ market }, 'messaging');
-      expect(r.ok).toBe(false);
+      expect(r.ok, market).toBe(true);
     }
   });
 
-  it('seleccionar un proveedor de mensajería en España se rechaza', () => {
-    const r = selectProvider({ market: 'ES' }, 'messaging');
+  it('**ningún otro mercado** está abierto', () => {
+    // La comprobación que de verdad protege: abrir unos no puede abrir los demás.
+    for (const market of ['PE', 'BR', 'US', 'UY', 'VE', 'PR']) {
+      const r = selectProvider({ market }, 'messaging');
+      expect(r.ok, market).toBe(false);
+    }
+  });
+
+  it('seleccionar un proveedor de mensajería en Perú (cerrado) se rechaza', () => {
+    const r = selectProvider({ market: 'PE' }, 'messaging');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toBe('NO_APPROVED_PROVIDERS');
   });
@@ -186,19 +193,19 @@ describe('T20 — solo RD está autorizado (D-13)', () => {
 
   it('pedir un proveedor concreto tampoco lo autoriza', () => {
     // El fallback explícito es igual de peligroso que el implícito.
-    const r = selectProvider({ market: 'ES' }, 'asr', { preferredId: 'deepgram' });
+    const r = selectProvider({ market: 'PE' }, 'asr', { preferredId: 'deepgram' });
     expect(r.ok).toBe(false);
   });
 
   it('un proveedor inventado se rechaza por no estar inventariado', () => {
-    const r = selectProvider({ market: 'ES' }, 'llm', { preferredId: 'proveedor_pirata' });
+    const r = selectProvider({ market: 'PE' }, 'llm', { preferredId: 'proveedor_pirata' });
     expect(r.ok).toBe(false);
   });
 
   it('el motivo del rechazo es diagnosticable', () => {
-    const r = selectProvider({ market: 'ES' }, 'messaging');
+    const r = selectProvider({ market: 'PE' }, 'messaging');
     if (!r.ok) {
-      expect(r.detail).toContain('ES');
+      expect(r.detail).toContain('PE');
       expect(r.detail.length).toBeGreaterThan(20);
     }
   });

@@ -12,6 +12,9 @@ import {
   Calendar,
   Loader2,
 } from 'lucide-react';
+import { COUNTRIES, countryConfig } from '@/lib/localization/countries';
+import { phoneExample } from '@/lib/phone';
+import { useShopCountry } from '@/hooks/useShopCountry';
 
 interface Location {
   id: string;
@@ -28,6 +31,7 @@ interface Location {
 
 export default function LocationsPage() {
   const router = useRouter();
+  const shop = useShopCountry();
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState<Location[]>([]);
   const [showModal, setShowModal] = useState(false);
@@ -64,7 +68,7 @@ export default function LocationsPage() {
       address: '',
       phoneNumber: '',
       whatsappNumber: '',
-      timezone: 'America/Santo_Domingo',
+      timezone: shop.timezone,
     });
     setShowModal(true);
   };
@@ -288,7 +292,7 @@ export default function LocationsPage() {
                     setFormData({ ...formData, phoneNumber: e.target.value })
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  placeholder="+1 (809) 123-4567"
+                  placeholder={phoneExample(shop.country)}
                 />
               </div>
 
@@ -303,7 +307,7 @@ export default function LocationsPage() {
                     setFormData({ ...formData, whatsappNumber: e.target.value })
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  placeholder="+1 (809) 123-4567"
+                  placeholder={phoneExample(shop.country)}
                 />
               </div>
 
@@ -318,13 +322,13 @@ export default function LocationsPage() {
                   }
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 >
-                  <option value="America/Santo_Domingo">
-                    Santo Domingo (UTC-4)
-                  </option>
-                  <option value="America/New_York">New York (UTC-5/UTC-4)</option>
-                  <option value="America/Los_Angeles">
-                    Los Angeles (UTC-8/UTC-7)
-                  </option>
+                  {[countryConfig(shop.country), ...COUNTRIES.filter((c) => c.code !== countryConfig(shop.country).code)].map((c) => (
+                    <optgroup key={c.code} label={c.name}>
+                      {c.timezones.map((t) => (
+                        <option key={t.id} value={t.id}>{t.label}</option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
 

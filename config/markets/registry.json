@@ -8,35 +8,51 @@
       "marketId": "ES",
       "name": "España",
       "isoCountry": "ES",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-ES"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-13",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-13, D-15: apertura piloto. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "MX",
       "name": "México",
       "isoCountry": "MX",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-MX"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-13",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-13, D-15: apertura piloto. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "GT",
@@ -161,18 +177,26 @@
       "marketId": "CO",
       "name": "Colombia",
       "isoCountry": "CO",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-CO"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-13",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-13, D-15: apertura piloto. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "VE",
@@ -314,35 +338,51 @@
       "marketId": "CL",
       "name": "Chile",
       "isoCountry": "CL",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-CL"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-13",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-13, D-15: apertura piloto. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "AR",
       "name": "Argentina",
       "isoCountry": "AR",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-AR"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-13",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-13, D-15: apertura piloto. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "UY",

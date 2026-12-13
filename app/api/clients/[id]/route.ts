@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { z } from 'zod';
+import { normalizePhone, phoneExample } from '@/lib/phone';
 
 const patchSchema = z.object({
     name: z.string().max(120).nullable().optional(),
@@ -159,10 +160,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 });
         }
 
+        const data = { ...parsed.data };
+        if (data.phoneNumber !== undefined) {
+            const shop = await db.shop.findUnique({ where: { id: shopId }, select: { country: true } });
+            const phone = normalizePhone(data.phoneNumber, shop?.country);
+            if (!phone) {
+                return NextResponse.json({ error: `Teléfono no válido. Ejemplo: ${phoneExample(shop?.country)}` }, { status: 400 });
+            }
+            data.phoneNumber = phone;
+        }
+
         try {
             const client = await db.client.update({
                 where: { id },
-                data: parsed.data,
+                data,
             });
             return NextResponse.json({ client });
         } catch (err: any) {

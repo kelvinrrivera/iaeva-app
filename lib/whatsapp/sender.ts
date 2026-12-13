@@ -577,24 +577,6 @@ export function validatePhoneNumber(phone: string): boolean {
 }
 
 /**
- * Format phone number for WhatsApp
- *
- * @param phone - Phone number in any format
- * @returns Formatted phone number with country code
- */
-export function formatPhoneNumber(phone: string): string {
-  // Remove all non-numeric characters
-  const cleaned = phone.replace(/\D/g, '');
-
-  // If it doesn't start with country code, add DR default (+1)
-  if (cleaned.length === 10) {
-    return `+1${cleaned}`;
-  }
-
-  return `+${cleaned}`;
-}
-
-/**
  * Send a "typing..." indicator + read receipt for an incoming message.
  *
  * Meta requires the original incoming message_id to mark it as read AND

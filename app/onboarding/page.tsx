@@ -20,6 +20,9 @@
  */
 
 import React, { useState, useEffect, Suspense } from 'react';
+import { CountryLocaleFields } from '@/components/settings/CountryLocaleFields';
+import { guessLocaleFromBrowser } from '@/lib/localization/countries';
+import { phoneExample } from '@/lib/phone';
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { formatMoney } from "@/lib/localization/money";
 
@@ -56,6 +59,9 @@ interface OnboardingData {
   whatsappWabaId?: string;
   whatsappPhoneNumberId?: string;
   plan?: 'SOLO' | 'TEAM' | 'BUSINESS';
+  country?: string;
+  timezone?: string;
+  currency?: string;
 }
 
 interface Service {
@@ -240,7 +246,8 @@ function OnboardingInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(data),
+        // Si no se tocó el selector de país, se envía la propuesta que se mostró.
+        body: JSON.stringify({ ...(data.country ? {} : guessLocaleFromBrowser()), ...data }),
       });
 
       if (!response.ok) {
@@ -376,6 +383,7 @@ function OnboardingInner() {
             {/* Step 3: Services Setup */}
             {currentStep === 3 && (
               <Step3Services
+                currency={data.currency ?? currency}
                 shopType={data.shopType}
                 services={data.services || []}
                 onUpdate={(services: Service[]) => updateData({ services })}
@@ -549,18 +557,37 @@ function Step2ShopInfo({ data, onUpdate, errors }: any) {
             shopLongitude: place.longitude,
             shopPlaceId: place.placeId,
           })}
-          placeholder="Ej: Calle El Conde 55, Zona Colonial, Santo Domingo"
+          placeholder="Calle, número y ciudad"
           error={errors.shopAddress}
         />
+      </div>
+
+      <div>
+        <p className="flex items-center gap-2 text-sm font-bold text-charcoal mb-2">
+          <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs">3</span>
+          País y moneda
+        </p>
+        <CountryLocaleFields
+          value={{
+            country: data.country ?? guessLocaleFromBrowser().country,
+            timezone: data.timezone ?? guessLocaleFromBrowser().timezone,
+            currency: data.currency ?? guessLocaleFromBrowser().currency,
+          }}
+          onChange={(v) => onUpdate(v)}
+          labelClassName="block text-xs font-semibold text-gray-600 mb-1"
+          selectClassName="w-full px-3 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-charcoal font-semibold bg-white disabled:bg-gray-50 disabled:text-gray-500"
+        />
+        <p className="mt-2 text-xs text-gray-500">
+          Con esto ajustamos el horario de los recordatorios, la moneda de tus precios y el formato de los teléfonos (por ejemplo {phoneExample(data.country ?? guessLocaleFromBrowser().country)}).
+        </p>
       </div>
 
     </div>
   );
 }
 
-function Step3Services({ shopType, services, onUpdate, error }: any) {
-  // T24: moneda de la clínica. Ver la nota en `OnboardingInner`.
-  const currency = useShopCurrency();
+function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
+  // T24: moneda elegida en el paso anterior (o la de la clínica si ya existía).
   const [showAdjust, setShowAdjust] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [customName, setCustomName] = React.useState('');

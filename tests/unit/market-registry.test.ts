@@ -35,7 +35,7 @@ describe('registro de mercados', () => {
   // D-13 (2026-09-23) abrió República Dominicana. Estos tests dejaron de afirmar «ninguno»
   // y pasan a afirmar «solo éste»: la lista es explícita a propósito, para que añadir un
   // mercado exija tocar esta prueba y no pueda colarse en un cambio de configuración.
-  const ABIERTOS = ['DO'];
+  const ABIERTOS = ['AR', 'CL', 'CO', 'DO', 'ES', 'MX'];
 
   it('solo los mercados de la lista explícita están abiertos', () => {
     // `pilot_approved`, no `production_approved`: es el primer mercado y opera bajo
@@ -74,7 +74,7 @@ describe('registro de mercados', () => {
     // La comprobación que de verdad protege: abrir uno no puede arrastrar a los demás.
     const cerrados = [...registry.values()].filter((m) => !ABIERTOS.includes(m.marketId));
 
-    expect(cerrados).toHaveLength(52);
+    expect(cerrados).toHaveLength(53 - ABIERTOS.length);
 
     for (const m of cerrados) {
       expect(m.legalApprovalRef, `${m.marketId} cerrado con aprobación`).toBeNull();
@@ -117,10 +117,15 @@ describe('ninguna función comercial está habilitada en ningún mercado', () =>
     ).toEqual([]);
   });
 
-  it('España no está habilitada por tener RGPD implementado', () => {
-    // Aviso expreso del plan (T07): «no activar ES por tener RGPD implementado».
+  it('España se abrió por decisión expresa (D-15), no por tener RGPD implementado', () => {
+    // Aviso del plan (T07): «no activar ES por tener RGPD implementado». Se abrió por
+    // decisión del propietario, que consta en el expediente.
+    expect(registry.get('ES')!.legalApprovalRef).toMatch(/D-15/);
+  });
+
+  it('un mercado cerrado sigue rechazado', () => {
     const d = evaluateMarket(
-      { market: 'ES', feature: 'booking', locale: 'es-ES', provider: 'meta' },
+      { market: 'PE', feature: 'booking', locale: 'es-PE', provider: 'meta' },
       NOW,
       registry,
     );

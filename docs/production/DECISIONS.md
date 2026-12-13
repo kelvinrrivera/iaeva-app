@@ -391,3 +391,39 @@ Bajo, pero conviene nombrarlo: un módulo que existe y no se usa invita a que al
 «active para probar». La protección es que **el catálogo vacío es lo que apaga la
 función**, no un flag — activar exige añadir una voz con su verificación, que es
 precisamente el trabajo que falta.
+
+## D-15 — Apertura de España, México, Argentina, Chile y Colombia
+
+**Estado:** `decidido` · **Responsable:** propietario · **Fecha:** 2026-12-13
+
+**Autorización del propietario**, textual: *"abramos todos lo que tengan mas potencial como
+españa, argentina, mexico, chile y colombia"*.
+
+**Qué se activa:** `ES`, `MX`, `AR`, `CL` y `CO` pasan a **`pilot_approved`** con el mismo
+alcance que RD (D-13): `booking`, `whatsapp` y `asr`; mismos subencargados.
+
+**Qué NO se activa:** `marketing` y `tts`, por los mismos motivos que en D-13.
+
+**Diferencia con D-13, y por qué la revisión es a 3 meses:** RD se abrió con una revisión
+identificada del aviso de privacidad frente a la Ley 172-13. Estos cinco **no tienen revisión
+jurídica local**. Leyes que hay que revisar antes de pasar de piloto:
+
+| País | Norma principal | Autoridad |
+|---|---|---|
+| España | RGPD + LOPDGDD (datos de salud: art. 9 RGPD) | AEPD |
+| México | LFPDPPP (2025) | Secretaría Anticorrupción y Buen Gobierno |
+| Argentina | Ley 25.326 | AAIP |
+| Chile | Ley 19.628, reformada por la Ley 21.719 | Agencia de Protección de Datos Personales |
+| Colombia | Ley 1581 de 2012 | SIC |
+
+`reviewDueAt` queda en **2027-03-13** (no un año) para forzar esa revisión.
+
+**Números de emergencias:** añadidos al directorio (`lib/ai/emergency-directory.ts`) desde
+fuente oficial. Los comprobó el asistente de IA que hizo el cambio, no una persona: queda
+anotado así en `verifiedBy` y K. Rivera debe confirmarlos. En Argentina se usa el **911**
+(central nacional); el 107 del SAME solo cubre CABA y parte de la provincia de Buenos Aires.
+
+**Efecto práctico:** una clínica de estos países puede darse de alta y su asistente atiende,
+agenda y recuerda citas como en RD.
+
+---
