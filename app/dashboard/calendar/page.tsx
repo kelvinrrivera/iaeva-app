@@ -711,7 +711,7 @@ export default function CalendarPage() {
                                 <h2 id="apt-form-title" className="text-lg font-bold text-charcoal">
                                     {editingAppointment ? "Cambiar cita" : "Nueva cita"}
                                 </h2>
-                                <p className="text-sm text-gray-500 capitalize">
+                                <p className="text-sm text-gray-500 first-letter:uppercase">
                                     {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
                                 </p>
                             </div>

@@ -68,7 +68,7 @@ export default function AppointmentPanel({ apt, priceLabel, paidLabel, busy, pro
                 <div className="h-1.5 shrink-0" style={{ background: apt.color.bar }} />
                 <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
                     <div className="min-w-0">
-                        <p className="text-xs text-gray-500 capitalize">
+                        <p className="text-xs text-gray-500 first-letter:uppercase">
                             {format(apt.start, "EEEE d 'de' MMMM", { locale: es })}
                         </p>
                         <h2 id="apt-panel-title" className="text-xl font-bold text-charcoal mt-0.5 tabular-nums">

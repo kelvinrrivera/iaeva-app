@@ -322,7 +322,7 @@ async function findOptimizedSlots(params: {
             slots.push({
                 time: format(currentSlot, "HH:mm"),
                 professionalId: professional.id,
-                professionalName: professional.user.name,
+                professionalName: professional.name,
                 score: analysis.score,
                 reasons: analysis.reasons,
                 hotScore: analysis.hotScore,
