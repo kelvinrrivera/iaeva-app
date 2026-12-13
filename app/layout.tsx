@@ -6,7 +6,8 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
+  // Sin lista de pesos: Inter es variable. Con pesos sueltos Google Fonts responde con
+  // URLs «/l/font?kit=…» que el cargador de Next no sabe resolver y el build falla.
 });
 
 const jetbrainsMono = JetBrains_Mono({
