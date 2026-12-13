@@ -14,6 +14,7 @@ import { db } from '@/lib/database';
 import { redactPhone } from '@/lib/privacy/redaction';
 import { classifyPatientMessage, type PolicyAction } from '@/lib/ai/policy';
 import { parseVerifiedAction } from '@/lib/ai/provenance';
+import { asksIfHuman, onDemandDisclosure, needsOpeningDisclosure, withOpeningDisclosure } from '@/lib/ai/disclosure';
 import { DEFAULT_MODEL } from '@/lib/gemini';
 import { createOpenAI } from '@ai-sdk/openai';
 import { buildAgentContext } from './context-builder';
@@ -101,6 +102,32 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
       // El webhook usa esto para escalar a una persona.
       policyAction: policy.action,
     };
+  }
+
+  // ── AI Act, art. 50.1: aviso de IA (T21) ──────────────────────────────────
+  //
+  // Fuera del prompt, como la política clínica: que el paciente sepa que habla con una IA
+  // no puede depender de lo que el modelo decida escribir ni de la personalidad que
+  // configure la clínica. Dos momentos: al empezar (o tras 30 días sin hablar) y cada vez
+  // que pregunte si habla con una persona.
+  const lastAssistant = await db.chatHistory.findFirst({
+    where: { shopId, phoneNumber, role: 'assistant' },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  });
+  const mustDisclose = needsOpeningDisclosure(lastAssistant?.createdAt ?? null);
+
+  if (asksIfHuman(message)) {
+    const reply = onDemandDisclosure();
+    db.chatHistory
+      .createMany({
+        data: [
+          { shopId, phoneNumber, role: 'user', content: message, source: 'whatsapp' },
+          { shopId, phoneNumber, role: 'assistant', content: reply, source: 'agent' },
+        ],
+      })
+      .catch(err => console.error('[agent] Failed to persist disclosure turn:', err));
+    return { message: reply, interactive: undefined, appointmentCreated: false, appointmentId: undefined };
   }
 
   // 1. Build everything the agent will see
@@ -292,6 +319,9 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   } else {
     responseText = '¿En qué te puedo ayudar? Puedo agendarte una cita, decirte servicios y precios, o consultar tu próxima cita.';
   }
+
+  // AI Act art. 50.1: el primer mensaje siempre dice que es una IA, lo escriba o no el modelo.
+  if (mustDisclose) responseText = withOpeningDisclosure(responseText, ctx.shopName);
 
   // 9. Persist scratch back to conversation so the next turn inherits collected fields
   const stateToSave = {

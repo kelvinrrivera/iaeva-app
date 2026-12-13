@@ -65,6 +65,29 @@ export function openingDisclosure(locale?: string | null): string {
   return OPENING[resolve(locale)];
 }
 
+/** Tras este tiempo sin hablar, el siguiente mensaje vuelve a decir que es una IA. */
+export const DISCLOSURE_REFRESH_DAYS = 30;
+
+export function needsOpeningDisclosure(lastAssistantAt: Date | null, now: Date = new Date()): boolean {
+  if (!lastAssistantAt) return true;
+  return now.getTime() - lastAssistantAt.getTime() > DISCLOSURE_REFRESH_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** ¿El texto ya dice, sin ambigüedad, que lo escribe una IA? */
+export function mentionsAi(text: string): boolean {
+  return /\b(IA|AI)\b|inteligencia artificial/i.test(text ?? '');
+}
+
+/**
+ * Asegura el aviso en el primer mensaje. Si el modelo ya se presentó como IA no se repite;
+ * si no, se antepone una línea fija con el nombre de la clínica.
+ */
+export function withOpeningDisclosure(reply: string, shopName?: string | null): string {
+  if (mentionsAi(reply)) return reply;
+  const quien = shopName?.trim() ? `el asistente con IA de ${shopName.trim()}` : 'el asistente con IA de la clínica';
+  return `Te atiende ${quien} 🤖. Si prefieres hablar con una persona del equipo, dímelo.\n\n${reply}`;
+}
+
 export function onDemandDisclosure(locale?: string | null): string {
   return ON_DEMAND[resolve(locale)];
 }

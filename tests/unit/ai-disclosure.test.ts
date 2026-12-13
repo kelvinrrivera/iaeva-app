@@ -200,3 +200,38 @@ describe('el tenant no puede ocultar que es una IA', () => {
     expect(checkPersonalityText(null).allowed).toBe(true);
   });
 });
+
+import { needsOpeningDisclosure, withOpeningDisclosure, mentionsAi } from '@/lib/ai/disclosure';
+import { buildSystemPrompt } from '@/lib/whatsapp/agent/system-prompt';
+
+describe('AI Act art. 50.1 — aviso en el flujo real', () => {
+  it('primer contacto y tras 30 días sin hablar: aviso; si no, no se repite', () => {
+    const now = new Date('2026-12-13T12:00:00Z');
+    expect(needsOpeningDisclosure(null, now)).toBe(true);
+    expect(needsOpeningDisclosure(new Date('2026-12-12T12:00:00Z'), now)).toBe(false);
+    expect(needsOpeningDisclosure(new Date('2026-11-01T12:00:00Z'), now)).toBe(true);
+  });
+
+  it('si el modelo no dijo que es IA, se antepone el aviso; si ya lo dijo, no se duplica', () => {
+    const r = withOpeningDisclosure('¡Hola! ¿En qué te ayudo?', 'Clínica Sonrisas');
+    expect(mentionsAi(r)).toBe(true);
+    expect(r).toContain('Clínica Sonrisas');
+    expect(r).toContain('persona');
+    const ya = '¡Hola! Soy el asistente con IA de Clínica Sonrisas.';
+    expect(withOpeningDisclosure(ya, 'Clínica Sonrisas')).toBe(ya);
+  });
+
+  it('el prompt ya no presenta al asistente sin decir que es IA', () => {
+    const ctx = {
+      shopName: 'Clínica X', shopCountry: 'ES', shopTimezone: 'Europe/Madrid', shopAddress: '',
+      currency: 'EUR', personality: '', jerga: '', faqs: [], history: [], hours: [], services: [],
+      professionals: [], upcomingAppointments: [], preferences: null, notes: null, clientName: null,
+      clientPreferredAddress: null, clientPreferredLocale: null, isReturning: false, lastService: null,
+      lastVisitDate: null, visitCount: 0, nowLabel: 'hoy', todayDate: '2026-12-13', todayHours: null,
+      recentlySentReminder: false,
+    };
+    const prompt = buildSystemPrompt(ctx as never, {} as never);
+    expect(prompt).toContain('asistente con IA de Clínica X');
+    expect(prompt).not.toContain('atiendo como el equipo del negocio');
+  });
+});

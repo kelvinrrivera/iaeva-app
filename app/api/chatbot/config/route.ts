@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkPersonalityText } from '@/lib/ai/disclosure';
 import { db } from "@/lib/database";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { getDefaultJerga } from "@/lib/whatsapp/jerga-defaults";
@@ -57,6 +58,16 @@ export async function POST(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
         try {
             const { faqs, personality, jerga, chatbotModelId } = await request.json();
+
+            // AI Act art. 50.1 (T21): la clínica ajusta el tono, pero no puede pedir que el
+            // asistente oculte que es una IA ni que se presente como personal sanitario.
+            const personalityCheck = checkPersonalityText(personality);
+            if (!personalityCheck.allowed) {
+                return NextResponse.json(
+                    { error: personalityCheck.violations.join(' ') },
+                    { status: 400 }
+                );
+            }
             const shopId = authUser.shopId;
 
             if (!shopId) {
