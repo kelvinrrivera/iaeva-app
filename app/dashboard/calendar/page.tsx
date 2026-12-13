@@ -51,7 +51,7 @@ const PAYMENT_METHODS = [
     { value: "CASH",     label: "Efectivo",       Icon: Banknote },
     { value: "CARD",     label: "Tarjeta",         Icon: CreditCard },
     { value: "TRANSFER", label: "Transferencia",   Icon: Smartphone },
-    { value: "DEBT",     label: "Fía (crédito)",   Icon: AlertCircle },
+    { value: "DEBT",     label: "Pendiente de pago",   Icon: AlertCircle },
 ];
 
 const VIEW_LABEL: Record<CalendarView, string> = { day: "Día", week: "Semana", month: "Mes" };
@@ -613,7 +613,7 @@ export default function CalendarPage() {
                             {/* Membership shortcut */}
                             {availableMemberships.length > 0 && (
                                 <div className="space-y-2 p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
-                                    <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Bono activo del cliente</p>
+                                    <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Bono activo</p>
                                     {availableMemberships.map(m => (
                                         <label key={m.id} className="flex items-center gap-2 cursor-pointer">
                                             <input
@@ -637,7 +637,7 @@ export default function CalendarPage() {
                             {/* Amount */}
                             {paymentData.method !== "MEMBERSHIP" && (
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Monto cobrado (RD$)</label>
+                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Importe cobrado ({currency})</label>
                                     <input
                                         type="number"
                                         min="0"
@@ -670,7 +670,7 @@ export default function CalendarPage() {
                                     ))}
                                 </div>
                                 {paymentData.method === "DEBT" && (
-                                    <p className="text-[10px] text-amber-600 font-bold mt-1">⚠ El monto se registrará como deuda del cliente.</p>
+                                    <p className="text-[10px] text-amber-600 font-bold mt-1">El importe quedará como saldo pendiente en su ficha.</p>
                                 )}
                             </div>
                         </div>

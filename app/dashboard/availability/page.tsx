@@ -386,7 +386,7 @@ export default function AvailabilityPage() {
                         </div>
                         <div className="pt-2 border-t border-white/10">
                             <p className="text-[10px] font-bold text-gray-400 leading-relaxed italic">
-                                "Tener una agenda bien definida aumenta la confianza de tus clientes en un 40%."
+                                "Con el horario al día, el asistente nunca ofrece citas en horas en las que no atiendes."
                             </p>
                         </div>
                     </div>
@@ -473,7 +473,7 @@ export default function AvailabilityPage() {
                             <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 flex gap-3">
                                 <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
                                 <p className="text-[10px] font-bold text-amber-700 leading-relaxed">
-                                    Este horario aparecerá bloqueado en el motor de reservas y no permitirá agendar clientes.
+                                    Este horario aparecerá bloqueado en el motor de reservas y no se podrán reservar citas.
                                 </p>
                             </div>
 

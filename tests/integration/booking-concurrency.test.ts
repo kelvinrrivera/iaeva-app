@@ -13,7 +13,7 @@
  *
  * Por qué así
  * -----------
- * `app/api/appointments/create-optimized/route.ts` consulta solapes con `findFirst` y
+ * la antigua ruta `create-optimized` (eliminada) consulta solapes con `findFirst` y
  * después hace `create`, sin transacción ni bloqueo. Entre ambas operaciones cabe otra
  * petición: es una condición de carrera («check-then-act»). Además,
  * `app/api/appointments/route.ts` **no comprueba solapes en absoluto**.
@@ -91,7 +91,7 @@ beforeEach(async () => {
 
 /**
  * Reproduce el patrón del código actual: comprobar solape y después crear, sin
- * transacción ni bloqueo. Es deliberadamente igual a `create-optimized/route.ts`.
+ * transacción ni bloqueo. Reproduce deliberadamente la antigua ruta `create-optimized` (eliminada).
  */
 async function bookWithCurrentPattern(label: string): Promise<'created' | 'conflict'> {
   const existing = await prisma.appointment.findFirst({

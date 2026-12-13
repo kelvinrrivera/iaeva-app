@@ -47,7 +47,7 @@ function slugifyShopName(name: string): string {
  * and a therapy center says "tu sesión". Keeps Meta templates feeling native
  * to the shop's identity without duplicating the full template list per niche.
  */
-type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER' | 'WELLNESS_CENTER';
+type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER' | 'WELLNESS_CENTER' | 'OTHER';
 
 interface NicheVocabulary {
   /** «cita» / «tratamiento» / «sesión» */
@@ -87,14 +87,33 @@ const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
     placeWord: 'el centro', reactivationReason: 'quizá quieras retomar tus sesiones',
     exampleService: 'Masaje relajante',
   },
+  // Sin este, un centro de tipo «Otro» recibía plantillas de dentista.
+  OTHER: {
+    serviceWord: 'cita', serviceFem: true, clientWord: 'cliente', professionalWord: 'profesional',
+    placeWord: 'el centro', reactivationReason: 'quizá quieras volver a reservar',
+    exampleService: 'Consulta',
+  },
 };
+
+function vocabFor(shopType: string | null | undefined): NicheVocabulary {
+  return NICHE_VOCAB[(shopType ?? 'OTHER') as ShopTypeKey] ?? NICHE_VOCAB.OTHER;
+}
+
+/**
+ * Texto de reactivación tal como lo recibe el paciente: el mismo cuerpo que la plantilla
+ * aprobada, con el nombre ya puesto. Sirve de vista previa y de texto de respaldo.
+ */
+export function reactivationText(shopName: string, shopType: string | null | undefined, clientName: string): string {
+  const v = vocabFor(shopType);
+  return `Hola, ${clientName}. Hace tiempo que no te vemos en ${shopName} y ${v.reactivationReason}. Si quieres reservar, respóndenos y te buscamos un horario que te convenga.`;
+}
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'DENTAL_CLINIC'): TemplateBlueprint[] {
   const slug = slugifyShopName(shopName) || 'shop';
   const safeName = shopName.trim() || 'tu centro';
-  const v = NICHE_VOCAB[shopType] ?? NICHE_VOCAB.DENTAL_CLINIC;
+  const v = vocabFor(shopType);
   const el = v.serviceFem ? 'la' : 'el';
   const tu = 'tu';
   const confirmada = v.serviceFem ? 'confirmada' : 'confirmado';
@@ -131,11 +150,6 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       name: `confirmacion_cita_${slug}`, category: 'UTILITY', purpose: 'appointment_confirmed',
       bodyText: `Hola, {{1}}. ${cap(tu)} ${v.serviceWord} en ${safeName} queda ${confirmada} para el {{2}} a las {{3}}: {{4}}. Si necesitas cambiarla o tienes alguna pregunta, escríbenos por aquí.`,
       variables: { '1': ex.nombre, '2': ex.fecha, '3': ex.hora, '4': ex.servicio },
-    },
-    {
-      name: `turno_walkin_${slug}`, category: 'UTILITY', purpose: 'walkin_notification',
-      bodyText: `Hola. Te escribimos desde ${safeName}: estás en el puesto {{1}} de la sala de espera y te atenderemos en unos {{2}} minutos. Te avisaremos cuando sea tu turno.`,
-      variables: { '1': '3', '2': '15' },
     },
     {
       name: `nueva_reserva_admin_${slug}`, category: 'UTILITY', purpose: 'new_booking',

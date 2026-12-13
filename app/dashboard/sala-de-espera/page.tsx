@@ -118,7 +118,7 @@ export default function WaitingRoomPage() {
                     </p>
                 </div>
                 <Link
-                    href="/dashboard/walkins/pantalla"
+                    href="/dashboard/sala-de-espera/pantalla"
                     target="_blank"
                     className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-charcoal hover:border-primary/40 hover:text-primary"
                 >

@@ -1,8 +1,8 @@
 name: Cron — Owner Digest Notifications
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '*/15 * * * *' (UTC).
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 jobs:

@@ -7,7 +7,6 @@
  * Considers:
  *  - Shop hours + professional availability (intersection of both windows)
  *  - Existing appointments + time blocks (vacations, breaks)
- *  - Active walk-ins (block the professional until their estimated end)
  *  - Service duration + buffer
  *
  * Scoring (higher score = surfaced first):
@@ -55,28 +54,18 @@ export async function getOptimizedSlots(
     const dayStart = startOfDay(date);
     const dayEnd = endOfDay(date);
 
-    const [appointments, timeBlocks, activeWalkIns] = await Promise.all([
+    const [appointments, timeBlocks] = await Promise.all([
       db.appointment.findMany({
         where: { professionalId, startTime: { gte: dayStart, lte: dayEnd }, status: { notIn: ['CANCELLED'] } },
       }),
       db.timeBlock.findMany({
         where: { professionalId, startTime: { gte: dayStart, lte: dayEnd } },
       }),
-      db.walkIn.findMany({
-        where: {
-          shopId,
-          professionalId,
-          arrivedAt: { gte: dayStart, lte: dayEnd },
-          status: { in: ['WAITING', 'IN_PROGRESS'] },
-          estimatedEnd: { not: null },
-        },
-      }),
     ]);
 
     const occupiedBlocks = [
       ...appointments.map(a => ({ start: new Date(a.startTime), end: new Date(a.endTime) })),
       ...timeBlocks.map(b => ({ start: new Date(b.startTime), end: new Date(b.endTime) })),
-      ...activeWalkIns.map(w => ({ start: new Date(w.arrivedAt), end: new Date(w.estimatedEnd!) })),
     ];
 
     const [sH, sM] = shopHours.startTime.split(':').map(Number);

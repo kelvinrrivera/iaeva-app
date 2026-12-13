@@ -327,7 +327,7 @@ export default function ChatbotConfigPage() {
                                             className="w-full bg-white border border-accent/20 rounded-xl px-4 py-3 text-sm font-medium text-gray-700 outline-none focus:ring-2 focus:ring-accent resize-none h-24"
                                             value={newFaq.a}
                                             onChange={(e) => setNewFaq({ ...newFaq, a: e.target.value })}
-                                            placeholder="Ej: Sí, contamos con parqueo privado para clientes."
+                                            placeholder="Ej: Sí, tenemos parqueo gratuito en la entrada."
                                         />
                                     </div>
                                     <div className="flex gap-2">
@@ -451,8 +451,8 @@ export default function ChatbotConfigPage() {
                             {[
                                 { n: 1, title: "Respuestas instantáneas", desc: "Para FAQs ya configuradas en la pestaña Configuración" },
                                 { n: 2, title: "Búsqueda inteligente", desc: "Entiende variaciones y sinónimos de las preguntas" },
-                                { n: 3, title: "Gemini AI", desc: "Genera respuestas personalizadas con tu catálogo" },
-                                { n: 4, title: "Estadísticas", desc: "Aprende qué preguntan tus clientes para mejorar el bot" },
+                                { n: 3, title: "Respuesta con IA", desc: "Redacta la respuesta con tus servicios, precios y horario" },
+                                { n: 4, title: "Estadísticas", desc: "Aprende qué te preguntan para mejorar el asistente" },
                             ].map(({ n, title, desc }) => (
                                 <div key={n} className="flex gap-3">
                                     <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-black text-xs shrink-0">{n}</div>
@@ -521,7 +521,7 @@ export default function ChatbotConfigPage() {
                                     No hay datos aún
                                 </p>
                                 <p className="text-xs text-gray-300 mt-1">
-                                    Las preguntas de los clientes aparecerán aquí
+                                    Las preguntas que te hagan por WhatsApp aparecerán aquí
                                 </p>
                             </div>
                         )}

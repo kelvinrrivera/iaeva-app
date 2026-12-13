@@ -3,6 +3,7 @@ import { db } from "@/lib/database";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { validateCreateClient, validateClientQuery } from "@/lib/validations";
 import type { Role } from "@prisma/client";
+import { reactivationCadence, segmentForDays } from "@/lib/clients/reactivation";
 
 /**
  * GET /api/clients
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
                 where.isActive = queryValidation.data.isActive;
             }
 
-            const [clients, loyaltyConfig, shop] = await Promise.all([
+            const [clients, shop] = await Promise.all([
                 db.client.findMany({
                     where,
                     include: {
@@ -68,41 +69,33 @@ export async function GET(request: Request) {
                     take: queryValidation.data.limit || 50,
                     skip: queryValidation.data.page ? (queryValidation.data.page - 1) * (queryValidation.data.limit || 50) : 0,
                 }),
-                db.loyaltyConfig.findUnique({ where: { shopId } }),
-                db.shop.findUnique({ where: { id: shopId }, select: { plan: true } }),
+                db.shop.findUnique({ where: { id: shopId }, select: { shopType: true } }),
             ]);
 
-            // Loyalty is only active for TEAM+ plans with config enabled
-            const loyaltyActive =
-                loyaltyConfig?.enabled === true &&
-                ['TEAM', 'BUSINESS', 'ENTERPRISE'].includes(shop?.plan || '');
+            const cadence = reactivationCadence(shop?.shopType);
 
-            // Map to include totalSpent, lastVisit, loyalty progress, and reactivation segment
+            // Permiso de marketing por WhatsApp: vale la decisión más reciente de cada persona.
+            const consentEvents = clients.length
+                ? await db.consentEvent.findMany({
+                    where: { shopId, clientId: { in: clients.map(c => c.id) }, purpose: "marketing", channel: "whatsapp" },
+                    orderBy: { createdAt: "desc" },
+                    select: { clientId: true, granted: true },
+                })
+                : [];
+            const marketingConsent = new Map<string, boolean>();
+            for (const e of consentEvents) {
+                if (!marketingConsent.has(e.clientId)) marketingConsent.set(e.clientId, e.granted);
+            }
+
+            // Map to include totalSpent, lastVisit and reactivation segment
             const now = Date.now();
             const mappedClients = clients.map(client => {
                 const lastApt = client.appointments[0];
-                const loyaltyProgress = loyaltyActive && loyaltyConfig
-                    ? {
-                        visitCount: client.visitCount,
-                        visitsRequired: loyaltyConfig.visitsRequired,
-                        rewardLabel: loyaltyConfig.rewardLabel,
-                        progressPct: Math.min(100, Math.round(
-                            ((client.visitCount % loyaltyConfig.visitsRequired) / loyaltyConfig.visitsRequired) * 100
-                        )),
-                        cyclesCompleted: Math.floor(client.visitCount / loyaltyConfig.visitsRequired),
-                    }
-                    : null;
-
                 const daysSinceLastVisit = lastApt
                     ? Math.floor((now - new Date(lastApt.startTime).getTime()) / 86_400_000)
                     : null;
 
-                // active ≤30d | at_risk 31–60d | lost >60d | new = no visit ever
-                const segment: 'active' | 'at_risk' | 'lost' | 'new' =
-                    daysSinceLastVisit === null ? 'new'
-                    : daysSinceLastVisit <= 30  ? 'active'
-                    : daysSinceLastVisit <= 60  ? 'at_risk'
-                    : 'lost';
+                const segment = segmentForDays(daysSinceLastVisit, cadence);
 
                 return {
                     id: client.id,
@@ -113,13 +106,13 @@ export async function GET(request: Request) {
                     daysSinceLastVisit,
                     segment,
                     reactivationSentAt: (client as any).reactivationSentAt ?? null,
-                    totalSpent: 0,
+                    visitCount: client.visitCount,
+                    marketingConsent: marketingConsent.get(client.id) === true,
                     isActive: client.isActive,
-                    loyaltyProgress,
                 };
             });
 
-            return NextResponse.json({ clients: mappedClients, loyaltyActive });
+            return NextResponse.json({ clients: mappedClients, cadence });
         } catch (error) {
             console.error('Error fetching clients:', error);
             return NextResponse.json(

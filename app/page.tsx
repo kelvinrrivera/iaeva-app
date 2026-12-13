@@ -6,8 +6,8 @@
  *
  * ## Por qué no hay landing aquí
  *
- * La había: la que vino de Domicita, con su héroe y sus precios. Se movió a
- * `/(marketing)/inicio` en lugar de borrarla, por si hace falta recuperar algo.
+ * La había: la que vino de Domicita, con su héroe y sus precios. Se eliminó el
+ * 2026-12-13 con el resto de restos de Domicita.
  *
  * Dos landings con contenido parecido en dos dominios reparten el posicionamiento y dejan
  * que Google elija cuál mostrar. La que importa es `iaeva.com`, que lleva años

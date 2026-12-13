@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
         if (shop.ownerNotificationPhone) {
           await sendWhatsAppMessage({
             to: shop.ownerNotificationPhone,
-            message: `🎉 Tu bot de IAEVA ya está activo en ${shop.name}. ¡Listo para vender!`,
+            message: `El asistente de WhatsApp de ${shop.name} ya está activo y responde a tus pacientes.`,
             shopId: shop.id,
           }).catch(() => null);
           notified++;
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
       // Avisar solo de lo que acaba de aparecer, y nunca de un alta en curso.
       if (nuevos.length > 0 && !onlyPending && shop.ownerNotificationPhone) {
         const issues = [...health.critical, ...health.warnings];
-        const message = `⚠️ Tu WhatsApp en IAEVA necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nResuelve esto en tu dashboard: ${process.env.APP_URL || 'https://iaeva.com'}/dashboard`;
+        const message = `El WhatsApp de ${shop.name} en IAEVA necesita atención:\n\n${issues.map(i => `• ${i.message}`).join('\n')}\n\nRevísalo en ${process.env.APP_URL || 'https://app.iaeva.com'}/dashboard/channel`;
         await sendWhatsAppMessage({
           to: shop.ownerNotificationPhone,
           message,

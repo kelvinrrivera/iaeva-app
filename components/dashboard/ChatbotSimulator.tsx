@@ -42,7 +42,7 @@ export default function ChatbotSimulator({ shopName, systemInstruction, faqs, sa
     const [messages, setMessages] = useState<Message[]>([
         {
             id: "1",
-            text: `¡Hola! Bienvenid@ a ${shopName || "nuestro negocio"}. ¿En qué puedo ayudarte hoy?`,
+            text: `¡Hola! Bienvenido a ${shopName || "nuestro centro"}. ¿En qué puedo ayudarte hoy?`,
             sender: "bot",
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             status: "read",
@@ -116,18 +116,19 @@ export default function ChatbotSimulator({ shopName, systemInstruction, faqs, sa
                 ? `\n\nPREGUNTAS FRECUENTES (responde exactamente así si te preguntan esto):\n${faqs.map(f => `P: ${f.q}\nR: ${f.a}`).join('\n\n')}`
                 : '';
 
-            const builtInstruction = `Eres el asistente virtual de ${shopName || "este negocio"} en República Dominicana. Tu función es gestionar citas por WhatsApp.
+            const builtInstruction = `Eres el asistente virtual de ${shopName || "este centro"}. Tu función es gestionar citas por WhatsApp.
 
-${systemInstruction ? `PERSONALIDAD Y TONO:\n${systemInstruction}` : `PERSONALIDAD Y TONO:\n- Profesional, cordial y eficiente.\n- Responde en español dominicano natural.`}
+${systemInstruction ? `PERSONALIDAD Y TONO:\n${systemInstruction}` : `PERSONALIDAD Y TONO:\n- Profesional, cordial y eficiente.\n- Responde en español natural y cercano.`}
 ${faqBlock}
 
 REGLAS OBLIGATORIAS:
 1. SALUDO: Solo saluda en tu PRIMER mensaje de la conversación. Después, responde directamente sin saludar.
 2. TONO: Adopta el tono general descrito en la personalidad (formal, relajado, religioso, etc.) pero NO repitas las mismas frases textuales en cada mensaje. Varía tus expresiones naturalmente como haría una persona real.
 3. BREVEDAD: Máximo 2-3 oraciones por respuesta. Ve directo al punto.
-4. CITAS: Para agendar necesitas: nombre del cliente, servicio, fecha y hora. Pide lo que falte de uno en uno, sin repetir lo que ya sabes.
+4. CITAS: Para agendar necesitas: nombre de la persona, servicio, fecha y hora. Pide lo que falte de uno en uno, sin repetir lo que ya sabes.
 5. CONFIRMACIÓN DE CITA: Al confirmar incluye todos los detalles (servicio, fecha, hora), menciona el recordatorio automático, y pide que cancele con anticipación si no puede asistir.
-6. NATURALIDAD: Responde como un humano real en WhatsApp — mensajes cortos, sin repetir muletillas, sin sonar como robot. Si el cliente pregunta algo fuera de tema, responde brevemente y redirige al servicio.`;
+6. NATURALIDAD: Responde como un humano real en WhatsApp — mensajes cortos, sin repetir muletillas, sin sonar como robot. Si la persona pregunta algo fuera de tema, responde brevemente y redirige al servicio.
+7. SALUD: Nunca des diagnósticos, ni recomiendes medicamentos, ni des consejo médico. Ante una urgencia, indica que acuda a urgencias o llame al número de emergencias local y avisa de que una persona del equipo le escribirá.`;
 
             const res = await fetch("/api/chat/playground", {
                 method: "POST",
@@ -192,7 +193,7 @@ REGLAS OBLIGATORIAS:
                                     <option key={m.id} value={m.id}>{m.displayName}</option>
                                 ))
                             ) : (
-                                <option value="gemini-3-flash-preview">Gemini 3 Flash (Preview)</option>
+                                <option value="gpt-5.4-mini">GPT-5.4 Mini</option>
                             )}
                         </select>
                     </div>

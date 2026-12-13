@@ -162,26 +162,7 @@ export async function GET(request: Request) {
                     }
                 });
 
-                // 4.3b Walk-ins activos (WAITING + IN_PROGRESS) — ocupan tiempo real del profesional
-                // Se convierten en bloques virtuales para que el motor no ofrezca esos slots
-                const activeWalkIns = await prisma.walkIn.findMany({
-                    where: {
-                        shopId,
-                        arrivedAt: { gte: startOfDay(date), lte: endOfDay(date) },
-                        status: { in: ['WAITING', 'IN_PROGRESS'] },
-                        ...(professional.id ? { professionalId: professional.id } : {}),
-                    },
-                });
-
-                // Construir bloques virtuales a partir de estimatedEnd de walk-ins
-                const walkInBlocks = activeWalkIns
-                    .filter(w => w.estimatedEnd)
-                    .map(w => ({
-                        startTime: w.arrivedAt,
-                        endTime: w.estimatedEnd as Date,
-                    }));
-
-                const allBlocks = [...blocks, ...walkInBlocks];
+                const allBlocks = blocks;
 
                 // 4.4 Calcular rango efectivo
                 const [shopStartH, shopStartM] = shopAvailability.startTime.split(":").map(Number);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useShopCurrency } from "@/hooks/useShopCurrency";
-import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+import { formatMinorUnits } from "@/lib/localization/money";
 
 
 import { useState, useEffect } from "react";
@@ -69,7 +69,7 @@ const METHOD_LABELS: Record<string, string> = {
     CASH: "Efectivo",
     CARD: "Tarjeta",
     TRANSFER: "Transferencia",
-    DEBT: "Fía",
+    DEBT: "Pendiente de pago",
     OTHER: "Otro",
 };
 
@@ -81,10 +81,6 @@ const METHOD_ICONS: Record<string, React.ElementType> = {
     OTHER: DollarSign,
 };
 
-function fmt(amount: number) {
-    return `RD$ ${amount.toLocaleString("es-DO", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-}
-
 function fmtTime(iso: string) {
     return new Date(iso).toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit", hour12: true });
 }
@@ -94,6 +90,9 @@ function fmtDate(iso: string) {
 }
 
 export default function FinancePage() {
+    const currency = useShopCurrency();
+    // Los importes llegan en unidades menores (DEF-002).
+    const fmt = (minor: number) => formatMinorUnits(minor, currency);
     const [period, setPeriod] = useState<Period>("today");
     const [data, setData] = useState<FinanceSummary | null>(null);
     const [loading, setLoading] = useState(true);
@@ -345,7 +344,7 @@ export default function FinancePage() {
                             {activeTab === "debt" && (
                                 <div className="space-y-3">
                                     {data?.debtors?.length === 0 ? (
-                                        <p className="text-center text-gray-400 py-8 font-medium">Ningún cliente debe dinero</p>
+                                        <p className="text-center text-gray-400 py-8 font-medium">No hay pagos pendientes</p>
                                     ) : data?.debtors?.map(debtor => (
                                         <div key={debtor.id} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
                                             <div className="flex items-center gap-3">
@@ -353,7 +352,7 @@ export default function FinancePage() {
                                                     <User className="h-4 w-4 text-red-600" />
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-charcoal text-sm">{debtor.name || "Cliente sin nombre"}</p>
+                                                    <p className="font-bold text-charcoal text-sm">{debtor.name || "Sin nombre"}</p>
                                                     <p className="text-xs text-gray-400">{debtor.phoneNumber}</p>
                                                 </div>
                                             </div>

@@ -1,8 +1,8 @@
 name: Cron — Downgrade Expired Grace Period Shops
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '0 8 * * *' (UTC).
 on:
-  schedule:
-    - cron: '0 8 * * *'
   workflow_dispatch:
 
 jobs:

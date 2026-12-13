@@ -9,9 +9,9 @@ name: Cron — Limpieza de registros
 #
 # De madrugada y una vez al día: borra en lotes y no hay prisa.
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '0 4 * * *' (UTC).
 on:
-  schedule:
-    - cron: '0 4 * * *'
   workflow_dispatch:
 
 jobs:

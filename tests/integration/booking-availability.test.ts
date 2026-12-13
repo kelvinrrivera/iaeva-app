@@ -18,7 +18,6 @@
  *   - horario de sede (`ShopAvailability`) por día de la semana;
  *   - horario del profesional (`Availability`), que se INTERSECA con el de la sede;
  *   - `TimeBlock` (pausas, ausencias);
- *   - `WalkIn` en curso;
  *   - `bufferTime` del servicio, que ocupa agenda aunque no sea atención.
  *
  * Datos sintéticos. Fechas fijas para que el resultado no dependa del día de ejecución.
@@ -89,7 +88,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await prisma.appointment.deleteMany({});
   await prisma.timeBlock.deleteMany({});
-  await prisma.walkIn.deleteMany({});
   await prisma.availability.deleteMany({});
 });
 
@@ -190,42 +188,6 @@ describe('T12 — bloqueos de agenda', () => {
     });
 
     const r = await createBooking(prisma, { shopId }, cmd(localDate(MONDAY, 14)));
-    expect(r.ok).toBe(true);
-  });
-
-  it('rechaza una cita que solapa con un WalkIn en curso', async () => {
-    await prisma.walkIn.create({
-      data: {
-        shopId,
-        professionalId,
-        clientName: 'Paciente sin cita',
-        position: 1,
-        arrivedAt: localDate(MONDAY, 11),
-        estimatedEnd: localDate(MONDAY, 11, 30),
-        status: 'IN_PROGRESS',
-      },
-    });
-
-    const r = await createBooking(prisma, { shopId }, cmd(localDate(MONDAY, 11, 15)));
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.code).toBe('SLOT_TAKEN');
-  });
-
-  it('un WalkIn ya terminado no bloquea el hueco', async () => {
-    await prisma.walkIn.create({
-      data: {
-        shopId,
-        professionalId,
-        clientName: 'Paciente atendido',
-        position: 1,
-        arrivedAt: localDate(MONDAY, 11),
-        estimatedEnd: localDate(MONDAY, 11, 30),
-        status: 'DONE',
-      },
-    });
-
-    const r = await createBooking(prisma, { shopId }, cmd(localDate(MONDAY, 11, 15)));
     expect(r.ok).toBe(true);
   });
 });

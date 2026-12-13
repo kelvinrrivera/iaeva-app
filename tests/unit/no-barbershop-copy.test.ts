@@ -29,7 +29,7 @@ import { resolve, join } from 'node:path';
 const ROOT = resolve(__dirname, '../..');
 
 /** Directorios de interfaz que debe recorrer la auditoría. */
-const SCAN_DIRS = ['app', 'components', 'contexts', 'lib/whatsapp'];
+const SCAN_DIRS = ['app', 'components', 'contexts', 'hooks', 'lib'];
 
 /** Ficheros donde el término es legítimo y debe conservarse. */
 const ALLOWED_FILES = new Set([
@@ -46,6 +46,11 @@ const FORBIDDEN = [
   'salón unisex', 'salon unisex',
   'fade + barba', 'corte degradado', 'corte clásico',
   'el compa',
+  // Restos retirados el 2026-12-13: la cola de walk-ins, la tarjeta de sellos y el
+  // «fiado» de barbería.
+  'walk-in', 'walkin', 'cola del día', 'cola de espera',
+  'corte de cabello', 'corte de pelo', '💈', '✂',
+  'fía ', 'fiado', 'programa de lealtad', 'programa de fidelidad',
 ];
 
 /** Coincidencias que NO son del nicho: animaciones de Tailwind. */
@@ -90,7 +95,7 @@ describe('la interfaz no contiene vocabulario de barbería', () => {
           // Las clases de animación contienen "fade" pero no son del nicho.
           if (CSS_NOISE.test(line) && !/barber|peluquer|compa|unisex|degradado/i.test(line)) continue;
           // Los comentarios que documentan el defecto corregido pueden nombrarlo.
-          if (/DEF-0\d\d|denylist|Domicita|retirada en el pivote|testimonios anteriores/i.test(line)) continue;
+          if (/DEF-0\d\d|denylist|Domicita|retirada en el pivote|testimonios anteriores|«walkins»|se llamaba/i.test(line)) continue;
           offenders.push(`${rel}:${i + 1} → ${line.trim().slice(0, 90)}`);
           break;
         }
@@ -117,14 +122,5 @@ describe('la interfaz no contiene vocabulario de barbería', () => {
           .not.toContain(term);
       }
     }
-  });
-
-  it('la demo del hero usa los tres nichos de salud', () => {
-    const source = readFileSync(
-      resolve(ROOT, 'components/landing/HeroChatLoop.tsx'), 'utf8',
-    );
-    expect(source).toContain('dental');
-    expect(source).toContain('estetica');
-    expect(source).toContain('terapia');
   });
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTerminology } from "@/contexts/TerminologyContext";
+
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useState, useEffect, useCallback } from 'react';
 import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
@@ -44,7 +46,9 @@ interface Service {
 }
 
 export default function MembershipsPage() {
+    const T = useTerminology().terminology.client;
     const toast = useToast();
+    const currency = useShopCurrency();
     const [plans, setPlans] = useState<Plan[]>([]);
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [services, setServices] = useState<Service[]>([]);
@@ -125,7 +129,7 @@ export default function MembershipsPage() {
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-charcoal">Membresías y Bonos</h1>
                         <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">
-                            Vende packs prepagados a tus clientes y mejora tu flujo de caja. Disponible desde el plan TEAM.
+                            Vende packs de sesiones prepagadas y cobra por adelantado. Disponible desde el plan TEAM.
                         </p>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3 max-w-md mx-auto pt-2">
@@ -157,7 +161,7 @@ export default function MembershipsPage() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-charcoal">Membresías y Bonos</h1>
                     <p className="text-sm text-gray-500 mt-1.5 max-w-2xl">
-                        Vende packs prepagados de servicios. Tú cobras al cliente como prefieras (efectivo, transferencia, app de banco) y IAEVA gestiona el saldo automáticamente al cobrar las citas.
+                        Vende packs prepagados de servicios. Tú cobras como prefieras (efectivo, transferencia, app de banco) y IAEVA gestiona el saldo automáticamente al cobrar las citas.
                     </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -187,7 +191,7 @@ export default function MembershipsPage() {
                     <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
                         <Ticket className="h-10 w-10 text-gray-300 mx-auto mb-3" />
                         <p className="text-sm text-gray-500">Aún no has creado ningún plan.</p>
-                        <p className="text-xs text-gray-400 mt-1">Crea tu primer pack — ej. "5 limpiezas por RD$6.000".</p>
+                        <p className="text-xs text-gray-400 mt-1">Crea tu primer bono, por ejemplo «4 limpiezas al año».</p>
                     </div>
                 ) : (
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -207,7 +211,7 @@ export default function MembershipsPage() {
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Precio</p>
-                                        <p className="text-lg font-bold text-charcoal">RD${plan.priceMinor.toLocaleString()}</p>
+                                        <p className="text-lg font-bold text-charcoal">{formatMinorUnits(plan.priceMinor, currency)}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Validez</p>
@@ -243,14 +247,14 @@ export default function MembershipsPage() {
                     <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
                         <UsersIcon className="h-10 w-10 text-gray-300 mx-auto mb-3" />
                         <p className="text-sm text-gray-500">No hay bonos activos en este momento.</p>
-                        <p className="text-xs text-gray-400 mt-1">Asigna un plan a un cliente desde su ficha.</p>
+                        <p className="text-xs text-gray-400 mt-1">Asigna un bono desde la ficha de cada {T.clientMale}.</p>
                     </div>
                 ) : (
                     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-gray-100 text-left">
-                                    <th className="px-4 py-3 font-semibold text-gray-500 text-xs uppercase tracking-widest">Cliente</th>
+                                    <th className="px-4 py-3 font-semibold text-gray-500 text-xs uppercase tracking-widest">{T.client}</th>
                                     <th className="px-4 py-3 font-semibold text-gray-500 text-xs uppercase tracking-widest">Plan</th>
                                     <th className="px-4 py-3 font-semibold text-gray-500 text-xs uppercase tracking-widest">Restantes</th>
                                     <th className="px-4 py-3 font-semibold text-gray-500 text-xs uppercase tracking-widest">Vence</th>
@@ -307,7 +311,9 @@ function AssignModal({ plans, onClose, onAssigned }: {
     onClose: () => void;
     onAssigned: () => void;
 }) {
+    const T = useTerminology().terminology.client;
     const toast = useToast();
+    const currency = useShopCurrency();
     const [search, setSearch] = useState('');
     const [searching, setSearching] = useState(false);
     const [results, setResults] = useState<Array<{ id: string; name: string | null; phoneNumber: string }>>([]);
@@ -335,7 +341,7 @@ function AssignModal({ plans, onClose, onAssigned }: {
     }, [search]);
 
     const submit = async () => {
-        if (!selectedClientId) { toast.error('Selecciona un cliente'); return; }
+        if (!selectedClientId) { toast.error(`Selecciona un ${T.clientMale}`); return; }
         if (!planId) { toast.error('Selecciona un plan'); return; }
         setSaving(true);
         try {
@@ -359,14 +365,14 @@ function AssignModal({ plans, onClose, onAssigned }: {
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between p-5 border-b border-gray-100">
-                    <h3 className="text-lg font-bold text-charcoal">Asignar bono a cliente</h3>
+                    <h3 className="text-lg font-bold text-charcoal">Asignar bono</h3>
                     <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg">
                         <X className="h-4 w-4 text-gray-500" />
                     </button>
                 </div>
                 <div className="p-5 space-y-4">
                     <div>
-                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Cliente</label>
+                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{T.client}</label>
                         {selectedClientId ? (
                             <div className="mt-1.5 flex items-center justify-between bg-primary/5 border border-primary/20 rounded-xl px-3 py-2">
                                 <span className="text-sm font-semibold text-primary">{selectedClientLabel}</span>
@@ -413,7 +419,7 @@ function AssignModal({ plans, onClose, onAssigned }: {
                             className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none"
                         >
                             {plans.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.priceMinor}</option>
+                                <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · {formatMinorUnits(p.priceMinor, currency)}</option>
                             ))}
                         </select>
                     </div>
@@ -430,7 +436,7 @@ function AssignModal({ plans, onClose, onAssigned }: {
                     <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-lg p-3">
                         <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-800">
-                            Asegúrate de haber cobrado al cliente antes de asignar. IAEVA solo gestiona el saldo del bono — el cobro lo gestionas tú.
+                            Asegúrate de haber cobrado el bono antes de asignarlo. IAEVA solo gestiona el saldo del bono — el cobro lo gestionas tú.
                         </p>
                     </div>
                 </div>
@@ -459,10 +465,12 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
     onSaved: () => void;
 }) {
     const toast = useToast();
+    const currency = useShopCurrency();
     const [name, setName] = useState(plan?.name || '');
     const [description, setDescription] = useState(plan?.description || '');
     const [totalServices, setTotalServices] = useState(plan?.totalServices || 5);
-    const [price, setPrice] = useState(plan?.priceMinor || 0);
+    // El formulario trabaja en unidades mayores; la API guarda unidades menores (DEF-002).
+    const [price, setPrice] = useState(() => fromMinorUnits(plan?.priceMinor ?? 0, currency));
     const [validityDays, setValidityDays] = useState<number | ''>(plan?.validityDays ?? '');
     const [applicableServiceIds, setApplicableServiceIds] = useState<string[]>(plan?.applicableServiceIds || []);
     const [saving, setSaving] = useState(false);
@@ -486,7 +494,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                 name: name.trim(),
                 description: description.trim() || undefined,
                 totalServices,
-                price,
+                priceMinor: toMinorUnits(price, currency) ?? 0,
                 validityDays: validityDays === '' ? null : Number(validityDays),
                 applicableServiceIds,
             };
@@ -551,7 +559,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                             />
                         </div>
                         <div>
-                            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Precio (RD$)</label>
+                            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Precio ({currency})</label>
                             <input
                                 type="number"
                                 value={price}
@@ -588,7 +596,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                                         className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                                     />
                                     <span className="text-sm text-charcoal flex-1">{s.name}</span>
-                                    <span className="text-xs text-gray-400">RD${s.priceMinor}</span>
+                                    <span className="text-xs text-gray-400">{formatMinorUnits(s.priceMinor, currency)}</span>
                                 </label>
                             ))}
                         </div>

@@ -1,8 +1,8 @@
 name: Cron — Expire Memberships
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '5 3 * * *' (UTC).
 on:
-  schedule:
-    - cron: '5 3 * * *'  # daily at 03:05 UTC (~23:05 RD)
   workflow_dispatch:
 
 jobs:

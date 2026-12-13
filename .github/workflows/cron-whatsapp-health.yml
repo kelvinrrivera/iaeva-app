@@ -1,7 +1,7 @@
 name: WhatsApp Health Check (hourly)
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '0 * * * *' (UTC).
 on:
-  schedule:
-    - cron: '0 * * * *'
   workflow_dispatch: {}
 
 jobs:

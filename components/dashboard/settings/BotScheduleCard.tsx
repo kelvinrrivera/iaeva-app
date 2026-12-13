@@ -205,7 +205,7 @@ export default function BotScheduleCard() {
                                 <Clock className="h-3.5 w-3.5 text-gray-400" />
                                 Mensaje automático fuera de horario
                             </p>
-                            <p className="text-xs text-gray-500 mt-0.5">Se envía una sola vez por cliente cada 24h cuando el bot no responde.</p>
+                            <p className="text-xs text-gray-500 mt-0.5">Se envía una sola vez por persona cada 24 h cuando el bot no responde.</p>
                         </div>
                     </label>
                     {config.closedAutoReplyEnabled && (

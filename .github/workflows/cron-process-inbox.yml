@@ -5,9 +5,9 @@ name: Cron — Process inbox
 #
 # Cada 5 minutos: el lease del webhook dura 2, y pasados 30 el mensaje ya no se responde.
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '*/5 * * * *' (UTC).
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:

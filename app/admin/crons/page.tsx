@@ -8,7 +8,6 @@ export const dynamic = 'force-dynamic';
 
 const KNOWN_CRONS = [
   { name: 'reminders', label: 'Recordatorios de citas', schedule: 'Cada 30 min', path: '/api/cron/reminders' },
-  { name: 'walkin-notify', label: 'Avisos de walk-ins', schedule: 'Cada 5 min', path: '/api/cron/walkin-notify' },
   { name: 'process-inbox', label: 'Recuperar mensajes entrantes', schedule: 'Cada 5 min', path: '/api/cron/process-inbox' },
   { name: 'dispatch-outbox', label: 'Enviar mensajes en cola', schedule: 'Cada 5 min', path: '/api/cron/dispatch-outbox' },
   { name: 'cleanup-logs', label: 'Limpieza de registros', schedule: 'Diario', path: '/api/cron/cleanup-logs' },

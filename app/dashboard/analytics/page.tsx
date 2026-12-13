@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useTerminology } from '@/contexts/TerminologyContext';
+import { useShopCurrency } from '@/hooks/useShopCurrency';
+import { formatMinorUnits } from '@/lib/localization/money';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell,
@@ -39,8 +41,9 @@ const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const PIE_CHECKUPS = ['#0369A1', '#0D9488', '#0EA5E9', '#03623F', '#d97706', '#7c3aed', '#db2777', '#64748b'];
 
 /* ── Helpers ── */
-function formatRD(value: number) {
-  return `RD$${value.toLocaleString('es-DO', { maximumFractionDigits: 0 })}`;
+/** Importes en unidades menores (DEF-002), con la moneda de la clínica. */
+function formatRD(minor: number, currency: string) {
+  return formatMinorUnits(minor, currency);
 }
 
 function formatHour(h: number | null) {
@@ -62,12 +65,12 @@ function KpiCard({ label, value, sub, accent }: { label: string; value: string; 
 }
 
 /* ── Custom Tooltip ── */
-function RevenueTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) {
+function RevenueTooltip({ active, payload, label, currency = 'DOP' }: { active?: boolean; payload?: Array<{ value: number }>; label?: string; currency?: string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-charcoal text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg">
       <p className="text-white/60 mb-0.5">{label}</p>
-      <p>{formatRD(payload[0].value)}</p>
+      <p>{formatRD(payload[0].value, currency)}</p>
     </div>
   );
 }
@@ -75,6 +78,7 @@ function RevenueTooltip({ active, payload, label }: { active?: boolean; payload?
 /* ── Main Component ── */
 export default function AnalyticsPage() {
   const { terminology: t } = useTerminology();
+  const currency = useShopCurrency();
   const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -186,10 +190,10 @@ export default function AnalyticsPage() {
 
       {/* ── KPI Row 1: Revenue & Activity ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Ingresos" value={formatRD(data.totalRevenue)} />
+        <KpiCard label="Ingresos" value={formatRD(data.totalRevenue, currency)} />
         <KpiCard label="Citas" value={String(data.appointmentsCount)} />
-        <KpiCard label="Nuevos Clientes" value={String(data.newClients)} />
-        <KpiCard label="Ticket Promedio" value={formatRD(averageTicket)} />
+        <KpiCard label={`${t.client.clients} nuevos`} value={String(data.newClients)} />
+        <KpiCard label="Ticket Promedio" value={formatRD(averageTicket, currency)} />
       </div>
 
       {/* ── KPI Row 2: Health Metrics ── */}
@@ -207,13 +211,13 @@ export default function AnalyticsPage() {
           accent="text-accent"
         />
         <KpiCard
-          label="Deuda Pendiente"
-          value={debt ? formatRD(debt.totalDebt) : 'RD$0'}
-          sub={debt && debt.clientsWithDebt > 0 ? `${debt.clientsWithDebt} cliente${debt.clientsWithDebt > 1 ? 's' : ''} con fía` : 'Sin deudas'}
+          label="Saldo pendiente"
+          value={formatRD(debt?.totalDebt ?? 0, currency)}
+          sub={debt && debt.clientsWithDebt > 0 ? `${debt.clientsWithDebt} con pagos pendientes` : 'Nada pendiente'}
           accent={debt && debt.totalDebt > 0 ? 'text-amber-600' : 'text-charcoal'}
         />
         <KpiCard
-          label="Clientes Inactivos"
+          label={`${t.client.clients} inactivos`}
           value={String(data.inactiveClients ?? 0)}
           sub="Sin visita en 30+ días"
           accent={data.inactiveClients && data.inactiveClients > 0 ? 'text-amber-600' : 'text-charcoal'}
@@ -235,7 +239,7 @@ export default function AnalyticsPage() {
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} tickLine={false} axisLine={false} tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('es-DO', { maximumFractionDigits: 1 })}k` : v.toLocaleString('es-DO'))} allowDecimals={false} />
-              <Tooltip content={<RevenueTooltip />} />
+              <Tooltip content={<RevenueTooltip currency={currency} />} />
               <Area type="monotone" dataKey="revenue" stroke="#0369A1" strokeWidth={2.5} fill="url(#revenueGradient)" />
             </AreaChart>
           </ResponsiveContainer>
@@ -302,7 +306,7 @@ export default function AnalyticsPage() {
                       <Cell key={i} fill={PIE_CHECKUPS[i % PIE_CHECKUPS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(v) => formatRD(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 11, fontWeight: 700 }} />
+                  <Tooltip formatter={(v) => formatRD(Number(v), currency)} contentStyle={{ borderRadius: 12, fontSize: 11, fontWeight: 700 }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -311,7 +315,7 @@ export default function AnalyticsPage() {
                 <div key={i} className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_CHECKUPS[i % PIE_CHECKUPS.length] }} />
                   <span className="text-xs font-bold text-charcoal truncate flex-1">{s.name}</span>
-                  <span className="text-[10px] text-gray-400 font-bold shrink-0">{s.count} · {formatRD(s.revenue)}</span>
+                  <span className="text-[10px] text-gray-400 font-bold shrink-0">{s.count} · {formatRD(s.revenue, currency)}</span>
                 </div>
               ))}
             </div>
@@ -340,7 +344,7 @@ export default function AnalyticsPage() {
                         <span className="text-xs font-bold text-charcoal">{professional.name}</span>
                       </div>
                       <span className="text-[10px] text-gray-400 font-bold">
-                        {professional.appointments} citas · {formatRD(professional.revenue)} · Avg {formatRD(avgTicket)}
+                        {professional.appointments} citas · {formatRD(professional.revenue, currency)} · media {formatRD(avgTicket, currency)}
                       </span>
                     </div>
                     <div className="w-full bg-gray-100 rounded-full h-1.5">

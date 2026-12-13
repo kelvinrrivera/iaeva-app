@@ -19,6 +19,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { formatMinorUnits } from '@/lib/localization/money';
 import { TrendingUp, Loader2, Info, Download } from 'lucide-react';
 
 interface Metrics {
@@ -73,8 +74,8 @@ export default function OutcomesPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const money = (minor: number, currency: string | null) =>
-    `${currency === 'DOP' ? 'RD$' : currency ? `${currency} ` : ''}${(minor / 100).toLocaleString('es-DO', { maximumFractionDigits: 0 })}`;
+  // Unidades menores con el exponente de cada moneda (el peso chileno no tiene fracción).
+  const money = (minor: number, currency: string | null) => formatMinorUnits(minor, currency ?? 'DOP');
 
   const pct = (v: number | null) =>
     v === null ? '—' : `${Math.round(v * 100)}%`;

@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
-import { startOfDay, endOfDay, parseISO, format } from "date-fns";
-import { es } from "date-fns/locale";
+import { startOfDay, endOfDay, parseISO } from "date-fns";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { validateCreateAppointment, validateAppointmentQuery } from "@/lib/validations";
-import { sendWhatsAppMessage } from "@/lib/whatsapp/sender";
+import { sendTemplateByPurpose, sanitizeUserText } from "@/lib/whatsapp/sender";
 import { pushAppointmentToCalendar } from "@/lib/integrations/google-calendar";
 import { toBookingErrorResponse } from "@/lib/booking/errors";
 import { createBooking } from "@/lib/booking/service";
@@ -207,13 +206,22 @@ export async function POST(request: Request) {
                 }
             });
 
-            // 📢 Send WhatsApp confirmation notification
+            // Confirmación al paciente con la plantilla aprobada: una cita creada desde la
+            // agenda casi nunca cae dentro de la ventana de 24 h, y ahí el texto libre se
+            // rechaza. La fecha y la hora van en la zona de la clínica, no en la del servidor.
             try {
-                const formattedDate = format(appointment.startTime, "EEEE d 'de' MMMM 'a las' HH:mm", { locale: es });
-                await sendWhatsAppMessage({
-                    to: appointment.clientWhatsApp,
-                    message: `¡Hola ${appointment.clientName}! 📅 Tu cita para *${appointment.service.name}* ha sido confirmada para el *${formattedDate}*. ¡Te esperamos!`,
+                const tzShop = await db.shop.findUnique({ where: { id: shopId }, select: { timezone: true } });
+                const timeZone = tzShop?.timezone || 'America/Santo_Domingo';
+                const fecha = new Intl.DateTimeFormat('es-DO', { timeZone, weekday: 'long', day: 'numeric', month: 'long' }).format(appointment.startTime);
+                const hora = new Intl.DateTimeFormat('es-DO', { timeZone, hour: 'numeric', minute: '2-digit', hour12: true }).format(appointment.startTime);
+                const nombre = sanitizeUserText(appointment.clientName, 80) || 'de nuevo';
+                const servicio = sanitizeUserText(appointment.service.name, 80);
+                await sendTemplateByPurpose({
                     shopId,
+                    to: appointment.clientWhatsApp,
+                    purpose: 'appointment_confirmed',
+                    variables: { '1': nombre, '2': fecha, '3': hora, '4': servicio },
+                    fallbackText: `Hola, ${nombre}. Tu cita queda confirmada para el ${fecha} a las ${hora}: ${servicio}. Si necesitas cambiarla, escríbenos por aquí.`,
                 });
             } catch (notifyError) {
                 console.error("Error sending WhatsApp notification:", notifyError);

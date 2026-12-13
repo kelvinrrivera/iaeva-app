@@ -3,7 +3,7 @@
  *
  * One query batch loads everything the LLM needs to answer like the shop's
  * front-desk receptionist who knows their clients: services, hours, team, the calling
- * client's profile + history, FAQs, loyalty status, upcoming appointments,
+ * client's profile + history, FAQs, upcoming appointments,
  * recent chat history.
  *
  * Designed to be FAST — all queries run in parallel.
@@ -54,8 +54,6 @@ export interface BuiltContext {
    * no romper llamadas, pero siempre vale `null`. Ver la nota en la consulta.
    */
   notes: null;
-  loyaltyVisits: number;       // visits accumulated towards reward
-  loyaltyTarget: number | null; // threshold for reward (if config exists)
 
   // Upcoming appointments
   upcomingAppointments: Array<{
@@ -94,7 +92,7 @@ export async function buildAgentContext(input: {
 }): Promise<BuiltContext> {
   const { shopId, phoneNumber, fallbackClientName } = input;
 
-  const [shop, services, hours, professionals, client, upcoming, faqs, historyRaw, loyaltyConfig] =
+  const [shop, services, hours, professionals, client, upcoming, faqs, historyRaw] =
     await Promise.all([
       db.shop.findUnique({
         where: { id: shopId },
@@ -176,21 +174,12 @@ export async function buildAgentContext(input: {
         // plus a couple of prior exchanges. Beyond this the model loses focus on relevance.
         take: 12,
       }),
-      // Loyalty config — wrapped in try so a missing model doesn't blow up
-      (async () => {
-        try {
-          return await db.loyaltyConfig?.findFirst?.({ where: { shopId } });
-        } catch {
-          return null;
-        }
-      })(),
     ]);
 
   // Visit history for the client (count + last service)
   let visitCount = 0;
   let lastService: string | null = null;
   let lastVisitDate: string | null = null;
-  let loyaltyVisits = 0;
   if (client?.id) {
     const completed = await db.appointment.findMany({
       where: {
@@ -204,7 +193,6 @@ export async function buildAgentContext(input: {
       include: { service: true },
     });
     visitCount = completed.length;
-    loyaltyVisits = completed.length;
     if (completed[0]) {
       lastService = completed[0].service?.name ?? null;
       lastVisitDate = format(completed[0].startTime, "d 'de' MMMM yyyy", { locale: es });
@@ -334,8 +322,6 @@ export async function buildAgentContext(input: {
     preferences: client?.preferences ?? null,
     // DEF-033: nunca se expone al agente. Ver la consulta.
     notes: null,
-    loyaltyVisits,
-    loyaltyTarget: (loyaltyConfig as any)?.visitsRequired ?? null,
     upcomingAppointments: upcoming.map(a => ({
       id: a.id,
       dateTime: a.startTime.toISOString(),

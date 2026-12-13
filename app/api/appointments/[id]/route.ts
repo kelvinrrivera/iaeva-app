@@ -187,18 +187,6 @@ export async function PATCH(
                         data: { status: 'EXHAUSTED' },
                     });
                 }
-
-                // Loyalty policy: if the shop excludes membership visits from loyalty,
-                // undo the visitCount that was incremented at booking time.
-                if (existingAppointment.clientId) {
-                    const loyalty = await db.loyaltyConfig.findUnique({ where: { shopId } });
-                    if (loyalty && !loyalty.countMembershipVisits) {
-                        await db.client.update({
-                            where: { id: existingAppointment.clientId },
-                            data: { visitCount: { decrement: 1 } },
-                        });
-                    }
-                }
             }
 
             // ── Eventos de resultado (T42) ────────────────────────────────────

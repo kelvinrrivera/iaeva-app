@@ -37,8 +37,6 @@ async function main() {
     const delAppointments = await prisma.appointment.deleteMany({ where: { shopId } });
     console.log("  Deleted appointments:", delAppointments.count);
 
-    const delWalkIns = await prisma.walkIn.deleteMany({ where: { shopId } });
-    console.log("  Deleted walkIns:", delWalkIns.count);
 
     const delServices = await prisma.service.deleteMany({ where: { shopId } });
     console.log("  Deleted services:", delServices.count);

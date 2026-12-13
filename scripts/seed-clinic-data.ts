@@ -446,19 +446,6 @@ async function main() {
   }
   console.log('✓ 2 planes de bono, 3 asignados');
 
-  // ── Fidelización ──────────────────────────────────────────────────────────
-  await prisma.loyaltyConfig.upsert({
-    where: { shopId },
-    update: { enabled: true },
-    create: {
-      shopId, enabled: true, visitsRequired: 6,
-      rewardLabel: 'una limpieza dental gratis',
-      rewardServiceId: `${P}srv-2`,
-      countMembershipVisits: false,
-    },
-  });
-  console.log('✓ fidelización (6 visitas → limpieza gratis)');
-
   // ── Lista de espera ───────────────────────────────────────────────────────
   await prisma.waitlistEntry.deleteMany({ where: { shopId, id: { startsWith: P } } });
 
@@ -482,24 +469,6 @@ async function main() {
     });
   }
   console.log('✓ 3 en lista de espera');
-
-  // ── Cola de sala de espera ────────────────────────────────────────────────
-  await prisma.walkIn.deleteMany({ where: { shopId, id: { startsWith: P } } });
-
-  for (const [i, cli] of [PACIENTES[1], PACIENTES[4]].entries()) {
-    await prisma.walkIn.create({
-      data: {
-        id: `${P}walk-${i}`, shopId,
-        clientName: cli.name, whatsappNumber: cli.phoneNumber,
-        serviceId: SERVICIOS[0].id,
-        professionalId: PROFESIONALES[i].id,
-        arrivedAt: new Date(Date.now() - (i + 1) * 15 * 60_000),
-        status: i === 0 ? 'IN_PROGRESS' : 'WAITING',
-        position: i + 1,
-      },
-    });
-  }
-  console.log('✓ 2 en sala de espera');
 
   // ── Preguntas frecuentes ──────────────────────────────────────────────────
   await prisma.fAQ.deleteMany({ where: { shopId, id: { startsWith: P } } });
@@ -808,7 +777,6 @@ async function limpiarSeed(shopId: string) {
   await prisma.whatsAppConversation.deleteMany({ where: { shopId } });
   await prisma.administrativeCase.deleteMany({ where: { shopId, id: { startsWith: P } } });
   await prisma.waitlistEntry.deleteMany({ where: { shopId, id: { startsWith: P } } });
-  await prisma.walkIn.deleteMany({ where: { shopId, id: { startsWith: P } } });
   await prisma.appointment.deleteMany({ where: { shopId, idempotencyKey: { startsWith: P } } });
   await prisma.clientMembership.deleteMany({ where: { shopId, id: { startsWith: P } } });
   await prisma.membershipPlan.deleteMany({ where: { shopId, id: { startsWith: P } } });

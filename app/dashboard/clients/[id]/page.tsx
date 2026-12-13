@@ -2,15 +2,16 @@
 
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+import { formatMinorUnits } from "@/lib/localization/money";
+import { useTerminology } from "@/contexts/TerminologyContext";
 
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
     ArrowLeft, Phone, Mail, MessageSquare, Calendar, Clock, TrendingUp,
-    DollarSign, AlertCircle, CheckCircle2, XCircle, Star, Ticket, Plus, Globe,
-    Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare,
+    DollarSign, AlertCircle, CheckCircle2, XCircle, Ticket, Plus, Globe,
+    Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare, ShieldCheck,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import ClientAvatar from '@/components/ui/ClientAvatar';
@@ -53,15 +54,6 @@ interface FavoriteService {
     revenue: number;
 }
 
-interface Loyalty {
-    enabled: boolean;
-    visitsRequired: number;
-    currentVisits: number;
-    visitsToReward: number;
-    rewardLabel: string;
-    rewardEarned: boolean;
-}
-
 interface Membership {
     id: string;
     planId: string;
@@ -94,7 +86,6 @@ interface Detail {
     client: ClientData;
     stats: Stats;
     favoriteServices: FavoriteService[];
-    loyalty: Loyalty | null;
     memberships: Membership[];
     appointments: Appointment[];
     chatHistory: ChatMessage[];
@@ -120,7 +111,7 @@ const PAYMENT_LABELS: Record<string, string> = {
     CASH: 'Efectivo',
     CARD: 'Tarjeta',
     TRANSFER: 'Transferencia',
-    DEBT: 'Fía',
+    DEBT: 'Pendiente de pago',
     MEMBERSHIP: 'Bono',
 };
 
@@ -135,9 +126,6 @@ function fmtDateTime(d: string) {
         day: 'numeric', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit',
     });
-}
-function fmtRD(n: number) {
-    return `RD$${n.toLocaleString('es-DO', { maximumFractionDigits: 0 })}`;
 }
 function relativeDate(d: string | null) {
     if (!d) return '—';
@@ -155,6 +143,10 @@ export default function ClientDetailPage() {
     const params = useParams<{ id: string }>();
     const router = useRouter();
     const toast = useToast();
+    const currency = useShopCurrency();
+    const money = (minor: number | null | undefined) => formatMinorUnits(minor ?? 0, currency);
+    const T = useTerminology().terminology.client;
+    const one = T.clientMale; // «paciente» / «cliente»
     const [detail, setDetail] = useState<Detail | null>(null);
     const [loading, setLoading] = useState(true);
     const [showAssign, setShowAssign] = useState(false);
@@ -170,13 +162,13 @@ export default function ClientDetailPage() {
                 fetch('/api/memberships/plans').then(r => r.ok ? r.json() : { plans: [] }),
             ]);
             if (!detailRes.ok) {
-                if (detailRes.status === 404) { toast.error('Cliente no encontrado'); router.push('/dashboard/clients'); return; }
+                if (detailRes.status === 404) { toast.error(`${T.client} no encontrado`); router.push('/dashboard/clients'); return; }
                 throw new Error(`HTTP ${detailRes.status}`);
             }
             setDetail(await detailRes.json());
             setPlans((plansRes.plans || []).filter((p: Plan) => p.active));
         } catch (err) {
-            toast.error('Error cargando datos del cliente');
+            toast.error(`No se pudieron cargar los datos de ${T.clientWithArticle}`);
         } finally {
             setLoading(false);
         }
@@ -198,7 +190,7 @@ export default function ClientDetailPage() {
         );
     }
 
-    const { client, stats, favoriteServices, loyalty, memberships } = detail;
+    const { client, stats, favoriteServices, memberships } = detail;
     const activeMemberships = memberships.filter(m => m.status === 'ACTIVE');
     const archivedMemberships = memberships.filter(m => m.status !== 'ACTIVE');
     const maxFavCount = Math.max(1, ...favoriteServices.map(s => s.count));
@@ -208,7 +200,7 @@ export default function ClientDetailPage() {
             {/* Back link */}
             <Link href="/dashboard/clients" className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-charcoal transition-colors">
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Volver a clientes
+                Volver a {T.clients.toLowerCase()}
             </Link>
 
             {/* Header card */}
@@ -228,14 +220,14 @@ export default function ClientDetailPage() {
                             )}
                             {client.debtAmountMinor > 0 && (
                                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                                    Fía {fmtRD(client.debtAmountMinor)}
+                                    Saldo pendiente {money(client.debtAmountMinor)}
                                 </span>
                             )}
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-500">
                             <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> {client.phoneNumber}</span>
                             {client.email && <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> {client.email}</span>}
-                            <span className="flex items-center gap-1.5 text-xs text-gray-400">Cliente desde {fmtDate(client.createdAt)}</span>
+                            <span className="flex items-center gap-1.5 text-xs text-gray-400">{T.client} desde {fmtDate(client.createdAt)}</span>
                         </div>
                     </div>
 
@@ -283,8 +275,8 @@ export default function ClientDetailPage() {
                     icon={DollarSign}
                     iconClass="text-primary bg-primary/10"
                     label="Gasto total"
-                    value={fmtRD(stats.totalSpent)}
-                    sub={`Promedio ${stats.completedCount > 0 ? fmtRD(Math.round(stats.totalSpent / stats.completedCount)) : '—'} por cita`}
+                    value={money(stats.totalSpent)}
+                    sub={`Promedio ${stats.completedCount > 0 ? money(Math.round(stats.totalSpent / stats.completedCount)) : '—'} por cita`}
                 />
                 <KpiCard
                     icon={Clock}
@@ -317,7 +309,7 @@ export default function ClientDetailPage() {
                     >
                         {activeMemberships.length === 0 ? (
                             <div className="text-center py-8 text-sm text-gray-400">
-                                Este cliente no tiene bonos activos.
+                                {`Este ${one} no tiene bonos activos.`}
                                 {plans.length === 0 && (
                                     <p className="text-xs mt-1">
                                         <Link href="/dashboard/memberships" className="text-primary font-semibold hover:underline">Crea un plan</Link> primero.
@@ -378,7 +370,7 @@ export default function ClientDetailPage() {
                                     <div key={s.id}>
                                         <div className="flex items-center justify-between text-sm mb-1">
                                             <span className="font-semibold text-charcoal truncate">{s.name}</span>
-                                            <span className="text-xs text-gray-400 shrink-0 ml-2">{s.count} {s.count === 1 ? 'vez' : 'veces'} · {fmtRD(s.revenue)}</span>
+                                            <span className="text-xs text-gray-400 shrink-0 ml-2">{s.count} {s.count === 1 ? 'vez' : 'veces'} · {money(s.revenue)}</span>
                                         </div>
                                         <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                                             <div className="h-full bg-gradient-to-r from-primary to-primary/70 transition-all" style={{ width: `${(s.count / maxFavCount) * 100}%` }} />
@@ -436,7 +428,7 @@ export default function ClientDetailPage() {
                                                     <td className="px-2 py-3 text-right text-xs">
                                                         {a.paidAmountMinor !== null ? (
                                                             <div>
-                                                                <p className="font-bold text-charcoal">{a.paymentMethod === 'MEMBERSHIP' ? 'Bono' : fmtRD(a.paidAmountMinor)}</p>
+                                                                <p className="font-bold text-charcoal">{a.paymentMethod === 'MEMBERSHIP' ? 'Bono' : money(a.paidAmountMinor)}</p>
                                                                 {a.paymentMethod && a.paymentMethod !== 'MEMBERSHIP' && (
                                                                     <p className="text-[10px] text-gray-400">{PAYMENT_LABELS[a.paymentMethod] || a.paymentMethod}</p>
                                                                 )}
@@ -463,41 +455,8 @@ export default function ClientDetailPage() {
                     )}
                 </div>
 
-                {/* RIGHT COLUMN — fidelidad + notas + acciones */}
+                {/* RIGHT COLUMN — trato + notas + acciones */}
                 <div className="space-y-6">
-                    {/* Loyalty */}
-                    {loyalty && (
-                        <Section icon={Star} title="Programa de Fidelidad" iconClass="text-amber-600 bg-amber-50">
-                            {loyalty.rewardEarned ? (
-                                <div className="text-center py-2">
-                                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white mb-3">
-                                        <Star className="h-7 w-7 fill-current" />
-                                    </div>
-                                    <p className="text-sm font-bold text-charcoal">¡Recompensa lista!</p>
-                                    <p className="text-xs text-gray-500 mt-1">Le toca <span className="font-semibold text-amber-700">{loyalty.rewardLabel}</span></p>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    <div className="flex items-end justify-between">
-                                        <div>
-                                            <p className="text-3xl font-black text-charcoal leading-none">{loyalty.currentVisits % loyalty.visitsRequired}</p>
-                                            <p className="text-xs text-gray-400 mt-1">de {loyalty.visitsRequired} visitas</p>
-                                        </div>
-                                        <p className="text-xs font-semibold text-amber-700">
-                                            {loyalty.visitsToReward} {loyalty.visitsToReward === 1 ? 'visita' : 'visitas'} para premio
-                                        </p>
-                                    </div>
-                                    <div className="flex gap-1">
-                                        {Array.from({ length: loyalty.visitsRequired }).map((_, i) => (
-                                            <div key={i} className={`h-2 flex-1 rounded-full ${i < (loyalty.currentVisits % loyalty.visitsRequired) ? 'bg-gradient-to-r from-amber-400 to-amber-600' : 'bg-gray-100'}`} />
-                                        ))}
-                                    </div>
-                                    <p className="text-xs text-gray-500">Recompensa: <span className="font-semibold text-charcoal">{loyalty.rewardLabel}</span></p>
-                                </div>
-                            )}
-                        </Section>
-                    )}
-
                     {/* Trato preferido (T41) */}
                     <Section icon={Globe} title="Cómo prefiere que le hablen" iconClass="text-sky-600 bg-sky-50">
                         <p className="text-xs text-gray-500 mb-3">
@@ -567,6 +526,9 @@ export default function ClientDetailPage() {
                         </p>
                     </Section>
 
+                    {/* Permiso de mensajes de seguimiento */}
+                    <ConsentSection clientId={client.id} />
+
                     {/* Notas */}
                     <NotesSection
                         clientId={client.id}
@@ -579,13 +541,13 @@ export default function ClientDetailPage() {
                         <button
                             onClick={async () => {
                                 const action = client.isActive ? 'desactivar' : 'reactivar';
-                                if (!confirm(`¿Seguro que quieres ${action} este cliente?`)) return;
+                                if (!confirm(`¿Seguro que quieres ${action} a este ${one}?`)) return;
                                 const res = await fetch(`/api/clients/${client.id}`, {
                                     method: 'PATCH',
                                     headers: { 'Content-Type': 'application/json' },
                                     body: JSON.stringify({ isActive: !client.isActive }),
                                 });
-                                if (res.ok) { toast.success(`Cliente ${action === 'desactivar' ? 'desactivado' : 'reactivado'}`); load(); }
+                                if (res.ok) { toast.success(`${T.client} ${action === 'desactivar' ? 'desactivado' : 'reactivado'}`); load(); }
                                 else toast.error('Error al actualizar');
                             }}
                             className={`w-full flex items-center justify-center gap-2 text-sm font-bold py-2.5 rounded-xl transition-colors ${
@@ -595,7 +557,7 @@ export default function ClientDetailPage() {
                             }`}
                         >
                             <Power className="h-4 w-4" />
-                            {client.isActive ? 'Marcar como inactivo' : 'Reactivar cliente'}
+                            {client.isActive ? 'Marcar como inactivo' : `Reactivar ${one}`}
                         </button>
                     </Section>
                 </div>
@@ -760,10 +722,81 @@ function ChatHistorySection({ messages, clientName }: { messages: ChatMessage[];
     );
 }
 
+const CONSENT_SOURCE: Record<string, string> = {
+    staff: 'registrado por el equipo',
+    patient_reply: 'respondió por WhatsApp',
+    onboarding: 'al darse de alta',
+    import: 'importado',
+};
+
+function ConsentSection({ clientId }: { clientId: string }) {
+    const toast = useToast();
+    const [state, setState] = useState<{ allowed: boolean; history: { granted: boolean; source: string; createdAt: string }[] } | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    const load = useCallback(async () => {
+        const res = await fetch(`/api/clients/${clientId}/consent`, { credentials: 'include' });
+        if (res.ok) setState(await res.json());
+    }, [clientId]);
+    useEffect(() => { load(); }, [load]);
+
+    const toggle = async () => {
+        if (!state) return;
+        setSaving(true);
+        try {
+            const res = await fetch(`/api/clients/${clientId}/consent`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ granted: !state.allowed }),
+            });
+            if (!res.ok) throw new Error();
+            toast.success(state.allowed ? 'Permiso retirado' : 'Permiso registrado');
+            await load();
+        } catch {
+            toast.error('No se pudo guardar el permiso');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div id="permisos">
+            <Section icon={ShieldCheck} title="Mensajes de seguimiento" iconClass="text-emerald-600 bg-emerald-50">
+                <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={!!state?.allowed}
+                        disabled={!state || saving}
+                        onChange={toggle}
+                        className="mt-0.5 h-4 w-4 accent-primary"
+                    />
+                    <span className="text-sm text-gray-700 leading-snug">
+                        Acepta recibir por WhatsApp recordatorios de revisión y promociones.
+                    </span>
+                </label>
+                <p className="text-xs text-gray-500 mt-2">
+                    Marca la casilla solo si te lo ha dicho. Los recordatorios y confirmaciones de sus citas no lo necesitan.
+                </p>
+                {state && state.history.length > 0 && (
+                    <ul className="mt-3 space-y-1 border-t border-gray-100 pt-3">
+                        {state.history.slice(0, 5).map((h, i) => (
+                            <li key={i} className="text-xs text-gray-500">
+                                {h.granted ? 'Aceptó' : 'Lo retiró'} el {fmtDateTime(h.createdAt)} · {CONSENT_SOURCE[h.source] ?? h.source}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </Section>
+        </div>
+    );
+}
+
 function NotesSection({ clientId, initialNotes, onSaved }: {
     clientId: string; initialNotes: string | null; onSaved: (n: string | null) => void;
 }) {
     const toast = useToast();
+    const one = useTerminology().terminology.client.clientMale;
     const [editing, setEditing] = useState(false);
     const [value, setValue] = useState(initialNotes || '');
     const [saving, setSaving] = useState(false);
@@ -820,7 +853,7 @@ function NotesSection({ clientId, initialNotes, onSaved }: {
             ) : value ? (
                 <p className="text-sm text-gray-600 whitespace-pre-wrap leading-relaxed">{value}</p>
             ) : (
-                <p className="text-sm text-gray-400 italic">Sin notas. Útil para preferencias, alergias o cualquier contexto que quieras recordar de este cliente.</p>
+                <p className="text-sm text-gray-400 italic">{`Sin notas. Útil para preferencias, alergias o cualquier contexto que quieras recordar de este ${one}.`}</p>
             )}
         </Section>
     );
@@ -828,6 +861,7 @@ function NotesSection({ clientId, initialNotes, onSaved }: {
 
 function EditModal({ client, onClose, onSaved }: { client: ClientData; onClose: () => void; onSaved: () => void }) {
     const toast = useToast();
+    const T = useTerminology().terminology.client;
     const [name, setName] = useState(client.name || '');
     const [phone, setPhone] = useState(client.phoneNumber);
     const [email, setEmail] = useState(client.email || '');
@@ -847,7 +881,7 @@ function EditModal({ client, onClose, onSaved }: { client: ClientData; onClose: 
             });
             const data = await res.json();
             if (!res.ok) { toast.error(data.error || 'Error al guardar'); return; }
-            toast.success('Cliente actualizado');
+            toast.success(`${T.client} actualizado`);
             onSaved();
         } finally {
             setSaving(false);
@@ -857,7 +891,7 @@ function EditModal({ client, onClose, onSaved }: { client: ClientData; onClose: 
     return (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
-                <h3 className="text-lg font-bold text-charcoal">Editar cliente</h3>
+                <h3 className="text-lg font-bold text-charcoal">Editar {T.clientMale}</h3>
                 <div className="space-y-3">
                     <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Nombre</label>
@@ -888,6 +922,7 @@ function AssignModal({ clientId, clientLabel, plans, onClose, onAssigned }: {
     clientId: string; clientLabel: string; plans: Plan[]; onClose: () => void; onAssigned: () => void;
 }) {
     const toast = useToast();
+    const currency = useShopCurrency();
     const [planId, setPlanId] = useState(plans[0]?.id || '');
     const [notes, setNotes] = useState('');
     const [saving, setSaving] = useState(false);
@@ -918,7 +953,7 @@ function AssignModal({ clientId, clientLabel, plans, onClose, onAssigned }: {
                     <div>
                         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Plan</label>
                         <select value={planId} onChange={(e) => setPlanId(e.target.value)} className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none">
-                            {plans.map(p => <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · RD${p.priceMinor}</option>)}
+                            {plans.map(p => <option key={p.id} value={p.id}>{p.name} · {p.totalServices} servicios · {formatMinorUnits(p.priceMinor, currency)}</option>)}
                         </select>
                     </div>
                     <div>

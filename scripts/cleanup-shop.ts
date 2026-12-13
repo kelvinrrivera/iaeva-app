@@ -62,7 +62,6 @@ const pool = new Pool({ connectionString: connString });
 const SHOP_DEPENDENT_TABLES = [
   "AppointmentService",  // depends on Appointment
   "Appointment",
-  "WalkIn",
   "Service",
   "Professional",
   "Client",
@@ -75,7 +74,6 @@ const SHOP_DEPENDENT_TABLES = [
   "Location",
   "Schedule",
   "ReminderConfig",
-  "LoyaltyConfig",
   "WhatsAppConfig",
   "WhatsAppConversation",
   "WhatsAppTemplate",

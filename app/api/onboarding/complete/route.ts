@@ -168,15 +168,16 @@ export async function POST(request: NextRequest) {
       where: { shopId },
     });
 
-    // Create services
+    // Create services — los precios llegan en unidades mayores; se guardan en menores con
+    // la moneda de la clínica (DEF-002).
+    const shopCurrency = (await prisma.shop.findUnique({ where: { id: shopId }, select: { currency: true } }))?.currency ?? 'DOP';
     for (const service of validatedData.services) {
       await prisma.service.create({
         data: {
           shopId,
           name: service.name,
           serviceType: service.type as any,
-          // El catálogo de onboarding llega en unidades mayores.
-          priceMinor: toMinorUnits(service.price, 'DOP') ?? 0,
+          priceMinor: toMinorUnits(service.price, shopCurrency) ?? 0,
           duration: service.duration,
         },
       });

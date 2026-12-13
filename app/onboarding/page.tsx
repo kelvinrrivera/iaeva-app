@@ -21,7 +21,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useShopCurrency } from "@/hooks/useShopCurrency";
-import { formatMoney, formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+import { formatMoney } from "@/lib/localization/money";
 
 
 import Image from 'next/image';
@@ -60,7 +60,8 @@ interface OnboardingData {
 interface Service {
   name: string;
   type?: string;
-  priceMinor: number;
+  /** Unidades mayores: es lo que se escribe en el formulario. El servidor lo convierte a menores. */
+  price: number;
   duration: number;
 }
 
@@ -75,13 +76,12 @@ const STEPS = [
 /**
  * Convierte un elemento del catálogo en un servicio.
  *
- * La moneda llega como parámetro porque esta función vive fuera del componente y no puede
- * usar un hook. El exponente depende de ella: el peso chileno no tiene fracción, así que
- * fijarla aquí produciría precios cien veces mayores o menores según el caso.
+ * El catálogo, el formulario y la API de alta trabajan en unidades mayores; la conversión a
+ * menores la hace el servidor con la moneda de la clínica. Antes se enviaba `priceMinor` y
+ * la API exigía `price`: el alta fallaba si no se editaba cada precio a mano.
  */
-function catalogToService(item: CatalogService, currency: string): Service {
-  // El catálogo se declara en unidades mayores; el servicio guardado va en menores.
-  return { name: item.name, type: item.serviceType, priceMinor: toMinorUnits(item.price, currency) ?? 0, duration: item.duration };
+function catalogToService(item: CatalogService): Service {
+  return { name: item.name, type: item.serviceType, price: item.price, duration: item.duration };
 }
 
 /**
@@ -114,18 +114,23 @@ function OnboardingInner() {
 
     if (savedData) {
       const parsedData = JSON.parse(savedData);
+      // Borradores guardados antes del arreglo llevan `priceMinor` en vez de `price`.
+      if (Array.isArray(parsedData.services)) {
+        parsedData.services = parsedData.services.map((sv: Service & { priceMinor?: number }) =>
+          typeof sv.price === 'number' ? sv : { ...sv, price: (sv.priceMinor ?? 0) / 100 });
+      }
       setData(parsedData);
 
       // If we have shopType but no services, initialize defaults from catalog
       if (parsedData.shopType && !parsedData.services) {
-        const defaults = getDefaultServices(parsedData.shopType).map((it) => catalogToService(it, currency));
+        const defaults = getDefaultServices(parsedData.shopType).map((it) => catalogToService(it));
         setData((prev) => ({ ...prev, services: defaults }));
       }
     } else {
       // Fresh start: check ?type= in URL to pre-select shop type and skip step 1
       const urlType = searchParams.get('type');
       if (urlType === 'DENTAL_CLINIC' || urlType === 'AESTHETIC_CENTER' || urlType === 'THERAPY_CENTER') {
-        const defaults = getDefaultServices(urlType).map((it) => catalogToService(it, currency));
+        const defaults = getDefaultServices(urlType).map((it) => catalogToService(it));
         setData({ shopType: urlType as ShopType, services: defaults });
         setCurrentStep(2); // jump straight to "Shop Info"
       }
@@ -147,7 +152,7 @@ function OnboardingInner() {
 
       // Initialize default services from catalog when shopType is selected
       if (updates.shopType && !prev.services) {
-        newData.services = getDefaultServices(updates.shopType).map((it) => catalogToService(it, currency));
+        newData.services = getDefaultServices(updates.shopType).map((it) => catalogToService(it));
       }
 
       return newData;
@@ -569,7 +574,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
     if (selectedNames.has(item.name)) {
       onUpdate((services as Service[]).filter((s: Service) => s.name !== item.name));
     } else {
-      onUpdate([...services, catalogToService(item, currency)]);
+      onUpdate([...services, catalogToService(item)]);
     }
   };
 
@@ -652,7 +657,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
           />
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-gray-600 mb-1 block">Precio (RD$)</label>
+              <label className="text-xs font-semibold text-gray-600 mb-1 block">Precio ({currency})</label>
               <input
                 type="number"
                 value={customPrice}
@@ -700,7 +705,7 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-charcoal text-sm leading-tight">{s.name}</p>
-                  <p className="text-xs text-gray-500">RD${s.priceMinor} · {s.duration} min</p>
+                  <p className="text-xs text-gray-500">{formatMoney(s.price, currency)} · {s.duration} min</p>
                 </div>
                 <button
                   type="button"
@@ -734,10 +739,10 @@ function Step3Services({ shopType, services, onUpdate, error }: any) {
                   <p className="flex-1 text-sm font-semibold text-charcoal truncate min-w-0">{service.name}</p>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="flex items-center gap-1">
-                      <span className="text-xs text-gray-400">RD$</span>
+                      <span className="text-xs text-gray-400">{currency}</span>
                       <input
                         type="number"
-                        value={service.priceMinor}
+                        value={service.price}
                         onChange={(e) => handleUpdateService(index, 'price', parseInt(e.target.value) || 0)}
                         className="w-20 px-2 py-1.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-0 text-sm text-center font-semibold"
                       />

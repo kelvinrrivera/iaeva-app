@@ -7,9 +7,9 @@ datasource db {
 }
 
 enum Plan {
-  SOLO        // $19/mes — 1 Profesional
-  TEAM        // $39/mes — 5 Profesionales
-  BUSINESS    // $79/mes — Ilimitados, multi-sucursal
+  SOLO // $19/mes — 1 Profesional
+  TEAM // $39/mes — 5 Profesionales
+  BUSINESS // $79/mes — Ilimitados, multi-sucursal
 }
 
 enum MembershipStatus {
@@ -19,11 +19,11 @@ enum MembershipStatus {
 }
 
 enum Role {
-  SUPER_ADMIN     // SaaS Owner
-  ORG_ADMIN       // Shop Owner
-  TEAM_LEADER     // Manager of a specific team/branch
-  PROFESSIONAL    // Staff member (Professional)
-  CUSTOMER        // Registered client
+  SUPER_ADMIN // SaaS Owner
+  ORG_ADMIN // Shop Owner
+  TEAM_LEADER // Manager of a specific team/branch
+  PROFESSIONAL // Staff member (Professional)
+  CUSTOMER // Registered client
 }
 
 // ==========================================
@@ -73,23 +73,23 @@ enum MetaPlatformType {
 // ==========================================
 
 model User {
-  id            String    @id // Supabase Auth UID
-  email         String?   @unique // Primary login identifier
-  phoneNumber   String?   @unique // Optional — WhatsApp contact
-  name          String?
-  avatarUrl     String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id          String   @id // Supabase Auth UID
+  email       String?  @unique // Primary login identifier
+  phoneNumber String?  @unique // Optional — WhatsApp contact
+  name        String?
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  memberships   Membership[]
+  memberships Membership[]
 }
 
 model Membership {
-  id        String   @id @default(cuid())
+  id        String           @id @default(cuid())
   userId    String
   shopId    String
   teamId    String?
-  role      Role     @default(PROFESSIONAL)
+  role      Role             @default(PROFESSIONAL)
   // SEC-02: revocar acceso sin borrar la fila.
   //
   // Antes, retirar el acceso de alguien exigía BORRAR la membresía, y con ella la
@@ -98,9 +98,9 @@ model Membership {
   status    MembershipStatus @default(ACTIVE)
   revokedAt DateTime?
 
-  user      User     @relation(fields: [userId], references: [id])
-  shop      Shop     @relation(fields: [shopId], references: [id])
-  team      Team?    @relation(fields: [teamId], references: [id])
+  user User  @relation(fields: [userId], references: [id])
+  shop Shop  @relation(fields: [shopId], references: [id])
+  team Team? @relation(fields: [teamId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -115,7 +115,7 @@ model Membership {
 /// La decisión vigente es el evento más reciente de (shopId, clientId, purpose, channel).
 model ConsentEvent {
   id            String   @id @default(cuid())
-  shopId        String   // 🔒 SECURITY: Tenant isolation
+  shopId        String // 🔒 SECURITY: Tenant isolation
   clientId      String
   /// service | transactional | marketing | analytics | audio | training
   purpose       String
@@ -128,8 +128,8 @@ model ConsentEvent {
   source        String
   createdAt     DateTime @default(now())
 
-  shop          Shop     @relation(fields: [shopId], references: [id])
-  client        Client   @relation(fields: [clientId], references: [id])
+  shop   Shop   @relation(fields: [shopId], references: [id])
+  client Client @relation(fields: [clientId], references: [id])
 
   @@index([shopId, clientId, purpose, channel, createdAt])
 }
@@ -144,10 +144,10 @@ model ConsentEvent {
 /// identificador del proveedor. El contenido se lee del proveedor al procesar.
 model InboundEvent {
   id                String    @id @default(cuid())
-  provider          String    // meta | twilio
-  providerAccountId String    // phone_number_id o account sid: aisla cuentas
-  eventId           String    // wamid / MessageSid del proveedor
-  shopId            String    // 🔒 SECURITY: Tenant isolation
+  provider          String // meta | twilio
+  providerAccountId String // phone_number_id o account sid: aisla cuentas
+  eventId           String // wamid / MessageSid del proveedor
+  shopId            String // 🔒 SECURITY: Tenant isolation
   /// pending | leased | processed | failed | dead
   status            String    @default("pending")
   attempts          Int       @default(0)
@@ -161,7 +161,7 @@ model InboundEvent {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  shop              Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   /// Clave de deduplicación. Incluye tenant y cuenta: dos clínicas pueden recibir
   /// identificadores que colisionen.
@@ -179,34 +179,34 @@ model InboundEvent {
 /// `payload` guarda lo mínimo para componer el envío. El contenido clínico no se
 /// almacena aquí: los avisos administrativos se generan desde plantillas aprobadas.
 model OutboxMessage {
-  id             String    @id @default(cuid())
-  shopId         String    // 🔒 SECURITY: Tenant isolation
-  channel        String    // whatsapp | email | sms
-  recipient      String
+  id                String    @id @default(cuid())
+  shopId            String // 🔒 SECURITY: Tenant isolation
+  channel           String // whatsapp | email | sms
+  recipient         String
   /// Finalidad, para revalidar consentimiento justo antes de enviar (MSG-03).
-  purpose        String
+  purpose           String
   /// Clave de deduplicación por tenant: un reintento del worker no duplica el mensaje.
-  dedupKey       String
-  payload        Json
+  dedupKey          String
+  payload           Json
   /// pending | leased | sent | unknown | failed | dead
-  status         String    @default("pending")
-  attempts       Int       @default(0)
-  nextAttemptAt  DateTime?
-  leaseOwner     String?
-  leaseExpiresAt DateTime?
+  status            String    @default("pending")
+  attempts          Int       @default(0)
+  nextAttemptAt     DateTime?
+  leaseOwner        String?
+  leaseExpiresAt    DateTime?
   providerMessageId String?
-  lastError      String?
-  sentAt         DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  lastError         String?
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  shop           Shop      @relation(fields: [shopId], references: [id])
-
-  @@unique([shopId, dedupKey])
-  @@index([status, nextAttemptAt])
+  shop Shop @relation(fields: [shopId], references: [id])
   /// El índice que de verdad usa `claimOutboxMessage` es parcial y ordenado por
   /// `createdAt`; Prisma no expresa índices parciales, así que vive en la migración
   /// `20260924000000_outbox_claim_index`. Medido: 35 ms → 0,016 ms con 200.000 filas.
+
+  @@unique([shopId, dedupKey])
+  @@index([status, nextAttemptAt])
 }
 
 /// T19 — Solicitudes de derechos de datos (PRIV-02).
@@ -258,7 +258,7 @@ model PrivacyRequest {
 /// conflictos explícitos, no veinte «éxitos» sobre el mismo caso.
 model AdministrativeCase {
   id             String    @id @default(cuid())
-  shopId         String    // 🔒 SECURITY: Tenant isolation
+  shopId         String // 🔒 SECURITY: Tenant isolation
   clientId       String?
   appointmentId  String?
   conversationId String?
@@ -279,7 +279,7 @@ model AdministrativeCase {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  shop           Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   @@index([shopId, status, dueAt])
   @@index([shopId, assigneeId, status])
@@ -292,32 +292,32 @@ model AdministrativeCase {
 /// alerta emitida no cuenta como atención aceptada». Contar una notificación como
 /// atención deja al paciente esperando a alguien que nunca miró el aviso.
 model HandoffTask {
-  id             String    @id @default(cuid())
-  shopId         String    // 🔒 SECURITY: Tenant isolation
-  caseId         String?
-  conversationId String?
-  clientId       String?
+  id              String    @id @default(cuid())
+  shopId          String // 🔒 SECURITY: Tenant isolation
+  caseId          String?
+  conversationId  String?
+  clientId        String?
   /// requested | assigned | accepted | resolved | cancelled
-  status         String    @default("requested")
+  status          String    @default("requested")
   /// Por qué se pidió el traspaso. Administrativo, nunca un diagnóstico.
-  reasonCode     String?
+  reasonCode      String?
   /// A quién se dirigió la alerta. No implica que la haya aceptado.
-  assigneeId     String?
+  assigneeId      String?
   /// Quién confirmó que lo atiende. Solo se rellena en `accepted`.
-  acceptedById   String?
-  assignedAt     DateTime?
-  acceptedAt     DateTime?
-  resolvedAt     DateTime?
+  acceptedById    String?
+  assignedAt      DateTime?
+  acceptedAt      DateTime?
+  resolvedAt      DateTime?
   /// Vencimiento para escalar si nadie acepta.
-  dueAt          DateTime?
+  dueAt           DateTime?
   /// Veces que se escaló por vencimiento sin aceptación.
-  escalationCount Int      @default(0)
+  escalationCount Int       @default(0)
   /// Control de concurrencia optimista: la aceptación es compare-and-swap.
-  revision       Int       @default(0)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  revision        Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  shop           Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   @@index([shopId, status, dueAt])
   @@index([shopId, assigneeId, status])
@@ -332,7 +332,7 @@ model HandoffTask {
 /// del paciente».
 model FollowupEnrollment {
   id             String    @id @default(cuid())
-  shopId         String    // 🔒 SECURITY: Tenant isolation
+  shopId         String // 🔒 SECURITY: Tenant isolation
   caseId         String
   clientId       String?
   conversationId String?
@@ -355,7 +355,7 @@ model FollowupEnrollment {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  shop           Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   /// Un caso no se inscribe dos veces en el mismo recorrido.
   @@unique([shopId, caseId, journey])
@@ -370,7 +370,7 @@ model FollowupEnrollment {
 /// mandar ofertas.
 model WaitlistEntry {
   id             String    @id @default(cuid())
-  shopId         String    // 🔒 SECURITY: Tenant isolation
+  shopId         String // 🔒 SECURITY: Tenant isolation
   clientId       String
   /// Profesional concreto, o null si acepta cualquiera.
   professionalId String?
@@ -392,7 +392,7 @@ model WaitlistEntry {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  shop           Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   @@index([shopId, status, requestedAt])
   @@index([shopId, clientId, status])
@@ -404,7 +404,7 @@ model WaitlistEntry {
 /// regla un enlace viejo permitiría ocupar un hueco que ya se ofreció a otra persona.
 model SlotOffer {
   id              String    @id @default(cuid())
-  shopId          String    // 🔒 SECURITY: Tenant isolation
+  shopId          String // 🔒 SECURITY: Tenant isolation
   waitlistEntryId String
   clientId        String
   professionalId  String
@@ -429,7 +429,7 @@ model SlotOffer {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  shop            Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   /// Una oferta activa por hueco: el plan pide «una oferta activa por hueco».
   @@unique([shopId, idempotencyKey])
@@ -445,24 +445,24 @@ model SlotOffer {
 /// plantilla promocional defectuosa había que elegir entre dejarla correr o dejar a los
 /// pacientes sin poder confirmar su cita.
 model KillSwitch {
-  id            String    @id @default(cuid())
+  id                 String    @id @default(cuid())
   /// whatsapp_send | followups | reminders | slot_offers | marketing | ai_agent | …
-  feature       String
+  feature            String
   /// global | market | shop
-  scopeKind     String
+  scopeKind          String
   /// Código de mercado o id de clínica. Null en `global`.
-  scopeValue    String?
-  active        Boolean   @default(true)
+  scopeValue         String?
+  active             Boolean   @default(true)
   /// Por qué se detuvo. Obligatorio: sin motivo nadie sabe cuándo se puede quitar.
-  reason        String
-  activatedBy   String
-  activatedAt   DateTime  @default(now())
+  reason             String
+  activatedBy        String
+  activatedAt        DateTime  @default(now())
   /// Reanudar es una decisión tan seria como parar, y también deja constancia.
-  deactivatedBy String?
-  deactivatedAt DateTime?
+  deactivatedBy      String?
+  deactivatedAt      DateTime?
   deactivationReason String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   /// La unicidad real ("un solo interruptor ACTIVO por función y ámbito") se impone con
   /// un índice parcial en la migración: `@@unique` incluyendo `active` no serviría, porque
@@ -480,14 +480,14 @@ model KillSwitch {
 /// estaba cancelada.
 model StripeEvent {
   /// El id del evento de Stripe (`evt_…`). Clave primaria: la unicidad ES el control.
-  id          String   @id
-  type        String
+  id              String   @id
+  type            String
   /// Cuándo lo emitió Stripe. Permite descartar eventos más viejos que el estado actual.
   stripeCreatedAt DateTime
-  processedAt DateTime @default(now())
-  shopId      String?
+  processedAt     DateTime @default(now())
+  shopId          String?
   /// Resultado del procesamiento, para diagnosticar sin volver a Stripe.
-  outcome     String?
+  outcome         String?
 
   @@index([shopId, stripeCreatedAt])
 }
@@ -502,32 +502,32 @@ model StripeEvent {
 /// extraer ni entrenar automáticamente con conversaciones»— y la razón es doble: ese texto
 /// es un dato de salud, y una respuesta que funcionó una vez puede ser incorrecta.
 model KnowledgeProposal {
-  id            String    @id @default(cuid())
-  shopId        String    // 🔒 SECURITY: Tenant isolation
+  id              String    @id @default(cuid())
+  shopId          String // 🔒 SECURITY: Tenant isolation
   /// Tema de la laguna, redactado por quien la propone. Nunca copiado del paciente.
-  topic         String
+  topic           String
   /// Respuesta propuesta. Vacía mientras nadie la haya escrito.
-  draftAnswer   String?
+  draftAnswer     String?
   /// De dónde sale la respuesta. **Sin fuente no es publicable.**
-  source        String?
+  source          String?
   /// Quién responde de esta propuesta.
-  ownerId       String?
+  ownerId         String?
   /// Idioma al que aplica. Una respuesta no vale para todos por defecto.
-  locale        String    @default("es")
+  locale          String    @default("es")
   /// Caducidad de la fuente: un horario citado de una web que cambió deja de valer.
   sourceExpiresAt DateTime?
   /// pending | drafted | approved | rejected | published
-  status        String    @default("pending")
+  status          String    @default("pending")
   /// Cuántas veces se registró esta laguna. Prioriza sin puntuar pacientes.
-  occurrences   Int       @default(1)
+  occurrences     Int       @default(1)
   /// FAQ publicada a partir de esta propuesta, si llegó a publicarse.
-  publishedFaqId String?
-  reviewedBy    String?
-  reviewedAt    DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  publishedFaqId  String?
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  shop          Shop      @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   /// Una propuesta por tema e idioma: la misma laguna registrada dos veces incrementa
   /// `occurrences`, no crea una propuesta nueva.
@@ -536,131 +536,129 @@ model KnowledgeProposal {
 }
 
 model Shop {
-  id                     String                 @id @default(cuid())
-  name                   String
-  address                String?
-  latitude               Float?                 // Google Places coordinates
-  longitude              Float?
-  placeId                String?                // Google Places place_id
-  phoneNumber            String?                @unique
-  whatsappNumber         String?                @unique
-  whatsappEnabled        Boolean                @default(false)
-  whatsappPhoneNumber    String?                @unique
-  whatsappPhoneNumberId  String?                @unique
-  wabaId                 String?                @unique
-  whatsappProvider       WhatsAppProvider       @default(TWILIO)
-  twilioAccountSid       String?
-  twilioAuthToken        String?
+  id                        String            @id @default(cuid())
+  name                      String
+  address                   String?
+  latitude                  Float? // Google Places coordinates
+  longitude                 Float?
+  placeId                   String? // Google Places place_id
+  phoneNumber               String?           @unique
+  whatsappNumber            String?           @unique
+  whatsappEnabled           Boolean           @default(false)
+  whatsappPhoneNumber       String?           @unique
+  whatsappPhoneNumberId     String?           @unique
+  wabaId                    String?           @unique
+  whatsappProvider          WhatsAppProvider  @default(TWILIO)
+  twilioAccountSid          String?
+  twilioAuthToken           String?
   // Meta WhatsApp Business API (per-shop credentials)
-  metaAccessToken        String?
-  metaTokenExpiresAt     DateTime?
-  metaPhoneNumberId      String?
-  metaBusinessAccountId  String?
+  metaAccessToken           String?
+  metaTokenExpiresAt        DateTime?
+  metaPhoneNumberId         String?
+  metaBusinessAccountId     String?
   // Embedded Signup state tracking (added 2026-05-03)
-  metaPlatformType            MetaPlatformType?
-  coexistenceMode             Boolean    @default(false)
-  metaSubscribedFields        String[]   @default([])
-  whatsappReadyAt             DateTime?  // pasó a CONNECTED desde PENDING
-  whatsappLastHealthCheckAt   DateTime?
+  metaPlatformType          MetaPlatformType?
+  coexistenceMode           Boolean           @default(false)
+  metaSubscribedFields      String[]          @default([])
+  whatsappReadyAt           DateTime? // pasó a CONNECTED desde PENDING
+  whatsappLastHealthCheckAt DateTime?
   /// Última foto de Meta (número y cuenta) para la página «Estado de WhatsApp». Se
   /// rellena en «Comprobar ahora»; la página no consulta a Meta en cada carga.
-  whatsappStatusSnapshot      Json?
-  needsReconnect              Boolean    @default(false)
-  ownerNotificationPhone String?                // Personal number for owner notifications (E.164 format)
+  whatsappStatusSnapshot    Json?
+  needsReconnect            Boolean           @default(false)
+  ownerNotificationPhone    String? // Personal number for owner notifications (E.164 format)
 
-  plan                   Plan                   @default(TEAM)
-  shopType               ShopType               @default(DENTAL_CLINIC)
-  description            String?
-  email                  String?
-  logoUrl                String?
-  website                String?
+  plan                 Plan      @default(TEAM)
+  shopType             ShopType  @default(DENTAL_CLINIC)
+  description          String?
+  email                String?
+  logoUrl              String?
+  website              String?
   // Stripe subscription fields
-  stripeId               String?                @unique
-  stripeSubscriptionId   String?                @unique
-  stripeCustomerId       String?                @unique
-  subscriptionStatus     String?                // active, past_due, canceled, incomplete, etc.
-  currentPeriodEnd       DateTime?              // Next billing date
-  trialEnd              DateTime?              // Trial period end (if applicable)
-  gracePeriodEndsAt      DateTime?              // If past_due, suspend after this date
+  stripeId             String?   @unique
+  stripeSubscriptionId String?   @unique
+  stripeCustomerId     String?   @unique
+  subscriptionStatus   String? // active, past_due, canceled, incomplete, etc.
+  currentPeriodEnd     DateTime? // Next billing date
+  trialEnd             DateTime? // Trial period end (if applicable)
+  gracePeriodEndsAt    DateTime? // If past_due, suspend after this date
   // Founder program — first N shops get a permanent discount as a thank-you
   // for joining during launch phase. The discount applies on top of Stripe
   // billing (we apply a coupon at the customer level).
-  isFounder              Boolean                @default(false)
-  founderDiscountPct     Int                    @default(0)  // 50 = 50% off forever
-  foundedAt              DateTime?              // when they joined as a founder
+  isFounder            Boolean   @default(false)
+  founderDiscountPct   Int       @default(0) // 50 = 50% off forever
+  foundedAt            DateTime? // when they joined as a founder
 
   // Settings
-  country                String                 @default("DO")  // ISO 3166-1 alpha-2 (DO, CO, PR, etc.)
+  country              String    @default("DO") // ISO 3166-1 alpha-2 (DO, CO, PR, etc.)
   /// Momento del evento de Stripe que fijó el estado actual (T13).
   ///
   /// Los webhooks pueden llegar desordenados. Un evento anterior a esta marca se descarta:
   /// aplicarlo revertiría el estado a uno que Stripe ya superó.
-  subscriptionSyncedAt   DateTime?
+  subscriptionSyncedAt DateTime?
   /// Plan que la clínica **dice** querer (T09). Intención comercial, no permiso.
   ///
   /// `plan` es el efectivo y lo asigna el flujo de pago. Antes el alta escribía `plan`
   /// directamente desde el cuerpo de la petición: cualquiera podía pedir BUSINESS sin
   /// pagar, sin manipular nada — bastaba enviar el JSON.
-  requestedPlan          String?
-  timezone               String                 @default("America/Santo_Domingo")
-  currency               String                 @default("DOP")
-  language               String                 @default("es")
-  chatbotPersonality     String?                // Custom personality/system prompt for the chatbot
-  chatbotJerga           String?                // Local slang dictionary for the chatbot (per country)
-  chatbotModelId         String?                // AI model ID (e.g. "gpt-4.1-mini", "gemini-3-flash-preview")
-  reactivationMessage    String?                // Custom reactivation WhatsApp message template
+  requestedPlan        String?
+  timezone             String    @default("America/Santo_Domingo")
+  currency             String    @default("DOP")
+  language             String    @default("es")
+  chatbotPersonality   String? // Custom personality/system prompt for the chatbot
+  chatbotJerga         String? // Local slang dictionary for the chatbot (per country)
+  chatbotModelId       String? // AI model ID (e.g. "gpt-4.1-mini", "gemini-3-flash-preview")
+  reactivationMessage  String? // Custom reactivation WhatsApp message template
 
   // Google Calendar Integration
   /// Estado OAuth en curso (T18). Campo propio: antes se guardaba en `language`, lo que
   /// sobrescribía el idioma de la clínica con un hex aleatorio.
-  googleOauthState             String?                @unique
+  googleOauthState            String?   @unique
   /// Caducidad del state. Un state sin plazo es un vale de canje indefinido.
-  googleOauthStateExpiresAt    DateTime?
-  googleCalendarRefreshToken   String?
-  googleCalendarSyncEnabled    Boolean                @default(false)
-  googleCalendarId             String?                // Specific calendar ID (null = primary)
-  googleCalendarSyncDirection  String?                // PUSH, PULL, or BIDIRECTIONAL
+  googleOauthStateExpiresAt   DateTime?
+  googleCalendarRefreshToken  String?
+  googleCalendarSyncEnabled   Boolean   @default(false)
+  googleCalendarId            String? // Specific calendar ID (null = primary)
+  googleCalendarSyncDirection String? // PUSH, PULL, or BIDIRECTIONAL
 
   // ICS Calendar Feed (Apple Calendar, Android, Outlook)
-  icsToken                     String?                @unique
+  icsToken String? @unique
 
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  faq                    FAQ[]
-  services               Service[]
-  professionals               Professional[]
-  hours                  ShopAvailability[]
-  memberships            Membership[]
-  teams                  Team[]
-  invitations            Invitation[]
-  clients                Client[]
-  appointments           Appointment[]
-  usageStats             UsageStats[]
-  locations              Location[]
-  reminderConfig         ReminderConfig?
-  loyaltyConfig          LoyaltyConfig?
-  walkIns                WalkIn[]
-  whatsappTemplates      WhatsAppTemplate[]
-  channelIncidents       ChannelIncident[]
-  outcomeEvents          OutcomeEvent[]
-  usageReservations      UsageReservation[]
-  inboxMessages          InboxMessage[]
-  conversationNotes      ConversationNote[]
-  membershipPlans        MembershipPlan[]
-  clientMemberships      ClientMembership[]
-  botSchedule            BotSchedule?
-  ownerNotificationLogs  OwnerNotificationLog[]
-  chatbotPhraseCache     ChatbotPhraseCache[]
-  consentEvents          ConsentEvent[]
-  inboundEvents          InboundEvent[]
-  outboxMessages         OutboxMessage[]
-  administrativeCases    AdministrativeCase[]
-  handoffTasks           HandoffTask[]
-  knowledgeProposals     KnowledgeProposal[]
-  followupEnrollments    FollowupEnrollment[]
-  waitlistEntries        WaitlistEntry[]
-  slotOffers             SlotOffer[]
+  faq                   FAQ[]
+  services              Service[]
+  professionals         Professional[]
+  hours                 ShopAvailability[]
+  memberships           Membership[]
+  teams                 Team[]
+  invitations           Invitation[]
+  clients               Client[]
+  appointments          Appointment[]
+  usageStats            UsageStats[]
+  locations             Location[]
+  reminderConfig        ReminderConfig?
+  whatsappTemplates     WhatsAppTemplate[]
+  channelIncidents      ChannelIncident[]
+  outcomeEvents         OutcomeEvent[]
+  usageReservations     UsageReservation[]
+  inboxMessages         InboxMessage[]
+  conversationNotes     ConversationNote[]
+  membershipPlans       MembershipPlan[]
+  clientMemberships     ClientMembership[]
+  botSchedule           BotSchedule?
+  ownerNotificationLogs OwnerNotificationLog[]
+  chatbotPhraseCache    ChatbotPhraseCache[]
+  consentEvents         ConsentEvent[]
+  inboundEvents         InboundEvent[]
+  outboxMessages        OutboxMessage[]
+  administrativeCases   AdministrativeCase[]
+  handoffTasks          HandoffTask[]
+  knowledgeProposals    KnowledgeProposal[]
+  followupEnrollments   FollowupEnrollment[]
+  waitlistEntries       WaitlistEntry[]
+  slotOffers            SlotOffer[]
 
   @@index([shopType])
   @@index([plan])
@@ -673,22 +671,22 @@ model Team {
   shopId      String
   shop        Shop         @relation(fields: [shopId], references: [id])
   memberships Membership[]
-  
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Invitation {
-  id        String   @id @default(cuid())
-  code      String   @unique
+  id        String    @id @default(cuid())
+  code      String    @unique
   shopId    String
-  role      Role     @default(PROFESSIONAL)
+  role      Role      @default(PROFESSIONAL)
   email     String?
-  isUsed    Boolean  @default(false)
+  isUsed    Boolean   @default(false)
   expiresAt DateTime?
-  
-  shop      Shop     @relation(fields: [shopId], references: [id])
-  
+
+  shop Shop @relation(fields: [shopId], references: [id])
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -705,14 +703,14 @@ model ShopAvailability {
 }
 
 model Professional {
-  id           String         @id @default(cuid())
-  name         String
-  email        String?        @unique
-  shopId       String
-  locationId   String?        // Optional location assignment
-  userId       String?        // Link to User if they have an account
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  email      String?  @unique
+  shopId     String
+  locationId String? // Optional location assignment
+  userId     String? // Link to User if they have an account
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   appointments Appointment[]
   availability Availability[]
@@ -722,91 +720,90 @@ model Professional {
 }
 
 model Service {
-  id           String       @id @default(cuid())
-  name         String
-  description  String?
+  id               String      @id @default(cuid())
+  name             String
+  description      String?
   /// Precio en unidades menores de la moneda de la clínica (DEF-002).
   /// 1999 = RD$19.99. Entero: la coma flotante no representa decimales de base 10.
-  priceMinor   Int
-  duration     Int          // in minutes
-  bufferTime   Int          @default(0)
-  prepInstructions String?  // Health/Aesthetic prep instructions (e.g. "Fast for 8 hours")
-  serviceType  ServiceType
-  shopId       String
+  priceMinor       Int
+  duration         Int // in minutes
+  bufferTime       Int         @default(0)
+  prepInstructions String? // Health/Aesthetic prep instructions (e.g. "Fast for 8 hours")
+  serviceType      ServiceType
+  shopId           String
 
   // Optional flags
-  isActive     Boolean      @default(true)
-  isBookable   Boolean      @default(true)
+  isActive   Boolean @default(true)
+  isBookable Boolean @default(true)
 
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   appointments        Appointment[]
   appointmentServices AppointmentService[]
-  loyaltyConfigs      LoyaltyConfig[]
-  shop                Shop         @relation(fields: [shopId], references: [id])
+  shop                Shop                 @relation(fields: [shopId], references: [id])
 
   @@index([shopId, serviceType])
 }
 
 model TimeBlock {
-  id        String   @id @default(cuid())
-  name      String   // e.g., "Lunch Break"
-  type      String   
-  startTime DateTime
-  endTime   DateTime
+  id             String       @id @default(cuid())
+  name           String // e.g., "Lunch Break"
+  type           String
+  startTime      DateTime
+  endTime        DateTime
   professionalId String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  professional   Professional  @relation(fields: [professionalId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  professional   Professional @relation(fields: [professionalId], references: [id])
 }
 
 model Appointment {
-  id                  String             @id @default(cuid())
-  clientName          String
-  clientWhatsApp      String
-  professionalId           String
-  serviceId           String
-  shopId              String             // 🔒 SECURITY: Tenant isolation
-  locationId          String?            // Optional location
+  id             String            @id @default(cuid())
+  clientName     String
+  clientWhatsApp String
+  professionalId String
+  serviceId      String
+  shopId         String // 🔒 SECURITY: Tenant isolation
+  locationId     String? // Optional location
   // BOOK-02: repetir la misma idempotencyKey debe devolver la misma cita, no crear otra.
   // Único POR TENANT: dos clínicas pueden generar la misma clave sin colisionar.
-  idempotencyKey      String?
-  startTime           DateTime
-  endTime             DateTime
-  status              AppointmentStatus @default(SCHEDULED)
-  notes               String?
+  idempotencyKey String?
+  startTime      DateTime
+  endTime        DateTime
+  status         AppointmentStatus @default(SCHEDULED)
+  notes          String?
 
   // Sala de espera: cuándo llegó el paciente y cuándo se le llamó a consulta.
-  arrivedAt           DateTime?
-  calledAt            DateTime?
+  arrivedAt DateTime?
+  calledAt  DateTime?
 
   // Multi-cycle reminder tracking
-  reminder24hSentAt   DateTime?
-  reminder6hSentAt    DateTime?
-  reminder2hSentAt    DateTime?
-  reminder1hSentAt    DateTime?
+  reminder24hSentAt DateTime?
+  reminder6hSentAt  DateTime?
+  reminder2hSentAt  DateTime?
+  reminder1hSentAt  DateTime?
 
   // Payment tracking (FASE 7)
-  paidAt              DateTime?
+  paidAt          DateTime?
   /// Importe cobrado, en unidades menores (DEF-002).
-  paidAmountMinor     Int?
-  paymentMethod       String?            // CASH, CARD, TRANSFER, MEMBERSHIP
+  paidAmountMinor Int?
+  paymentMethod   String? // CASH, CARD, TRANSFER, MEMBERSHIP
 
   // Membership/pack redemption — when set, the appointment was paid with a prepaid pack
   clientMembershipId String?
   clientMembership   ClientMembership? @relation(fields: [clientMembershipId], references: [id])
 
-  googleCalendarEventId String?          // Google Calendar event ID for sync
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  googleCalendarEventId String? // Google Calendar event ID for sync
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
-  clientId       String?
-  client         Client?            @relation(fields: [clientId], references: [id])
-  service        Service            @relation(fields: [serviceId], references: [id])
-  professional        Professional            @relation(fields: [professionalId], references: [id])
-  shop           Shop               @relation(fields: [shopId], references: [id])
-  location       Location?          @relation(fields: [locationId], references: [id])
+  clientId            String?
+  client              Client?              @relation(fields: [clientId], references: [id])
+  service             Service              @relation(fields: [serviceId], references: [id])
+  professional        Professional         @relation(fields: [professionalId], references: [id])
+  shop                Shop                 @relation(fields: [shopId], references: [id])
+  location            Location?            @relation(fields: [locationId], references: [id])
   appointmentServices AppointmentService[]
 
   @@unique([shopId, idempotencyKey])
@@ -819,20 +816,20 @@ model Appointment {
 }
 
 model Client {
-  id           String        @id @default(cuid())
-  name         String?
-  phoneNumber  String        // Not unique anymore (same number can be in different shops)
-  shopId       String        // 🔒 SECURITY: Tenant isolation
-  email        String?
-  preferences  String?
-  preferredContact String?   @default("WHATSAPP")
-  isActive     Boolean       @default(true)
-  notes        String?
+  id                 String    @id @default(cuid())
+  name               String?
+  phoneNumber        String // Not unique anymore (same number can be in different shops)
+  shopId             String // 🔒 SECURITY: Tenant isolation
+  email              String?
+  preferences        String?
+  preferredContact   String?   @default("WHATSAPP")
+  isActive           Boolean   @default(true)
+  notes              String?
   /// Crédito pendiente de cobro, en unidades menores (DEF-002).
-  debtAmountMinor Int        @default(0)
-  visitCount   Int           @default(0)  // Total confirmed visits (for loyalty tracking)
-  reactivationSentAt DateTime?             // Last time a reactivation WA message was sent
-  userId       String?       // Link to User if they register
+  debtAmountMinor    Int       @default(0)
+  visitCount         Int       @default(0) // Total confirmed visits (for loyalty tracking)
+  reactivationSentAt DateTime? // Last time a reactivation WA message was sent
+  userId             String? // Link to User if they register
 
   /// Idioma que la persona prefiere, en BCP-47 (`es`, `pt-BR`, `ht`). `null` = el de la
   /// clínica. Es una preferencia **individual**: no cambia la jurisdicción ni el mercado,
@@ -847,17 +844,17 @@ model Client {
   /// puede preferir el usted igual que un dominicano el vos.
   preferredAddress String?
 
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  appointments Appointment[]
-  chatHistory  ChatHistory[]
-  shop         Shop          @relation(fields: [shopId], references: [id])
-  memberships  ClientMembership[]
-
-  @@unique([shopId, phoneNumber])  // Unique per shop
-  @@index([shopId, phoneNumber])
+  appointments  Appointment[]
+  chatHistory   ChatHistory[]
+  shop          Shop               @relation(fields: [shopId], references: [id])
+  memberships   ClientMembership[]
   consentEvents ConsentEvent[]
+
+  @@unique([shopId, phoneNumber]) // Unique per shop
+  @@index([shopId, phoneNumber])
 }
 
 model ChatHistory {
@@ -866,9 +863,9 @@ model ChatHistory {
   content     String
   phoneNumber String
   clientId    String?
-  shopId      String?  // For chatbot analytics
-  question    String?  // For analytics: original question
-  source      String?  // For analytics: faq_exact, faq_fuzzy, gemini
+  shopId      String? // For chatbot analytics
+  question    String? // For analytics: original question
+  source      String? // For analytics: faq_exact, faq_fuzzy, gemini
   createdAt   DateTime @default(now())
   client      Client?  @relation(fields: [clientId], references: [id])
 
@@ -877,14 +874,14 @@ model ChatHistory {
 }
 
 model Availability {
-  id        String   @id @default(cuid())
+  id             String       @id @default(cuid())
   professionalId String
-  dayOfWeek Int
-  startTime String
-  endTime   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  professional   Professional  @relation(fields: [professionalId], references: [id])
+  dayOfWeek      Int
+  startTime      String
+  endTime        String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  professional   Professional @relation(fields: [professionalId], references: [id])
 }
 
 /// Respuesta aprobada que el agente puede servir a un paciente (T23).
@@ -893,28 +890,28 @@ model Availability {
 /// pregunta. Por eso tiene ciclo de aprobación, autor y versión — «no aprendizaje
 /// automático de conversaciones sin revisión» (T23).
 model FAQ {
-  id        String   @id @default(cuid())
-  question  String
-  answer    String
-  shopId    String
+  id                     String    @id @default(cuid())
+  question               String
+  answer                 String
+  shopId                 String
   /// draft | pending_review | approved | archived
   /// Solo `approved` se sirve al paciente.
-  status    String   @default("draft")
+  status                 String    @default("draft")
   /// Quién redactó la versión vigente.
-  authorId  String?
+  authorId               String?
   /// Quién la aprobó. Null mientras no esté aprobada.
-  approvedById String?
-  approvedAt   DateTime?
+  approvedById           String?
+  approvedAt             DateTime?
   /// Revisión clínica: obligatoria si el contenido roza lo asistencial.
   /// Se marca al aprobar, no se infiere del texto.
-  clinicalReviewRequired Boolean @default(false)
+  clinicalReviewRequired Boolean   @default(false)
   /// Caducidad de la aprobación. Un horario aprobado hace tres años puede ser falso.
-  expiresAt DateTime?
+  expiresAt              DateTime?
   /// Se incrementa en cada cambio de contenido. Permite saber qué versión se sirvió.
-  revision  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  shop      Shop     @relation(fields: [shopId], references: [id])
+  revision               Int       @default(1)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  shop                   Shop      @relation(fields: [shopId], references: [id])
 
   @@index([shopId, status])
 }
@@ -924,88 +921,88 @@ model FAQ {
 /// Sin historial no se puede responder a «¿qué le dijimos exactamente en marzo?», que es
 /// justo la pregunta que importa cuando alguien reclama.
 model FAQRevision {
-  id        String   @id @default(cuid())
-  faqId     String
-  shopId    String   // 🔒 SECURITY: Tenant isolation
-  revision  Int
-  question  String
-  answer    String
-  status    String
-  authorId  String?
+  id           String   @id @default(cuid())
+  faqId        String
+  shopId       String // 🔒 SECURITY: Tenant isolation
+  revision     Int
+  question     String
+  answer       String
+  status       String
+  authorId     String?
   approvedById String?
-  createdAt DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   @@unique([faqId, revision])
   @@index([shopId, faqId])
 }
 
 model UsageStats {
-  id                String   @id @default(cuid())
-  shopId            String
-  month             String   // Format: "2024-02"
-  appointmentsCreated Int    @default(0)
-  whatsappMessagesSent  Int  @default(0)
-  professionalsCount   Int   @default(0)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  shopId               String
+  month                String // Format: "2024-02"
+  appointmentsCreated  Int      @default(0)
+  whatsappMessagesSent Int      @default(0)
+  professionalsCount   Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  shop              Shop     @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 
   @@unique([shopId, month])
   @@index([shopId, month])
 }
 
 model Location {
-  id              String       @id @default(cuid())
-  name            String
-  address         String?
-  latitude        Float?
-  longitude       Float?
-  placeId         String?
-  phoneNumber     String?
-  whatsappNumber  String?
-  shopId          String
-  timezone        String       @default("America/Santo_Domingo")
+  id             String  @id @default(cuid())
+  name           String
+  address        String?
+  latitude       Float?
+  longitude      Float?
+  placeId        String?
+  phoneNumber    String?
+  whatsappNumber String?
+  shopId         String
+  timezone       String  @default("America/Santo_Domingo")
 
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  shop            Shop         @relation(fields: [shopId], references: [id])
-  professionals        Professional[]
-  appointments    Appointment[]
+  shop          Shop           @relation(fields: [shopId], references: [id])
+  professionals Professional[]
+  appointments  Appointment[]
 
   @@index([shopId])
 }
 
 model ShopWhatsappSettings {
-  id                String    @id @default(cuid())
-  shopId            String    @unique
-  phoneNumber       String
-  isVerified        Boolean   @default(false)
-  verificationCode  String?
-  codeExpiresAt     DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id               String    @id @default(cuid())
+  shopId           String    @unique
+  phoneNumber      String
+  isVerified       Boolean   @default(false)
+  verificationCode String?
+  codeExpiresAt    DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 }
 
 model WhatsAppConversation {
-  id              String   @id @default(cuid())
-  phoneNumber     String
-  shopId          String
-  phase           String   @default("greeting") // greeting | booking | confirming | done
-  stateJson       String   // JSON blob with ConversationState fields
-  lastActivityAt  DateTime @default(now())
+  id             String   @id @default(cuid())
+  phoneNumber    String
+  shopId         String
+  phase          String   @default("greeting") // greeting | booking | confirming | done
+  stateJson      String // JSON blob with ConversationState fields
+  lastActivityAt DateTime @default(now())
 
   // Bot/Human control
-  controlMode     String    @default("BOT")  // BOT | HUMAN | BOT_PAUSED
-  humanTookOverAt DateTime?
-  humanTakerId    String?   // userId of staff who took control (or null if via WA echo)
-  botResumesAt    DateTime? // when control auto-reverts to BOT
-  takeoverReason  String?   // 'manual_reply' | 'client_request' | 'sentiment' | 'specific_pro' | 'dashboard'
+  controlMode           String    @default("BOT") // BOT | HUMAN | BOT_PAUSED
+  humanTookOverAt       DateTime?
+  humanTakerId          String? // userId of staff who took control (or null if via WA echo)
+  botResumesAt          DateTime? // when control auto-reverts to BOT
+  takeoverReason        String? // 'manual_reply' | 'client_request' | 'sentiment' | 'specific_pro' | 'dashboard'
   closedAutoReplySentAt DateTime? // last time we sent the off-hours courtesy reply (rate-limit per 24h)
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([phoneNumber, shopId])
   @@index([shopId])
@@ -1024,12 +1021,12 @@ model WhatsAppConversation {
  */
 model SystemLog {
   id        String   @id @default(cuid())
-  type      String   // e.g. 'shop.created', 'wa.connected', 'cron.failed', 'template.rejected'
+  type      String // e.g. 'shop.created', 'wa.connected', 'cron.failed', 'template.rejected'
   severity  String   @default("info") // info | warn | error
   shopId    String?
   userId    String?
-  message   String?  // Short human-readable summary
-  payload   String?  // JSON-stringified extra data
+  message   String? // Short human-readable summary
+  payload   String? // JSON-stringified extra data
   createdAt DateTime @default(now())
 
   @@index([type, createdAt])
@@ -1041,20 +1038,19 @@ model SystemLog {
 /**
  * Track every LLM agent tool call. Used by the admin observability panel
  * to surface usage, error rates, latency, drop-off in the booking funnel.
- *
  * Volume: ~2-4 rows per chatbot conversation. Cleanup cron deletes rows
  * older than 30 days to keep the table fast.
  */
 model ToolCall {
   id            String   @id @default(cuid())
-  toolName      String   // e.g. 'find_available_slots'
+  toolName      String // e.g. 'find_available_slots'
   shopId        String?
-  phoneNumber   String?  // masked or hashed if needed for privacy
-  status        String   // 'success' | 'error'
-  errorCode     String?  // e.g. 'service_not_confirmed_by_client'
+  phoneNumber   String? // masked or hashed if needed for privacy
+  status        String // 'success' | 'error'
+  errorCode     String? // e.g. 'service_not_confirmed_by_client'
   durationMs    Int
-  inputPreview  String?  // JSON, truncated to ~500 chars
-  outputPreview String?  // JSON, truncated to ~500 chars
+  inputPreview  String? // JSON, truncated to ~500 chars
+  outputPreview String? // JSON, truncated to ~500 chars
   createdAt     DateTime @default(now())
 
   @@index([toolName, createdAt])
@@ -1068,15 +1064,15 @@ model ToolCall {
  */
 model CronRun {
   id            String    @id @default(cuid())
-  name          String    // 'reminders', 'walkin-notify', etc
+  name          String // 'reminders', 'walkin-notify', etc
   startedAt     DateTime
   finishedAt    DateTime?
   durationMs    Int?
-  status        String    // 'success' | 'partial' | 'failed' | 'running'
+  status        String // 'success' | 'partial' | 'failed' | 'running'
   itemsSent     Int       @default(0)
   itemsErrors   Int       @default(0)
   itemsDeferred Int       @default(0)
-  details       String?   // JSON details (per-cycle counts, error messages)
+  details       String? // JSON details (per-cycle counts, error messages)
   errorMessage  String?
 
   @@index([name, startedAt])
@@ -1095,20 +1091,20 @@ model ReminderConfig {
   // Times in "HH:mm" 24h format, interpreted in the shop's timezone.
   // If start < end → window is same-day (e.g. 21:00→23:00).
   // If start > end → window wraps midnight (e.g. 21:00→08:00, the typical case).
-  quietHoursEnabled  Boolean  @default(true)
-  quietHoursStart    String   @default("21:00")
-  quietHoursEnd      String   @default("08:00")
+  quietHoursEnabled  Boolean @default(true)
+  quietHoursStart    String  @default("21:00")
+  quietHoursEnd      String  @default("08:00")
   // Days of week where NO reminders go out at all (0=Sunday, 6=Saturday).
   // Stored as JSON array of integers because Prisma SQLite doesn't support int[].
-  quietDaysJson      String   @default("[]")
+  quietDaysJson      String  @default("[]")
   // If true, allow 2h/1h urgent reminders to bypass quiet hours
   // (because they fire right before the appointment, often a needed nudge).
-  allowUrgentInQuiet Boolean  @default(false)
+  allowUrgentInQuiet Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  shop      Shop    @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 }
 
 // ==========================================
@@ -1116,65 +1112,19 @@ model ReminderConfig {
 // ==========================================
 
 model AppointmentService {
-  id            String      @id @default(cuid())
+  id            String   @id @default(cuid())
   appointmentId String
   serviceId     String
   /// Precio de la línea en unidades menores (DEF-002).
   priceMinor    Int
-  duration      Int         // minutes
-  createdAt     DateTime    @default(now())
+  duration      Int // minutes
+  createdAt     DateTime @default(now())
 
-  appointment   Appointment @relation(fields: [appointmentId], references: [id])
-  service       Service     @relation(fields: [serviceId], references: [id])
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  service     Service     @relation(fields: [serviceId], references: [id])
 
   @@unique([appointmentId, serviceId])
   @@index([appointmentId])
-}
-
-// ==========================================
-// FASE 6: Walk-in Queue
-// ==========================================
-
-model WalkIn {
-  id             String    @id @default(cuid())
-  shopId         String
-  clientName     String
-  serviceId      String?
-  professionalId      String?
-  whatsappNumber String?   // Para notificación automática 15 min antes
-  arrivedAt      DateTime  @default(now())
-  servedAt       DateTime?
-  estimatedEnd   DateTime? // Calculado al agregar: arrivedAt + suma de duraciones previas
-  notifiedAt     DateTime? // Cuando se envió la notificación de "15 min"
-  status         String    @default("WAITING") // WAITING | IN_PROGRESS | DONE | LEFT
-  position       Int
-  notes          String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  shop           Shop      @relation(fields: [shopId], references: [id])
-
-  @@index([shopId, status])
-  @@index([shopId, arrivedAt])
-}
-
-// ==========================================
-// LOYALTY PROGRAM (simple visit counter)
-// ==========================================
-
-model LoyaltyConfig {
-  id                  String   @id @default(cuid())
-  shopId              String   @unique
-  enabled             Boolean  @default(false)
-  visitsRequired      Int      @default(5)
-  rewardLabel         String   @default("un servicio gratis")  // Display name (synced from rewardService.name)
-  rewardServiceId     String?                       // FK to the reward Service
-  countMembershipVisits Boolean @default(true)      // Do bond-redeemed visits count for loyalty?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-
-  shop                Shop     @relation(fields: [shopId], references: [id])
-  rewardService       Service? @relation(fields: [rewardServiceId], references: [id])
 }
 
 // ==========================================
@@ -1182,30 +1132,30 @@ model LoyaltyConfig {
 // ==========================================
 
 model WhatsAppTemplate {
-  id                String           @id @default(cuid())
-  shopId            String
-  shop              Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
-  name              String
-  language          String           @default("es")
-  category          String           // UTILITY | MARKETING | AUTHENTICATION
-  bodyText          String           // Template body with {{1}} variables
-  variables         Json?            // Default variable values {"1": "Cliente", "2": "hora"}
+  name      String
+  language  String @default("es")
+  category  String // UTILITY | MARKETING | AUTHENTICATION
+  bodyText  String // Template body with {{1}} variables
+  variables Json? // Default variable values {"1": "Cliente", "2": "hora"}
 
   // Provider-specific IDs
-  twilioContentSid  String?          // Twilio HX... SID
-  metaTemplateId    String?          // Meta numeric template ID
+  twilioContentSid String? // Twilio HX... SID
+  metaTemplateId   String? // Meta numeric template ID
 
   // Approval tracking
-  provider          WhatsAppProvider @default(META)
-  status            String           @default("DRAFT") // DRAFT | PENDING | APPROVED | REJECTED | PAUSED | DEPRECATED
-  rejectionReason   String?
+  provider        WhatsAppProvider @default(META)
+  status          String           @default("DRAFT") // DRAFT | PENDING | APPROVED | REJECTED | PAUSED | DEPRECATED
+  rejectionReason String?
 
   // Template purpose mapping
-  purpose           String?          // appointment_reminder, new_booking, walkin_notification, reactivation, etc.
+  purpose String? // appointment_reminder, new_booking, walkin_notification, reactivation, etc.
 
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([shopId, name, language])
   @@index([shopId, purpose])
@@ -1216,13 +1166,13 @@ model WhatsAppTemplate {
 // ==========================================
 
 model OtpCode {
-  id           String    @id @default(cuid())
-  phoneNumber  String    // E.164 format: +18091234567
-  code         String    // 6-digit code
-  expiresAt    DateTime  @default(dbgenerated("NOW() + interval '5 minutes'"))
-  verifiedAt   DateTime?
-  attempts     Int       @default(0)
-  createdAt    DateTime  @default(now())
+  id          String    @id @default(cuid())
+  phoneNumber String // E.164 format: +18091234567
+  code        String // 6-digit code
+  expiresAt   DateTime  @default(dbgenerated("NOW() + interval '5 minutes'"))
+  verifiedAt  DateTime?
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now())
 
   @@index([phoneNumber, expiresAt])
 }
@@ -1235,42 +1185,42 @@ model OtpCode {
 // ==========================================
 
 model MembershipPlan {
-  id                   String              @id @default(cuid())
-  shopId               String              // 🔒 Tenant isolation
-  name                 String              // "Pack 5 Cortes"
+  id                   String   @id @default(cuid())
+  shopId               String // 🔒 Tenant isolation
+  name                 String // "Pack 5 Cortes"
   description          String?
-  totalServices        Int                 // 5
+  totalServices        Int // 5
   /// Precio de referencia en unidades menores (DEF-002). No se cobra aquí.
   priceMinor           Int
-  validityDays         Int?                // null = never expires
-  applicableServiceIds String[]            @default([]) // empty = covers all services
-  active               Boolean             @default(true)
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  validityDays         Int? // null = never expires
+  applicableServiceIds String[] @default([]) // empty = covers all services
+  active               Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  shop                 Shop                @relation(fields: [shopId], references: [id])
-  assignments          ClientMembership[]
+  shop        Shop               @relation(fields: [shopId], references: [id])
+  assignments ClientMembership[]
 
   @@index([shopId, active])
 }
 
 model ClientMembership {
-  id                String              @id @default(cuid())
-  shopId            String              // 🔒 Tenant isolation
+  id                String    @id @default(cuid())
+  shopId            String // 🔒 Tenant isolation
   clientId          String
   planId            String
   servicesRemaining Int
-  startedAt         DateTime            @default(now())
+  startedAt         DateTime  @default(now())
   expiresAt         DateTime?
-  status            String              @default("ACTIVE") // ACTIVE | EXPIRED | EXHAUSTED | CANCELED
+  status            String    @default("ACTIVE") // ACTIVE | EXPIRED | EXHAUSTED | CANCELED
   notes             String?
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  shop              Shop                @relation(fields: [shopId], references: [id])
-  client            Client              @relation(fields: [clientId], references: [id])
-  plan              MembershipPlan      @relation(fields: [planId], references: [id])
-  appointments      Appointment[]
+  shop         Shop           @relation(fields: [shopId], references: [id])
+  client       Client         @relation(fields: [clientId], references: [id])
+  plan         MembershipPlan @relation(fields: [planId], references: [id])
+  appointments Appointment[]
 
   @@index([shopId, status])
   @@index([clientId, status])
@@ -1281,36 +1231,36 @@ model ClientMembership {
 // ==========================================
 
 model BotSchedule {
-  id              String   @id @default(cuid())
-  shopId          String   @unique
+  id                     String   @id @default(cuid())
+  shopId                 String   @unique
   // ALWAYS         — bot replies 24/7 (default)
   // OFF_HOURS      — bot only replies when shop is CLOSED (per ShopAvailability)
   // BUSINESS_HOURS — bot only replies during opening hours
   // CUSTOM         — bot replies only inside customWindows
   // DISABLED       — bot never replies (human-only)
-  mode            String   @default("ALWAYS")
+  mode                   String   @default("ALWAYS")
   // [{ day: 0-6 (Sun=0), start: 'HH:mm', end: 'HH:mm' }]
-  customWindows   Json?
+  customWindows          Json?
   // Optional courtesy auto-reply when bot is silenced by schedule
-  closedAutoReply String?
-  closedAutoReplyEnabled Boolean @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  closedAutoReply        String?
+  closedAutoReplyEnabled Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
-  shop            Shop     @relation(fields: [shopId], references: [id])
+  shop Shop @relation(fields: [shopId], references: [id])
 }
 
 // ==========================================
 // OWNER NOTIFICATION LOG — dedup + audit
 // ==========================================
 model OwnerNotificationLog {
-  id        String   @id @default(cuid())
-  shopId    String
-  type      String   // new_booking | cancellation | sentiment_escalation | morning_digest | evening_digest
-  refId     String?  // appointmentId or phoneNumber for dedup
-  sentAt    DateTime @default(now())
+  id     String   @id @default(cuid())
+  shopId String
+  type   String // new_booking | cancellation | sentiment_escalation | morning_digest | evening_digest
+  refId  String? // appointmentId or phoneNumber for dedup
+  sentAt DateTime @default(now())
 
-  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@index([shopId, type, sentAt])
 }
@@ -1322,12 +1272,12 @@ model OwnerNotificationLog {
 model ChatbotPhraseCache {
   id              String   @id @default(cuid())
   shopId          String
-  baseTextHash    String   // sha1 of the base text we asked the LLM to rewrite
-  personalityHash String   // sha1 of (chatbotPersonality + chatbotJerga)
+  baseTextHash    String // sha1 of the base text we asked the LLM to rewrite
+  personalityHash String // sha1 of (chatbotPersonality + chatbotJerga)
   rewritten       String   @db.Text
   createdAt       DateTime @default(now())
 
-  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@unique([shopId, baseTextHash, personalityHash])
   @@index([shopId, createdAt])
@@ -1344,37 +1294,37 @@ model ChatbotPhraseCache {
 /// chequeo posterior comprueba que la causa concreta desapareció. Cerrar «porque ya han
 /// pasado unas horas» es declarar resuelto algo que no se ha mirado.
 model ChannelIncident {
-  id            String    @id @default(cuid())
-  shopId        String
-  shop          Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   /// token_revoked | number_restricted | template_rejected | transport_down |
   /// subscription_lost | payment_missing | not_verified
-  cause         String
+  cause    String
   /// critical | warning
-  severity      String
+  severity String
 
   /// Qué número y qué sede. Sin esto, una clínica con dos sedes no sabe cuál está caída.
   phoneNumberId String?
   displayPhone  String?
 
   /// Qué hacer. Una causa sin acción deja a la clínica mirando un error rojo.
-  action        String
+  action String
   /// Detalle técnico para soporte. No se muestra al usuario final.
-  detail        String?
+  detail String?
 
   /// Cuántos chequeos consecutivos la han visto. Distingue un parpadeo de un corte.
-  occurrences   Int       @default(1)
-  firstSeenAt   DateTime  @default(now())
-  lastSeenAt    DateTime  @default(now())
+  occurrences Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
 
   /// Nulo mientras está abierto.
-  resolvedAt    DateTime?
+  resolvedAt DateTime?
   /// Qué comprobación lo cerró. Un incidente cerrado sin evidencia es un incidente oculto.
-  resolvedBy    String?
+  resolvedBy String?
 
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   /// «Un solo incidente abierto por clínica, causa y número» se impone con un índice
   /// parcial `WHERE "resolvedAt" IS NULL` en la migración, por el mismo motivo que en
@@ -1398,20 +1348,20 @@ model ChannelIncident {
 /// reembolso, una cita que se anula o un cobro mal imputado cambian la métrica dejando
 /// rastro de que cambiaron.
 model OutcomeEvent {
-  id          String   @id @default(cuid())
-  shopId      String
-  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   /// request | intervention | booking | attendance | payment
-  kind        String
+  kind String
 
   /// Qué fila lo originó: appointment | case | slot_offer | followup | conversation
-  sourceType  String
-  sourceId    String
+  sourceType String
+  sourceId   String
 
   /// Cuándo ocurrió el hecho, no cuándo se registró. Un recuento por mes necesita la
   /// fecha del hecho: registrar ayer un cobro de la semana pasada no lo mueve de semana.
-  occurredAt  DateTime
+  occurredAt DateTime
 
   /// Importe en unidades menores (DEF-002). Solo en `payment`, y solo **cobrado**: un
   /// presupuesto no es un ingreso.
@@ -1420,14 +1370,14 @@ model OutcomeEvent {
 
   /// Coste variable imputable a este evento, en unidades menores. Null significa
   /// **desconocido**, no cero: un coste que no se sabe se muestra como incompleto.
-  costMinor   Int?
+  costMinor Int?
 
   /// Correcciones. No se borra el evento: se anula dejando constancia.
-  correctedAt     DateTime?
+  correctedAt      DateTime?
   correctionReason String?
-  correctedBy     String?
+  correctedBy      String?
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 
   /// Un hecho por origen y tipo. Es lo que impide que un mensaje repetido cuente dos
   /// veces, y lo que permite reprocesar sin duplicar.
@@ -1447,21 +1397,21 @@ model OutcomeEvent {
 /// cual —sin inventarle autor ni recibos que nunca existieron— y esta tabla empieza vacía.
 /// Fabricar un autor para mensajes antiguos sería peor que no tenerlo: parecería un dato.
 model InboxMessage {
-  id             String   @id @default(cuid())
-  shopId         String   // 🔒 Obligatorio, al revés que en ChatHistory
-  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id             String @id @default(cuid())
+  shopId         String // 🔒 Obligatorio, al revés que en ChatHistory
+  shop           Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
   conversationId String
 
   /// patient | ai | staff | system
   ///
   /// `system` son avisos de la propia plataforma («la ventana de 24 h se cerró»), no
   /// mensajes que el paciente reciba.
-  actorKind      String
+  actorKind String
   /// Identifica a la persona cuando `actorKind` es `staff`. Null en los demás.
-  actorId        String?
+  actorId   String?
 
   /// inbound | outbound
-  direction      String
+  direction String
 
   /// Id que devuelve Meta. Único por clínica: es lo que permite reconciliar recibos sin
   /// confiar en que el proveedor no repita entre cuentas.
@@ -1479,7 +1429,7 @@ model InboxMessage {
   ///
   /// `unknown` es un estado real, no un hueco: cuando se pierde el ACK no se sabe si
   /// llegó. Mostrarlo como fallido invita a reenviar algo que quizá ya se entregó.
-  deliveryStatus String?  @default("sent")
+  deliveryStatus String? @default("sent")
   failureReason  String?
 
   /// Marcas del proveedor. **Nulas mientras no haya recibo real**: el plan prohíbe
@@ -1505,9 +1455,9 @@ model InboxMessage {
 /// Tampoco entra en el contexto del bot por defecto: las notas dicen cosas como «llamó tres
 /// veces, está molesto», que es exactamente lo que no debe llegar al modelo.
 model ConversationNote {
-  id             String   @id @default(cuid())
+  id             String @id @default(cuid())
   shopId         String
-  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop           Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
   conversationId String
 
   authorId String
@@ -1527,7 +1477,7 @@ model ConversationNote {
 /// confundirlas: que una recepcionista abra la conversación no significa que el paciente
 /// haya leído nada, ni al revés.
 model InboxReadCursor {
-  id             String   @id @default(cuid())
+  id             String @id @default(cuid())
   shopId         String
   conversationId String
   userId         String
@@ -1552,14 +1502,14 @@ model InboxReadCursor {
 /// La fila registra el ciclo de vida: reservada → confirmada (se usó) o soltada (no llegó
 /// a usarse, y la unidad vuelve al contador).
 model UsageReservation {
-  id          String    @id @default(cuid())
-  shopId      String
-  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   /// `YYYY-MM`. Misma clave de periodo que `UsageStats`.
-  month       String
+  month String
   /// whatsapp_message | appointment
-  kind        String
+  kind  String
 
   /// Idempotencia: el mismo id no consume dos unidades. La outbox reintenta, y un
   /// reintento no es un mensaje nuevo.
@@ -1571,7 +1521,7 @@ model UsageReservation {
   /// No se usó; la unidad volvió al contador.
   releasedAt  DateTime?
 
-  createdAt   DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   @@index([shopId, month, kind])
   @@index([shopId, operationId])

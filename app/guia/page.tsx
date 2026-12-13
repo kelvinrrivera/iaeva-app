@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import {
   Calendar, MessageSquare, Users, Settings, BarChart3, Clock, CreditCard,
   Bell, UserPlus, Stethoscope, Store, Smartphone, Sparkles, ListOrdered,
-  Mic, ShieldCheck, Star, HelpCircle, Zap, Ticket,
+  Mic, ShieldCheck, HelpCircle, Zap, Ticket,
   Bot, BellRing, CalendarCheck,
 } from 'lucide-react';
 
@@ -73,11 +73,10 @@ export default function GuiaPage() {
     { id: 'calendar-sync', label: 'Google Calendar', icon: CalendarCheck },
     { id: 'recordatorios', label: 'Recordatorios', icon: Bell },
     { id: 'notificaciones-dueno', label: 'Alertas al Dueño', icon: BellRing },
-    { id: 'walkins', label: 'Sala de espera', icon: ListOrdered },
+    { id: 'sala-de-espera', label: 'Sala de espera', icon: ListOrdered },
     { id: 'clientes', label: 'Clientes', icon: Users },
     { id: 'equipo', label: 'Equipo', icon: UserPlus },
     { id: 'finanzas', label: 'Finanzas y Cobros', icon: CreditCard },
-    { id: 'fidelidad', label: 'Fidelidad', icon: Star },
     { id: 'membresias', label: 'Membresías y Bonos', icon: Ticket },
     { id: 'analiticas', label: 'Analíticas', icon: BarChart3 },
     { id: 'planes', label: 'Planes', icon: Zap },
@@ -397,7 +396,7 @@ export default function GuiaPage() {
               </p>
               <ul className="list-disc pl-6 space-y-2">
                 <li><strong>Nombre:</strong> tal como lo verá tu paciente en WhatsApp (ej: "Limpieza dental", "Consulta general").</li>
-                <li><strong>Precio:</strong> en pesos dominicanos (RD$). El cliente lo ve en la conversación.</li>
+                <li><strong>Precio:</strong> en la moneda de tu clínica. El asistente lo usa al responder por WhatsApp.</li>
                 <li><strong>Duración:</strong> 15, 30, 45, 60, 90 o 120 minutos. Define los bloques del calendario.</li>
                 <li><strong>Categoría/Tipo:</strong> ayuda al chatbot a entender qué servicios ofrecer ante cada consulta.</li>
               </ul>
@@ -515,7 +514,7 @@ export default function GuiaPage() {
               </Note>
             </FeatureSection>
 
-            <FeatureSection id="walkins" title="Sala de espera" icon={ListOrdered}>
+            <FeatureSection id="sala-de-espera" title="Sala de espera" icon={ListOrdered}>
               <p>
                 La <strong>Sala de espera</strong> muestra las citas de hoy en tres columnas: por llegar,
                 en sala y en consulta. Recepción marca cada paso con un botón y todo queda reflejado en la agenda.
@@ -538,7 +537,7 @@ export default function GuiaPage() {
                 <li>Datos de contacto (nombre, WhatsApp, email opcional).</li>
                 <li>Frecuencia de visitas y servicios preferidos.</li>
                 <li>Número de no-shows acumulados.</li>
-                <li>Saldo de deuda pendiente (si alguna cita quedó como "Fía").</li>
+                <li>Saldo pendiente (si alguna cita quedó como «Pendiente de pago»).</li>
                 <li>Acción de <strong>"Reactivar"</strong>: enviar un mensaje a clientes que no han venido en X días.</li>
               </ul>
             </FeatureSection>
@@ -573,7 +572,7 @@ export default function GuiaPage() {
                   <ul className="list-disc pl-6 mt-1 space-y-1">
                     <li><strong>Efectivo, Tarjeta, Transferencia:</strong> cobro inmediato.</li>
                     <li><strong>Membresía:</strong> descuenta un servicio del bono activo del cliente.</li>
-                    <li><strong>Deuda (Fía):</strong> el cliente no paga hoy — el saldo se acumula en su perfil y lo ves en Clientes.</li>
+                    <li><strong>Pendiente de pago:</strong> no paga hoy; el saldo se acumula en su ficha y lo ves en la lista de pacientes.</li>
                   </ul>
                 </li>
                 <li>Listo — queda reflejado en el dashboard del día y en las analíticas.</li>
@@ -583,19 +582,6 @@ export default function GuiaPage() {
                 En el panel principal ves total cobrado del día, citas pendientes de cobro y desglose por
                 método de pago — útil para cuadrar caja al cierre.
               </p>
-            </FeatureSection>
-
-            <FeatureSection id="fidelidad" title="Programa de Fidelidad" icon={Star}>
-              <p>
-                Premia a tus clientes recurrentes automáticamente. Configura un programa simple en
-                <strong> Ajustes → Fidelidad</strong>:
-              </p>
-              <ul className="list-disc pl-6 space-y-2 mt-3">
-                <li><strong>Visitas requeridas:</strong> ej. "cada 5 visitas".</li>
-                <li><strong>Recompensa:</strong> elige qué servicio se incluye (ej. "Limpieza dental incluida").</li>
-                <li>El sistema lleva la cuenta automática — cuando el cliente completa las visitas requeridas, recibe una notificación por WhatsApp diciéndole que ganó su recompensa.</li>
-                <li>La próxima vez que venga, marcas la cita con el servicio de recompensa y el sistema lo registra como canjeado.</li>
-              </ul>
             </FeatureSection>
 
             <FeatureSection id="membresias" title="Membresías y Bonos" icon={Ticket}>

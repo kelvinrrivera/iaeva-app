@@ -13,7 +13,6 @@ export const PURPOSE_LABELS: Record<string, string> = {
   appointment_reminder_2h: 'Recordatorio 2h',
   appointment_reminder_1h: 'Recordatorio 1h',
   appointment_confirmed: 'Confirmacion de cita',
-  walkin_notification: 'Turno walk-in',
   new_booking: 'Nueva reserva (admin)',
   cancellation: 'Cancelacion',
   reactivation: 'Reactivacion de cliente',

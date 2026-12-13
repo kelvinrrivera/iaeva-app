@@ -75,7 +75,7 @@ export default async function DashboardLayout({
             items: [
                 { name: "Resumen", iconName: "LayoutDashboard", href: "/dashboard", roles: LEADS, minPlan: "SOLO" },
                 { name: "Agenda", iconName: "Calendar", href: "/dashboard/calendar", roles: ALL, minPlan: "SOLO" },
-                { name: "Sala de espera", iconName: "ListOrdered", href: "/dashboard/walkins", roles: ALL, minPlan: "SOLO" },
+                { name: "Sala de espera", iconName: "ListOrdered", href: "/dashboard/sala-de-espera", roles: ALL, minPlan: "SOLO" },
                 // Bandeja (T47). También PROFESSIONAL: quien atiende necesita poder responder.
                 { name: "Conversaciones", iconName: "Inbox", href: "/dashboard/inbox", roles: ALL, minPlan: "SOLO" },
             ],

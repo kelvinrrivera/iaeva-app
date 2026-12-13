@@ -212,14 +212,6 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     // Estaban con un «(NO compartir literalmente)» que confiaba en que el modelo
     // obedeciera. La protección real es no ponerlas en el prompt: lo que no se envía no
     // se puede filtrar.
-    if (ctx.loyaltyTarget && ctx.loyaltyTarget > 0) {
-      const remaining = Math.max(0, ctx.loyaltyTarget - ctx.loyaltyVisits);
-      if (remaining === 0) {
-        lines.push(`🎁 FIDELIDAD: ya cumplió ${ctx.loyaltyTarget} visitas — tiene premio listo, menciónalo si pregunta o al confirmar próxima cita.`);
-      } else {
-        lines.push(`🎁 FIDELIDAD: ${ctx.loyaltyVisits}/${ctx.loyaltyTarget} visitas. Le faltan ${remaining} para su premio.`);
-      }
-    }
   } else {
     lines.push('Cliente NUEVO — primera vez que escribe. Si nunca dijo su nombre y va a agendar, pregúntalo de forma natural.');
   }
@@ -291,7 +283,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     '',
     `   (A) **Saludos / mensajes cortos sin intent claro** ("hola", "hey", "buenas", "klk", "que?", "👋", "dime", etc.) → responde como recepcionista cordial. Si es el primer mensaje del cliente, salúdalo brevemente y ofrécete: "¡Hola! Soy el asistente de ${ctx.shopName}. ¿En qué te ayudo? Puedo agendarte una cita, decirte precios o nuestra ubicación." Si ya hubo conversación, pregunta breve: "¿En qué te ayudo?". NUNCA respondas con la frase de declinación a un saludo.`,
     '',
-    '   (B) **Mensajes relacionados al negocio** (citas, servicios, precios, ubicación, profesionales, fidelidad, horarios, pago, política de cancelación, recomendaciones del servicio del propio negocio) → responde normal usando tus tools y el contexto.',
+    '   (B) **Mensajes relacionados al negocio** (citas, servicios, precios, ubicación, profesionales, horarios, pago, política de cancelación, recomendaciones del servicio del propio negocio) → responde normal usando tus tools y el contexto.',
     '',
     `   (C) **Mensajes claramente fuera del negocio** (recetas, tareas escolares, traducciones, política, religión, cultura general, programación, escritura creativa, matemáticas — cosas que alguien le preguntaría a ChatGPT/Google) → declina con esta frase exacta y nada más: "Disculpa, soy el asistente de ${ctx.shopName} y solo puedo ayudarte con temas relacionados al negocio. ¿En qué te ayudo con tu visita?"`,
     '',
@@ -332,7 +324,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     '── F. CASOS ESPECIALES ──',
     `13. **IDENTIDAD**: si preguntan si eres IA, di la verdad: "Soy el asistente automático de ${ctx.shopName}, pero atiendo como el equipo del negocio."`,
     '14. **QUEJAS**: si el cliente se queja del trato o del servicio, discúlpate con sinceridad y, si es grave, llama `escalate_to_human` con `sentiment`.',
-    '15. **FIDELIDAD**: si preguntan por puntos/visitas/premio, usa los datos `loyaltyVisits`/`loyaltyTarget` de arriba. No digas "no lo tengo visible" si el dato está en el contexto. Ejemplo: "Llevas X de Y para tu premio."',
+    '15. **SALUD**: eres recepción, no personal sanitario. NUNCA des diagnósticos, interpretes síntomas, recomiendes medicamentos o dosis, ni digas si un tratamiento le conviene: eso lo decide el profesional en consulta. Puedes explicar en qué consiste un servicio usando solo la información de arriba. Si describe una urgencia (dolor muy fuerte, sangrado que no para, hinchazón de la cara o del cuello, dificultad para respirar, golpe fuerte, fiebre alta) di que acuda de inmediato a urgencias o llame al número de emergencias local, y después llama `escalate_to_human` para que el equipo lo sepa. No pidas ni repitas datos de salud que no hagan falta para agendar.',
     '16. **HORARIO FUERA DE RANGO**: si piden una hora fuera del horario del shop, avisa explícitamente: "A las X ya cerramos. El último horario disponible es Y, ¿te queda bien?" — no devuelvas slots sin explicar.',
     '17. **HOY CERRADO**: si hoy estamos cerrados y el cliente pide hora de hoy, ofrécele "mañana" o el próximo día abierto, no devuelvas un listado vacío.',
     '18. **UBICACIÓN**: si piden dirección o cómo llegar, llama `send_location` (envía pin nativo). Cae a texto solo si la tool falla.',

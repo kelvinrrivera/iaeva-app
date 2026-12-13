@@ -9,9 +9,6 @@ import {
     Phone,
     Calendar,
     Loader2,
-    Star,
-    Trophy,
-    MoreHorizontal,
     Send,
     X,
     AlertCircle,
@@ -23,14 +20,6 @@ import { useTerminology } from "@/contexts/TerminologyContext";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface LoyaltyProgress {
-    visitCount: number;
-    visitsRequired: number;
-    rewardLabel: string;
-    progressPct: number;
-    cyclesCompleted: number;
-}
-
 type Segment = "active" | "at_risk" | "lost" | "new";
 
 interface Client {
@@ -38,13 +27,15 @@ interface Client {
     name: string;
     email: string;
     phoneNumber: string;
-    totalSpent: number;
+    visitCount: number;
     lastVisit: string | null;
     daysSinceLastVisit: number | null;
     segment: Segment;
     reactivationSentAt: string | null;
-    loyaltyProgress: LoyaltyProgress | null;
+    marketingConsent: boolean;
 }
+
+interface Cadence { activeDays: number; atRiskDays: number }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -66,10 +57,12 @@ let toastId = 0;
 export default function ClientsPage() {
     const { terminology } = useTerminology();
     const plural = terminology.client.clients;
+    const singular = terminology.client.client;
+    const pluralLower = plural.toLowerCase();
     const [searchTerm, setSearchTerm]   = useState("");
     const [activeTab, setActiveTab]     = useState<TabKey>("all");
     const [clients, setClients]         = useState<Client[]>([]);
-    const [loyaltyActive, setLoyaltyActive] = useState(false);
+    const [cadence, setCadence] = useState<Cadence | null>(null);
     const [loading, setLoading]         = useState(true);
     const [sending, setSending]         = useState<Record<string, boolean>>({});
     const [toasts, setToasts]           = useState<Toast[]>([]);
@@ -90,7 +83,7 @@ export default function ClientsPage() {
             if (!res.ok || data.error) { setClients([]); return; }
             if (data.clients && Array.isArray(data.clients)) {
                 setClients(data.clients);
-                setLoyaltyActive(data.loyaltyActive === true);
+                setCadence(data.cadence ?? null);
             } else if (Array.isArray(data)) {
                 setClients(data);
             } else {
@@ -119,7 +112,7 @@ export default function ClientsPage() {
         new:     searched.filter(c => c.segment === "new").length,
     };
 
-    const reactivatableInTab = displayed.filter(c => c.segment === "at_risk" || c.segment === "lost");
+    const reactivatableInTab = displayed.filter(c => (c.segment === "at_risk" || c.segment === "lost") && c.marketingConsent);
 
     // ── Send reactivation ──────────────────────────────────────────────────────
 
@@ -135,11 +128,14 @@ export default function ClientsPage() {
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            const skipped = data.skippedNoConsent ? ` · ${data.skippedNoConsent} sin permiso, no se les escribió` : "";
             showToast(
-                clientIds.length === 1
-                    ? "Mensaje enviado correctamente"
-                    : `Campaña enviada: ${data.sent} de ${data.total} mensajes`,
-                "success"
+                data.sent === 0 && data.skippedNoConsent
+                    ? "No se envió: falta el permiso para mensajes de seguimiento"
+                    : clientIds.length === 1
+                        ? "Mensaje enviado correctamente"
+                        : `Campaña enviada: ${data.sent} de ${data.total} mensajes${skipped}`,
+                data.sent > 0 ? "success" : "error"
             );
             await fetchClients();
             setDrawerClient(null);
@@ -150,6 +146,24 @@ export default function ClientsPage() {
             setSending(prev => { const n = { ...prev }; delete n[key]; return n; });
             setBulkSending(false);
         }
+    };
+
+    const exportCsv = () => {
+        const rows = [
+            ["Nombre", "Teléfono", "Email", "Última visita", "Visitas", "Estado"],
+            ...displayed.map(c => [
+                c.name, c.phoneNumber, c.email ?? "",
+                c.lastVisit ? format(new Date(c.lastVisit), "yyyy-MM-dd") : "",
+                String(c.visitCount ?? 0), SEGMENT_META[c.segment].label,
+            ]),
+        ];
+        const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${pluralLower}-${format(new Date(), "yyyy-MM-dd")}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
     };
 
     // ── Render ─────────────────────────────────────────────────────────────────
@@ -170,12 +184,16 @@ export default function ClientsPage() {
                     <h1 className="text-2xl font-black text-charcoal">{plural}</h1>
                     <p className="text-gray-500 font-medium">Quién viene, cuándo vino por última vez y a quién conviene recuperar.</p>
                 </div>
-                <button className="flex items-center gap-2 bg-charcoal text-white px-6 py-2.5 rounded-xl font-bold hover:scale-105 active:scale-95 transition-all shadow-xl">
-                    <Users className="h-4 w-4" /> Exportar Lista
+                <button
+                    onClick={exportCsv}
+                    disabled={displayed.length === 0}
+                    className="flex items-center gap-2 bg-charcoal text-white px-6 py-2.5 rounded-xl font-bold hover:bg-charcoal/90 transition-colors disabled:opacity-40"
+                >
+                    <Users className="h-4 w-4" /> Exportar lista
                 </button>
             </div>
 
-            {/* Search + loyalty badge */}
+            {/* Search */}
             <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
                 <div className="relative flex-1 max-w-sm">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -187,11 +205,10 @@ export default function ClientsPage() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                {loyaltyActive && (
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
-                        <Star className="h-3.5 w-3.5" />
-                        Programa de lealtad activo
-                    </div>
+                {cadence && (
+                    <p className="text-xs text-gray-400">
+                        Activos: última visita hace menos de {cadence.activeDays} días · En riesgo: hasta {cadence.atRiskDays} días
+                    </p>
                 )}
             </div>
 
@@ -221,10 +238,11 @@ export default function ClientsPage() {
                 <div className="flex items-center justify-between bg-gradient-to-r from-orange-50 to-amber-50 border border-amber-200 rounded-xl px-5 py-3">
                     <div>
                         <p className="text-sm font-bold text-amber-800">
-                            {reactivatableInTab.length} cliente{reactivatableInTab.length > 1 ? "s" : ""}{" "}
-                            {activeTab === "at_risk" ? "en riesgo de perderse" : "sin visitar hace más de 60 días"}
+                            {reactivatableInTab.length} {reactivatableInTab.length > 1 ? pluralLower : singular.toLowerCase()}{" "}
+                            {activeTab === "at_risk" ? "en riesgo de no volver" : `sin venir hace más de ${cadence?.atRiskDays ?? 180} días`}{" "}
+                            con permiso para mensajes de seguimiento
                         </p>
-                        <p className="text-xs text-amber-600 mt-0.5">Envía un mensaje de reactivación a todos con un clic</p>
+                        <p className="text-xs text-amber-600 mt-0.5">Solo se escribe a quien lo ha aceptado. El permiso se registra en su ficha.</p>
                     </div>
                     <button
                         onClick={() => setShowBulkConfirm(true)}
@@ -242,15 +260,10 @@ export default function ClientsPage() {
                 <table className="w-full text-left">
                     <thead>
                         <tr className="bg-gray-50 border-b border-gray-200">
-                            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Cliente</th>
+                            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">{singular}</th>
                             <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Contacto</th>
                             <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Última Visita</th>
-                            {loyaltyActive && (
-                                <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-amber-500">
-                                    <div className="flex items-center gap-1.5"><Star className="h-3 w-3" /> Lealtad</div>
-                                </th>
-                            )}
-                            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Total Gastado</th>
+                            <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-gray-400">Visitas</th>
                             <th className="px-6 py-4"></th>
                         </tr>
                     </thead>
@@ -269,11 +282,6 @@ export default function ClientsPage() {
                                                 <div className="w-10 h-10 rounded-full overflow-hidden ring-1 ring-gray-100">
                                                     <ClientAvatar name={client.name} phoneNumber={client.phoneNumber} size={40} />
                                                 </div>
-                                                {loyaltyActive && client.loyaltyProgress && client.loyaltyProgress.cyclesCompleted > 0 && (
-                                                    <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center" title={`${client.loyaltyProgress.cyclesCompleted} recompensa(s)`}>
-                                                        <Trophy className="h-2.5 w-2.5 text-white" />
-                                                    </div>
-                                                )}
                                                 <span
                                                     className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${meta.dot}`}
                                                     title={meta.label}
@@ -318,48 +326,24 @@ export default function ClientsPage() {
                                         </div>
                                     </td>
 
-                                    {/* Loyalty */}
-                                    {loyaltyActive && (
-                                        <td className="px-6 py-5 min-w-[160px]">
-                                            {client.loyaltyProgress ? (
-                                                <div className="space-y-1.5">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-xs font-bold text-gray-600">
-                                                            {client.loyaltyProgress.visitCount % client.loyaltyProgress.visitsRequired} / {client.loyaltyProgress.visitsRequired} visitas
-                                                        </span>
-                                                        {client.loyaltyProgress.cyclesCompleted > 0 && (
-                                                            <span className="text-[10px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">
-                                                                ×{client.loyaltyProgress.cyclesCompleted} 🏆
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="w-full bg-gray-100 rounded-full h-1.5">
-                                                        <div className="bg-amber-400 h-1.5 rounded-full transition-all" style={{ width: `${client.loyaltyProgress.progressPct}%` }} />
-                                                    </div>
-                                                    <p className="text-[10px] text-gray-400 truncate max-w-[140px]">
-                                                        {client.loyaltyProgress.progressPct === 100
-                                                            ? `🎉 ¡Ganó ${client.loyaltyProgress.rewardLabel}!`
-                                                            : `${client.loyaltyProgress.visitsRequired - (client.loyaltyProgress.visitCount % client.loyaltyProgress.visitsRequired)} para ${client.loyaltyProgress.rewardLabel}`
-                                                        }
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-gray-300 italic">Sin visitas</span>
-                                            )}
-                                        </td>
-                                    )}
-
-                                    {/* Total spent */}
+                                    {/* Visits */}
                                     <td className="px-6 py-5">
-                                        <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 font-black text-xs">
-                                            RD$ {client.totalSpent.toLocaleString()}
-                                        </span>
+                                        <span className="text-sm font-bold tabular-nums text-gray-600">{client.visitCount ?? 0}</span>
                                     </td>
 
                                     {/* Actions */}
                                     <td className="px-6 py-5 text-right">
                                         <div className="flex items-center gap-2 justify-end">
-                                            {canReactivate && (
+                                            {canReactivate && !client.marketingConsent && (
+                                                <Link
+                                                    href={`/dashboard/clients/${client.id}#permisos`}
+                                                    title="Registra su permiso en la ficha para poder escribirle"
+                                                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-400 bg-gray-50 border border-gray-200 hover:bg-gray-100"
+                                                >
+                                                    Sin permiso
+                                                </Link>
+                                            )}
+                                            {canReactivate && client.marketingConsent && (
                                                 <button
                                                     onClick={() => setDrawerClient(client)}
                                                     disabled={isSendingThis}
@@ -388,7 +372,7 @@ export default function ClientsPage() {
                 {displayed.length === 0 && (
                     <div className="py-20 text-center text-gray-300">
                         <Users className="h-12 w-12 mx-auto mb-4 opacity-10" />
-                        <p className="text-sm font-bold uppercase tracking-widest italic">No se encontraron clientes</p>
+                        <p className="text-sm font-bold uppercase tracking-widest italic">No se encontraron {pluralLower}</p>
                     </div>
                 )}
             </div>
@@ -428,8 +412,7 @@ export default function ClientsPage() {
                         )}
 
                         <p className="text-[11px] text-gray-400">
-                            Personaliza el mensaje en{" "}
-                            <a href="/dashboard/settings" className="underline font-bold">Ajustes → Reactivación</a>.
+                            Es la plantilla «Reactivación» aprobada por Meta. Si la conversación sigue abierta, se envía como mensaje normal.
                         </p>
 
                         <div className="flex gap-3">
@@ -468,7 +451,7 @@ export default function ClientsPage() {
                                 <h3 className="font-black text-charcoal">Enviar campaña masiva</h3>
                                 <p className="text-sm text-gray-500 mt-1">
                                     Se enviará un mensaje de reactivación a{" "}
-                                    <span className="font-bold text-charcoal">{reactivatableInTab.length} clientes</span>{" "}
+                                    <span className="font-bold text-charcoal">{reactivatableInTab.length} {pluralLower}</span>{" "}
                                     {activeTab === "at_risk" ? "en riesgo" : "perdidos"} por WhatsApp.
                                 </p>
                             </div>
@@ -510,16 +493,12 @@ export default function ClientsPage() {
 // ── MessagePreview: loads shop message and renders preview ────────────────────
 
 function MessagePreview({ clientName }: { clientName: string }) {
-    const [msg, setMsg] = useState("Cargando...");
+    const [msg, setMsg] = useState("Cargando…");
 
     useEffect(() => {
-        fetch("/api/shop", { credentials: "include" })
+        fetch(`/api/clients/reactivate?name=${encodeURIComponent(clientName || "")}`, { credentials: "include" })
             .then(r => r.json())
-            .then(data => {
-                const name = clientName || "cliente";
-                const shop = data.name || "nosotros";
-                setMsg(`Hola ${name}! Hace tiempo que no te vemos por *${shop}*. Esta semana tenemos disponibilidad. Te agendamos algo?`);
-            })
+            .then(data => setMsg(data.text ?? "No se pudo cargar el mensaje"))
             .catch(() => setMsg("No se pudo cargar el mensaje"));
     }, [clientName]);
 

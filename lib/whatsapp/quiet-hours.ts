@@ -15,7 +15,7 @@
  * Categories:
  *   - URGENT: 1h/2h reminders. Can bypass quiet hours if shop opted in.
  *   - REGULAR: 24h/6h reminders, cancellation notices, reactivation. Always blocked.
- *   - SYSTEM: confirmations of just-created appointments, walk-in turn notice.
+ *   - SYSTEM: confirmations of just-created appointments.
  *     Never blocked — the client is actively interacting.
  */
 
@@ -89,7 +89,7 @@ export function isWithinQuietHours(
   shopTimezone: string,
   category: MessageCategory = 'regular',
 ): { quiet: boolean; reason?: 'quiet_hours' | 'quiet_day' | 'disabled' | 'urgent_bypass' | 'system_bypass' } {
-  // System messages (confirmations, walk-in alerts) never get muted.
+  // System messages (confirmations) never get muted.
   if (category === 'system') return { quiet: false, reason: 'system_bypass' };
 
   if (!config || !config.quietHoursEnabled) {

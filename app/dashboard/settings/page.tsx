@@ -40,7 +40,6 @@ import { useToast } from "@/contexts/ToastContext";
 import FacebookSDKScript from "@/components/whatsapp/FacebookSDKScript";
 import { EmbeddedSignupLauncher } from "@/components/whatsapp/EmbeddedSignupLauncher";
 import CalendarsTab from "@/components/dashboard/settings/CalendarsTab";
-import LoyaltyTab from "@/components/dashboard/settings/LoyaltyTab";
 import BotScheduleCard from "@/components/dashboard/settings/BotScheduleCard";
 import { PURPOSE_LABELS } from "@/lib/whatsapp/template-constants";
 
@@ -49,7 +48,7 @@ export default function SettingsPage() {
     const searchParams = useSearchParams();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [activeTab, setActiveTab] = useState<'negocio' | 'calendarios' | 'whatsapp' | 'fidelidad'>('negocio');
+    const [activeTab, setActiveTab] = useState<'negocio' | 'calendarios' | 'whatsapp'>('negocio');
 
     const toast = useToast();
     const [shopData, setShopData] = useState<any>(null);
@@ -98,17 +97,6 @@ export default function SettingsPage() {
     const [savingReminders, setSavingReminders] = useState(false);
 
     // (template state moved to TemplateStatusCard component)
-
-    // Loyalty program state
-    const [loyaltyConfig, setLoyaltyConfig] = useState({
-        enabled: false,
-        visitsRequired: 5,
-        rewardLabel: "",       // service name (display label)
-        rewardServiceId: "",   // service id for reference
-        countMembershipVisits: true,
-    });
-    const [savingLoyalty, setSavingLoyalty] = useState(false);
-    const [shopServices, setShopServices] = useState<{ id: string; name: string; priceMinor: number }[]>([]);
 
     const fetchShop = async () => {
         try {
@@ -296,69 +284,6 @@ export default function SettingsPage() {
         }
     };
 
-    const fetchShopServices = async () => {
-        try {
-            const res = await fetch("/api/services", { credentials: 'include' });
-            if (res.ok) {
-                const data = await res.json();
-                setShopServices(Array.isArray(data) ? data : (data.services ?? []));
-            }
-        } catch (error) {
-            console.error("Failed to fetch services:", error);
-        }
-    };
-
-    const fetchLoyaltyConfig = async () => {
-        try {
-            const res = await fetch("/api/loyalty/config", { credentials: 'include' });
-            if (res.ok) {
-                const data = await res.json();
-                // If label is "any service" but no specific serviceId → restore "ANY" sentinel
-                const rewardServiceId = data.rewardServiceId
-                    ?? (data.rewardLabel === "un servicio a su elección" ? "ANY" : "");
-                setLoyaltyConfig({
-                    enabled: data.enabled ?? false,
-                    visitsRequired: data.visitsRequired ?? 5,
-                    rewardLabel: data.rewardLabel ?? "",
-                    rewardServiceId,
-                    countMembershipVisits: data.countMembershipVisits ?? true,
-                });
-            }
-        } catch (error) {
-            console.error("Failed to fetch loyalty config:", error);
-        }
-    };
-
-    const saveLoyaltyConfig = async (silent = false) => {
-        if (loyaltyConfig.enabled && !loyaltyConfig.rewardServiceId) {
-            toast.error("Selecciona la recompensa antes de activar el programa de lealtad.");
-            return false;
-        }
-        setSavingLoyalty(true);
-        try {
-            const res = await fetch("/api/loyalty/config", {
-                method: "POST",
-                credentials: 'include',
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    enabled: loyaltyConfig.enabled,
-                    visitsRequired: loyaltyConfig.visitsRequired,
-                    rewardServiceId: loyaltyConfig.rewardServiceId || null,
-                    countMembershipVisits: loyaltyConfig.countMembershipVisits,
-                }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-            if (!silent) toast.success("Programa de lealtad actualizado");
-            return true;
-        } catch (error: any) {
-            toast.error(`Error al guardar lealtad: ${error.message}`);
-            return false;
-        } finally {
-            setSavingLoyalty(false);
-        }
-    };
-
     const [whatsappMode, setWhatsappMode] = useState<'coexistence' | 'cloud_api' | null>(null);
 
     const handleEmbeddedSignupSuccess = async (result: { code: string; wabaId: string; phoneNumberId: string; featureType: 'coexistence' | 'cloud_api' }) => {
@@ -409,7 +334,7 @@ export default function SettingsPage() {
     };
 
     useEffect(() => {
-        Promise.all([fetchShop(), fetchHours(), fetchCalendarSettings(), fetchWhatsAppSettings(), fetchReminderConfig(), fetchLoyaltyConfig(), fetchShopServices()]).finally(() => setLoading(false));
+        Promise.all([fetchShop(), fetchHours(), fetchCalendarSettings(), fetchWhatsAppSettings(), fetchReminderConfig()]).finally(() => setLoading(false));
 
         // Check for callback parameters
         const calendarSuccess = searchParams.get('calendar_success');
@@ -473,9 +398,6 @@ export default function SettingsPage() {
                 body: JSON.stringify(reminderConfig),
             });
 
-            // Save Loyalty Config (silent — errors shown inline via saveLoyaltyConfig)
-            await saveLoyaltyConfig(true);
-
             if (profileRes.ok && hoursRes.ok && calendarRes.ok) {
                 toast.success("Todos los ajustes guardados correctamente");
             }
@@ -528,13 +450,11 @@ export default function SettingsPage() {
 
     const currentPlan = shopData?.plan || 'SOLO';
     const hasReminders = true; // Always available — every paid plan + trial has reminders
-    const hasLoyalty = ['TEAM', 'BUSINESS', 'ENTERPRISE'].includes(currentPlan);
 
     const TABS = [
         { id: 'negocio' as const, label: 'Negocio', icon: Store },
         { id: 'calendarios' as const, label: 'Calendarios', icon: Calendar },
         { id: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
-        { id: 'fidelidad' as const, label: 'Fidelidad', icon: Star },
     ];
 
     return (
@@ -624,7 +544,7 @@ export default function SettingsPage() {
                         </div>
                         <div className="space-y-2">
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Teléfono para notificaciones (dueño)</label>
-                            <p className="text-[11px] text-gray-400 ml-1">Recibirás alertas de reservas, cancelaciones y clientes molestos en este número.</p>
+                            <p className="text-[11px] text-gray-400 ml-1">Recibirás alertas de reservas, cancelaciones y conversaciones que necesitan tu atención en este número.</p>
                             <div className="relative group">
                                 <Bell className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -790,7 +710,7 @@ export default function SettingsPage() {
                             <div>
                                 <h2 className="text-xl font-black text-charcoal">WhatsApp Business</h2>
                                 <p className="text-xs font-semibold text-gray-400">
-                                    Recibe y responde mensajes de tus clientes automaticamente
+                                    Responde por WhatsApp automáticamente a quien te escriba
                                 </p>
                             </div>
                         </div>
@@ -931,7 +851,7 @@ export default function SettingsPage() {
                         {[
                             { key: 'remind24h' as const, label: '24 horas antes', desc: 'Recordatorio el dia anterior' },
                             { key: 'remind6h' as const, label: '6 horas antes', desc: 'Mañana temprano o tarde del mismo dia' },
-                            { key: 'remind2h' as const, label: '2 horas antes', desc: 'Para clientes que se olvidan facil' },
+                            { key: 'remind2h' as const, label: '2 horas antes', desc: 'Para quien suele olvidarse' },
                             { key: 'remind1h' as const, label: '1 hora antes', desc: 'Ultimo aviso antes de la cita' },
                         ].map(({ key, label, desc }) => (
                             <div key={key} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
@@ -959,7 +879,7 @@ export default function SettingsPage() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <h3 className="text-sm font-black text-charcoal">Horario sin molestias</h3>
-                                <p className="text-xs text-gray-400">Bloquea recordatorios en horas que pueden molestar a tus clientes</p>
+                                <p className="text-xs text-gray-400">Bloquea recordatorios en horas en las que un mensaje molestaría</p>
                             </div>
                             <button
                                 onClick={() => hasReminders && setReminderConfig(prev => ({ ...prev, quietHoursEnabled: !prev.quietHoursEnabled }))}
@@ -1055,18 +975,6 @@ export default function SettingsPage() {
                 {/* Template Status (read-only) */}
                 <TemplateStatusCard shopId={shopData?.id} />
             </div>
-            )}
-
-            {/* TAB: FIDELIDAD */}
-            {activeTab === 'fidelidad' && (
-                <LoyaltyTab
-                    hasLoyalty={hasLoyalty}
-                    loyaltyConfig={loyaltyConfig}
-                    setLoyaltyConfig={setLoyaltyConfig}
-                    shopServices={shopServices}
-                    saveLoyaltyConfig={() => saveLoyaltyConfig()}
-                    savingLoyalty={savingLoyalty}
-                />
             )}
 
             <div className="flex justify-end gap-4 pt-4 border-t border-gray-100">

@@ -4,7 +4,7 @@
  * Complementa `lib/terminology.ts`, que ya adapta el vocabulario a cada nicho. Si el texto
  * dice «tratamientos» en una clínica dental y «sesiones» en un centro de terapias, el icono
  * que va al lado no puede ser el mismo para todos — y desde luego no unas tijeras, que es
- * lo que quedó del código de barberías del que viene este producto.
+ * lo que quedó del código de Domicita del que viene este producto.
  *
  * ## Por qué vive aquí y no en `terminology.ts`
  *

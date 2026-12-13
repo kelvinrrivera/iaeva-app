@@ -173,9 +173,9 @@ async function attemptBooking(
   if (!withinHours) return { ok: false, code: 'OUTSIDE_BUSINESS_HOURS' };
 
   // --- Bloqueos de agenda (T12) ---------------------------------------------
-  // TimeBlock y WalkIn no están cubiertos por la restricción de exclusión, que solo
-  // compara citas entre sí. Hay una ventana de carrera teórica aquí; es aceptable porque
-  // ambos los crea el personal de la clínica, no un flujo concurrente de pacientes.
+  // TimeBlock no está cubierto por la restricción de exclusión, que solo compara citas
+  // entre sí. Hay una ventana de carrera teórica aquí; es aceptable porque los bloqueos
+  // los crea el personal de la clínica, no un flujo concurrente de pacientes.
   const blocked = await hasBlockingOverlap(prisma, {
     shopId,
     professionalId: professional.id,
@@ -346,10 +346,8 @@ async function isWithinBusinessHours(
 /**
  * ¿Hay un bloqueo de agenda que solape con la cita?
  *
- * Cubre lo que la restricción de exclusión NO puede ver, porque vive en otras tablas:
- *
- *   - `TimeBlock`: pausas, ausencias y bloqueos del profesional.
- *   - `WalkIn` en curso (`WAITING`/`IN_PROGRESS`) con fin estimado.
+ * Cubre lo que la restricción de exclusión NO puede ver porque vive en otra tabla:
+ * `TimeBlock` (pausas, ausencias y bloqueos del profesional).
  *
  * Solape con intervalo semiabierto: `inicioExistente < finNuevo && finExistente > inicioNuevo`.
  * Tocarse en el borde no es solaparse.
@@ -358,30 +356,18 @@ async function hasBlockingOverlap(
   prisma: PrismaClient,
   args: { shopId: string; professionalId: string; startsAt: Date; endsAt: Date },
 ): Promise<boolean> {
-  const { shopId, professionalId, startsAt, endsAt } = args;
+  const { professionalId, startsAt, endsAt } = args;
 
-  const [timeBlock, walkIn] = await Promise.all([
-    prisma.timeBlock.findFirst({
-      where: {
-        professionalId,
-        startTime: { lt: endsAt },
-        endTime: { gt: startsAt },
-      },
-      select: { id: true },
-    }),
-    prisma.walkIn.findFirst({
-      where: {
-        shopId,
-        professionalId,
-        status: { in: ['WAITING', 'IN_PROGRESS'] },
-        estimatedEnd: { not: null, gt: startsAt },
-        arrivedAt: { lt: endsAt },
-      },
-      select: { id: true },
-    }),
-  ]);
+  const timeBlock = await prisma.timeBlock.findFirst({
+    where: {
+      professionalId,
+      startTime: { lt: endsAt },
+      endTime: { gt: startsAt },
+    },
+    select: { id: true },
+  });
 
-  return Boolean(timeBlock || walkIn);
+  return Boolean(timeBlock);
 }
 
 /** ¿Es una violación de índice único de Prisma/PostgreSQL? */

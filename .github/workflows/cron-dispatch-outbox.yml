@@ -6,9 +6,9 @@ name: Cron — Dispatch outbox
 # Cada 5 minutos: más frecuente no aporta —el encolado no es en tiempo real— y menos
 # retrasaría recordatorios que dependen de la hora.
 
+# La programación vive en Supabase (supabase/cron.sql, pg_cron). Este workflow queda
+# solo para lanzarlo a mano. Horario equivalente: '*/5 * * * *' (UTC).
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:

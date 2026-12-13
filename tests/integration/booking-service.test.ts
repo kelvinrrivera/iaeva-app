@@ -8,7 +8,7 @@
  * Hoy hay cuatro puntos que insertan en `Appointment`, cada uno con reglas distintas:
  *
  *   - `app/api/appointments/route.ts`                 → NO comprueba solapes
- *   - `app/api/appointments/create-optimized/route.ts` → comprueba solapes (con carrera)
+ *   - la antigua ruta `create-optimized` (eliminada) → comprueba solapes (con carrera)
  *   - `lib/whatsapp/agent/tools.ts`                    → comprueba solapes (con carrera)
  *   - `lib/integrations/google-calendar.ts`            → sincronización entrante
  *

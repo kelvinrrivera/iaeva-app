@@ -20,7 +20,7 @@ const COMPARISON_ROWS = [
   { feature: 'Citas', values: ['✓', '✓', '✓', '✓'] },
   { feature: 'Recordatorios automáticos', values: ['—', '✓', '✓ Config.', '✓ Config.'] },
   { feature: 'Analytics', values: ['—', '✓', 'Por prof.', 'Por prof.'] },
-  { feature: 'Cola walk-ins', values: ['—', '✓', '✓', '✓'] },
+  { feature: 'Sala de espera y pantalla de turnos', values: ['—', '✓', '✓', '✓'] },
   { feature: 'Gestión de equipo', values: ['—', '—', '✓', '✓'] },
   { feature: 'Multi-sucursal', values: ['—', '—', '—', '✓'] },
   { feature: 'Bot IA personalizado', values: ['—', '—', '—', '✓'] },
@@ -67,7 +67,7 @@ const FAQ = [
   },
   {
     q: '¿Qué pasa con mis datos si cancelo?',
-    a: 'Tus datos (clientes, citas, servicios) se mantienen disponibles en el plan Free. No se borran al hacer downgrade.',
+    a: 'Tus datos (fichas, citas, servicios) se mantienen disponibles en el plan Free. No se borran al hacer downgrade.',
   },
 ];
 

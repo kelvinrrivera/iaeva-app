@@ -110,7 +110,7 @@ export const PLAN_DETAILS = {
       'Hasta 1,000 mensajes WhatsApp/mes',
       'Chatbot 24/7 en español dominicano',
       'Recordatorios automáticos (24h, 6h, 2h, 1h)',
-      'Calendario, walk-ins y cola del día',
+      'Agenda y sala de espera con pantalla de turnos',
       'Soporte por WhatsApp',
     ],
   },

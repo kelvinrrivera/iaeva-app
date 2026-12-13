@@ -102,7 +102,7 @@ export async function notifyOwnerCancellation(params: {
             '2': fechaHoraStr,
             '3': serviceName,
         },
-        fallbackText: `Cancelacion: ${clientName} cancelo su cita de ${fechaHoraStr} para ${serviceName}.`,
+        fallbackText: `Cancelación: ${clientName} canceló su cita del ${fechaHoraStr} (${serviceName}). Ese horario ya está libre en la agenda.`,
     });
 
     await logSent(shopId, 'cancellation', appointmentId);
@@ -124,7 +124,7 @@ export async function notifyOwnerSentimentEscalation(params: {
         to: phone,
         purpose: 'owner_sentiment_alert',
         variables: { '1': clientPhone },
-        fallbackText: `Alerta: un cliente (${clientPhone}) esta molesto en WhatsApp. Revisa la conversacion en tu app.`,
+        fallbackText: `Aviso: una persona (${clientPhone}) parece molesta en WhatsApp. Revisa la conversación en IAEVA y respóndele directamente.`,
     });
 
     await logSent(shopId, 'sentiment_escalation', clientPhone);
@@ -152,7 +152,7 @@ export async function sendOwnerMorningDigest(params: {
             '2': firstAppointment,
             '3': lastAppointment,
         },
-        fallbackText: `Buenos dias! Hoy tienes ${totalAppointments} citas. Primera: ${firstAppointment}. Ultima: ${lastAppointment}.`,
+        fallbackText: `Buenos días. Hoy hay ${totalAppointments} citas. La primera es a las ${firstAppointment} y la última a las ${lastAppointment}.`,
     });
 
     await logSent(shopId, 'morning_digest');
@@ -184,7 +184,7 @@ export async function sendOwnerEveningDigest(params: {
             '4': String(newClients),
             '5': revenue,
         },
-        fallbackText: `Cierre del dia: ${completed}/${total} citas completadas, ${noShows} no-shows, ${newClients} clientes nuevos, ingresos: ${revenue}.`,
+        fallbackText: `Cierre del día: ${completed} de ${total} citas atendidas, ${noShows} ausencias sin aviso, ${newClients} personas nuevas. Cobrado hoy: ${revenue}.`,
     });
 
     await logSent(shopId, 'evening_digest');

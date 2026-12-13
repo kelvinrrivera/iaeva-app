@@ -46,7 +46,7 @@ export default function TerminosPage() {
               <li>Recordatorios automáticos de citas por WhatsApp</li>
               <li>Gestión de clientes y servicios</li>
               <li>Analíticas y reportes del negocio</li>
-              <li>Cola de walk-ins (clientes sin cita)</li>
+              <li>Sala de espera con pantalla de turnos</li>
               <li>Gestión de equipo y roles</li>
             </ul>
           </section>

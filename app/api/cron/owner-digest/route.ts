@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
+import { formatMinorUnits } from '@/lib/localization/money';
 import { sendOwnerMorningDigest, sendOwnerEveningDigest } from '@/lib/whatsapp/owner-notifier';
 
 function verifyCronSecret(request: NextRequest): boolean {
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
         select: {
             id: true,
             timezone: true,
+            currency: true,
             ownerNotificationPhone: true,
             hours: { select: { dayOfWeek: true, startTime: true, endTime: true } },
         },
@@ -132,7 +134,8 @@ export async function GET(request: NextRequest) {
                     });
 
                     const revenueAmount = revenue._sum.paidAmountMinor ?? 0;
-                    const revenueStr = `RD$${Number(revenueAmount).toLocaleString('es-DO')}`;
+                    // Unidades menores (DEF-002): sin convertir, el dueño leía cien veces más.
+                    const revenueStr = formatMinorUnits(revenueAmount, shop.currency);
 
                     await sendOwnerEveningDigest({
                         shopId: shop.id,

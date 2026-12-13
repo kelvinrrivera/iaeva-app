@@ -42,7 +42,7 @@ const REMINDER_CYCLES = [
     windowMinutes: 30, // ±30 min window
     category: 'regular' as MessageCategory,
     buildMessage: (clientName: string, time: string, professional: string, shopName: string) =>
-      `⏰ ${clientName}, te recordamos tu cita *mañana a las ${time}* con ${professional}.\n\n📍 ${shopName}\n\nTe esperamos puntual. Si necesitas reagendar, escríbenos cuanto antes.`,
+      `Hola, ${clientName}. Te recordamos desde ${shopName} que mañana tienes cita a las ${time} con ${professional}. Si no puedes venir, respóndenos por aquí y te ayudamos a cambiarla.`,
   },
   {
     key: 'remind6h' as const,
@@ -52,7 +52,7 @@ const REMINDER_CYCLES = [
     windowMinutes: 30,
     category: 'regular' as MessageCategory,
     buildMessage: (clientName: string, time: string, professional: string, shopName: string) =>
-      `⏰ ${clientName}, en *6 horas* tienes tu cita con ${professional} a las ${time}.\n\n📍 ${shopName}\n\nTe esperamos.`,
+      `Hola, ${clientName}. Hoy tienes cita en ${shopName} a las ${time} con ${professional}. Te esperamos.`,
   },
   {
     key: 'remind2h' as const,
@@ -62,7 +62,7 @@ const REMINDER_CYCLES = [
     windowMinutes: 20,
     category: 'urgent' as MessageCategory,
     buildMessage: (clientName: string, time: string, _professional: string, shopName: string) =>
-      `🔔 ${clientName}, en *2 horas* te esperamos a las ${time}.\n\n📍 ${shopName}`,
+      `Hola, ${clientName}. Te esperamos hoy a las ${time} en ${shopName}. Si se te complica, avísanos por aquí.`,
   },
   {
     key: 'remind1h' as const,
@@ -72,7 +72,7 @@ const REMINDER_CYCLES = [
     windowMinutes: 15,
     category: 'urgent' as MessageCategory,
     buildMessage: (clientName: string, time: string, _professional: string, shopName: string) =>
-      `🚨 ${clientName}, en *1 hora* te esperamos a las ${time} en ${shopName}.`,
+      `Hola, ${clientName}. Tu cita en ${shopName} empieza en aproximadamente una hora, a las ${time}. Te esperamos.`,
   },
 ] as const;
 

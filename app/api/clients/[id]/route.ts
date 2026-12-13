@@ -98,30 +98,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             .sort((a, b) => b.count - a.count)
             .slice(0, 5);
 
-        // Loyalty progress
-        const loyalty = await db.loyaltyConfig.findUnique({ where: { shopId } });
-        let loyaltyProgress: {
-            enabled: boolean;
-            visitsRequired: number;
-            currentVisits: number;
-            visitsToReward: number;
-            rewardLabel: string;
-            rewardEarned: boolean;
-        } | null = null;
-        if (loyalty?.enabled) {
-            const required = loyalty.visitsRequired;
-            const visits = client.visitCount;
-            const remainder = visits % required;
-            loyaltyProgress = {
-                enabled: true,
-                visitsRequired: required,
-                currentVisits: visits,
-                visitsToReward: remainder === 0 && visits > 0 ? 0 : required - remainder,
-                rewardLabel: loyalty.rewardLabel,
-                rewardEarned: visits > 0 && remainder === 0,
-            };
-        }
-
         // Next appointment
         const nextAppointment = upcoming.length > 0
             ? upcoming.reduce((soonest, a) =>
@@ -157,7 +133,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                 nextAppointmentService: nextAppointment?.service?.name ?? null,
             },
             favoriteServices,
-            loyalty: loyaltyProgress,
             memberships: client.memberships,
             appointments: client.appointments,
             chatHistory: client.chatHistory,

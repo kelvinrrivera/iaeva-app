@@ -8,7 +8,7 @@ const updateSchema = z.object({
     name: z.string().min(1).max(100).optional(),
     description: z.string().max(500).nullable().optional(),
     totalServices: z.number().int().min(1).max(100).optional(),
-    price: z.number().nonnegative().optional(),
+    priceMinor: z.number().int().nonnegative().optional(),
     validityDays: z.number().int().positive().nullable().optional(),
     applicableServiceIds: z.array(z.string()).optional(),
     active: z.boolean().optional(),

@@ -275,7 +275,7 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
  * const result = await sendWhatsAppTemplate({
  *   to: "+18091234567",
  *   templateName: "appointment_confirmation",
- *   parameters: ["Juan Pérez", "Corte de Cabello", "2024-02-20", "15:00"],
+ *   parameters: ["Juan Pérez", "Limpieza dental", "2024-02-20", "15:00"],
  * });
  */
 export async function sendWhatsAppTemplate({
@@ -494,8 +494,9 @@ export async function sendTemplateByPurpose({
       };
     }
 
-    // Fallback to plain text
-    const result = await sendWhatsAppMessage({ to, message: fallbackText, shopId });
+    // Fallback to plain text — con el texto de la plantilla de la clínica si existe.
+    const message = (await renderStoredTemplate(shopId, purpose, variables)) ?? fallbackText;
+    const result = await sendWhatsAppMessage({ to, message, shopId });
     return { ...result, usedTemplate: false };
   } catch (error: any) {
     console.error('[sendTemplateByPurpose] Error:', error);
@@ -511,9 +512,39 @@ export async function sendTemplateByPurpose({
     }
 
     // Last resort: send plain text
-    const result = await sendWhatsAppMessage({ to, message: fallbackText, shopId });
+    const message = (await renderStoredTemplate(shopId, purpose, variables).catch(() => null)) ?? fallbackText;
+    const result = await sendWhatsAppMessage({ to, message, shopId });
     return { ...result, usedTemplate: false };
   }
+}
+
+/**
+ * Texto de la plantilla guardada de la clínica para este propósito, con las variables
+ * puestas, aunque Meta aún no la haya aprobado.
+ *
+ * Los textos de respaldo del código eran genéricos (y algunos venían de DomiCita, con
+ * emojis de alarma). La plantilla de la clínica ya está redactada para su nicho —«tu
+ * cita» en una dental, «tu sesión» en fisioterapia—, así que dentro de la ventana de 24 h
+ * el paciente recibe exactamente el mismo texto que recibiría con la plantilla aprobada.
+ */
+export async function renderStoredTemplate(
+  shopId: string,
+  purpose: string,
+  variables: Record<string, string>,
+): Promise<string | null> {
+  const row = await db.whatsAppTemplate.findFirst({
+    where: { shopId, purpose },
+    select: { bodyText: true },
+    orderBy: { updatedAt: 'desc' },
+  });
+  if (!row?.bodyText) return null;
+  let missing = false;
+  const text = row.bodyText.replace(/\{\{(\d+)\}\}/g, (_, n: string) => {
+    const v = variables[n];
+    if (v === undefined || v === '') missing = true;
+    return v ?? '';
+  });
+  return missing ? null : text;
 }
 
 /**

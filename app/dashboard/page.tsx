@@ -20,9 +20,12 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useTerminology } from "@/contexts/TerminologyContext";
+import { useShopCurrency } from "@/hooks/useShopCurrency";
+import { formatMinorUnits } from "@/lib/localization/money";
 
 export default function DashboardPage() {
     const { terminology } = useTerminology();
+    const currency = useShopCurrency();
     const [stats, setStats] = useState<any>(null);
     const [upcoming, setUpcoming] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -101,12 +104,12 @@ export default function DashboardPage() {
         },
         {
             name: "Cobrado Hoy",
-            value: `RD$\u00a0${(stats?.revenueToday ?? 0).toLocaleString("es-DO")}`,
+            value: formatMinorUnits(stats?.revenueToday ?? 0, currency),
             icon: TrendingUp,
             color: "text-emerald-600",
             bg: "bg-emerald-50",
             sub: stats?.revenuePending > 0
-                ? `RD$ ${stats.revenuePending.toLocaleString("es-DO")} por cobrar`
+                ? `${formatMinorUnits(stats.revenuePending, currency)} por cobrar`
                 : null,
         },
         {
@@ -118,7 +121,7 @@ export default function DashboardPage() {
             sub: null,
         },
         {
-            name: "Clientes Nuevos",
+            name: `${terminology.client.clients} nuevos`,
             value: stats?.newClientsToday ?? "0",
             icon: Users,
             color: "text-accent",

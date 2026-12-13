@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGeminiResponse, DEFAULT_MODEL } from "@/lib/gemini";
 import { db } from "@/lib/database";
+import { formatMinorUnits } from "@/lib/localization/money";
 import { startOfDay, endOfDay, addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
             : '';
 
         const servicesContext = services.length > 0
-            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${curr === 'DOP' ? 'RD$' : '$'}${s.priceMinor} (${s.duration} min)`).join('\n')}`
+            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${formatMinorUnits(s.priceMinor, curr)} (${s.duration} min)`).join('\n')}`
             : '\n\n(No hay servicios configurados).';
 
         const hoursContext = hours.length > 0

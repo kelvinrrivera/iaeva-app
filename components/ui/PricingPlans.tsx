@@ -38,7 +38,7 @@ export const PLAN_DEFS: PlanDef[] = [
       '1,000 mensajes WhatsApp/mes',
       'Chatbot 24/7 en español dominicano',
       'Recordatorios automáticos',
-      'Cola de walk-ins',
+      'Sala de espera con pantalla de turnos',
       'Analytics básico',
     ],
   },
