@@ -31,6 +31,12 @@ export interface CreateCheckoutSessionParams {
  * @param params - Checkout parameters
  * @returns Checkout session URL
  */
+/**
+ * `managed_payments` existe en la API pero aún no en los tipos del SDK; tipado como `{}`
+ * para poder pasarlo sin desactivar la comprobación del resto de parámetros.
+ */
+const MANAGED_PAYMENTS_OFF = { managed_payments: { enabled: false } } as Record<never, never>;
+
 export async function createCheckoutSession(params: CreateCheckoutSessionParams): Promise<{
   url: string;
   sessionId: string;
@@ -74,8 +80,15 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
     }
   }
 
+  // Stripe activó Managed Payments por defecto en la cuenta: con él, la sesión exige
+  // código fiscal en cada producto y rechaza `payment_method_types`, así que fallaba con
+  // 500 y nadie podía pagar. Se desactiva por sesión: IAEVA cobra como vendedor propio.
+  // Pasar a Managed Payments (Stripe como vendedor registrado, gestiona impuestos y cobra
+  // comisión extra) es una decisión de negocio; si se toma, quitar esta línea y poner el
+  // tax_code de SaaS a los productos.
+  // Sin `payment_method_types`: Stripe ofrece los métodos activos en la cuenta.
   const session = await stripe.checkout.sessions.create({
-    payment_method_types: ['card'],
+    ...MANAGED_PAYMENTS_OFF,
     line_items: [
       {
         price: priceId,
