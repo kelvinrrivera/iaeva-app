@@ -54,6 +54,13 @@ export function EmbeddedSignupLauncher({
       onError('SDK de Facebook no cargado. Recarga la página y vuelve a intentar.');
       return;
     }
+    // Sin config_id, FB.login abre un inicio de sesión normal y no el alta de WhatsApp:
+    // la clínica entra con Facebook, la ventana se cierra y no pasa nada. Mejor decirlo.
+    if (!process.env.NEXT_PUBLIC_FB_CONFIG_ID) {
+      onError('La conexión con WhatsApp no está disponible ahora mismo. Escríbenos y lo activamos contigo.');
+      console.error('[EmbeddedSignup] Falta NEXT_PUBLIC_FB_CONFIG_ID en el build');
+      return;
+    }
     setBusy(true);
 
     let metaHints: { wabaId?: string; phoneNumberId?: string } = {};
