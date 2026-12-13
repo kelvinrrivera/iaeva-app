@@ -1,3 +1,4 @@
+import { planName } from '@/lib/billing/plans';
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -109,7 +110,7 @@ export default async function DashboardLayout({
                 { name: "Servicios y precios", iconName: "Stethoscope", href: "/dashboard/services", roles: ADMINS, minPlan: "SOLO" },
                 { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: LEADS, minPlan: "TEAM" },
                 { name: "Horarios", iconName: "Clock", href: "/dashboard/availability", roles: ALL, minPlan: "SOLO" },
-                { name: "Sedes", iconName: "MapPin", href: "/dashboard/locations", roles: ADMINS, minPlan: "TEAM" },
+                { name: "Sedes", iconName: "MapPin", href: "/dashboard/locations", roles: ADMINS, minPlan: "BUSINESS" },
                 { name: "Plan y facturación", iconName: "CreditCard", href: "/dashboard/billing", roles: ADMINS, minPlan: "SOLO" },
                 { name: "Ajustes", iconName: "Settings", href: "/dashboard/settings", roles: ADMINS, minPlan: "SOLO" },
             ],
@@ -149,7 +150,7 @@ export default async function DashboardLayout({
                     {shop && (
                         <div className="px-5 py-3 border-b border-gray-100">
                             <p className="text-xs font-bold text-charcoal truncate">{shop.name}</p>
-                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {({ SOLO: "Solo", TEAM: "Equipo", BUSINESS: "Negocios" } as Record<string, string>)[shop.plan] ?? shop.plan}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {planName(shop.plan)}</p>
                         </div>
                     )}
 

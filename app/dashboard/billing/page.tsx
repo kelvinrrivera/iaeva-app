@@ -1,5 +1,6 @@
 'use client';
 
+import { PLAN_CATALOG, PLAN_IDS, formatLimit } from '@/lib/billing/plans';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -33,11 +34,12 @@ interface PlanConfig {
   whatsappMessages: string;
 }
 
-const PLANS: PlanConfig[] = [
-  { name: 'SOLO',     displayName: 'Solo',    professionals: 1,   whatsappMessages: '1,000/mes'  },
-  { name: 'TEAM',     displayName: 'Equipo',  professionals: 5,   whatsappMessages: '3,000/mes'  },
-  { name: 'BUSINESS', displayName: 'Negocios', professionals: '∞', whatsappMessages: '10,000/mes' },
-];
+const PLANS: PlanConfig[] = PLAN_IDS.map((id) => ({
+  name: id,
+  displayName: PLAN_CATALOG[id].name,
+  professionals: Number.isFinite(PLAN_CATALOG[id].maxProfessionals) ? PLAN_CATALOG[id].maxProfessionals : '∞',
+  whatsappMessages: `${formatLimit(PLAN_CATALOG[id].maxWhatsAppMessages)}/mes`,
+}));
 
 export default function BillingPage() {
   const router = useRouter();

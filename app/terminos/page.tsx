@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PLAN_CATALOG, PLAN_IDS, formatLimit } from '@/lib/billing/plans';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function TerminosPage() {
             ← Volver al inicio
           </Link>
           <h1 className="text-3xl font-bold">Términos y Condiciones</h1>
-          <p className="text-white/60 mt-2 text-sm">Última actualización: 19 de mayo de 2026</p>
+          <p className="text-white/60 mt-2 text-sm">Última actualización: 13 de diciembre de 2026</p>
         </div>
       </header>
 
@@ -66,15 +67,21 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold text-slate-900 mb-3">4. Planes y Pagos</h2>
             <p className="text-slate-600 leading-relaxed mb-3">La Plataforma ofrece los siguientes planes:</p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2">
-              <li><strong>FREE ($0/mes):</strong> 1 profesional, funciones básicas, hasta 1,000 mensajes WhatsApp/mes.</li>
-              <li><strong>SOLO ($19/mes):</strong> 1 profesional, hasta 1,000 mensajes WhatsApp/mes, recordatorios automáticos, analíticas.</li>
-              <li><strong>TEAM ($39/mes):</strong> Hasta 5 profesionales, gestión de equipo, multi-servicio por cita, hasta 1,000 mensajes WhatsApp/mes.</li>
-              <li><strong>BUSINESS ($79/mes):</strong> Profesionales ilimitados, multi-sucursal, API access, hasta 1,000 mensajes WhatsApp/mes, soporte prioritario.</li>
+              {PLAN_IDS.map((id) => {
+                const c = PLAN_CATALOG[id];
+                return (
+                  <li key={id}>
+                    <strong>{c.name} (US${c.usd}/mes):</strong> {Number.isFinite(c.maxProfessionals) ? `hasta ${c.maxProfessionals} profesional${c.maxProfessionals > 1 ? 'es' : ''}` : 'profesionales ilimitados'}
+                    {c.multiLocation ? ', varias sedes' : ''}, hasta {formatLimit(c.maxWhatsAppMessages)} mensajes de WhatsApp al mes.
+                  </li>
+                );
+              })}
             </ul>
             <p className="text-slate-600 leading-relaxed mt-2 text-sm">
-              <strong>Nota sobre mensajes WhatsApp:</strong> el límite de 1,000 mensajes/mes aplica a mensajes salientes
-              originados por el chatbot o recordatorios automáticos. Si tu negocio supera regularmente este límite,
-              contáctanos para discutir un plan personalizado.
+              <strong>Nota sobre mensajes WhatsApp:</strong> el límite de cada plan aplica a los mensajes salientes
+              que envía el asistente o los recordatorios automáticos. Meta factura esos mensajes directamente a la
+              cuenta de WhatsApp Business de la clínica, según su tarifa por país. Si tu clínica supera regularmente
+              el límite, contáctanos para ampliarlo.
             </p>
             <p className="text-slate-600 leading-relaxed mt-3">
               Todos los precios están en dólares estadounidenses (USD). Los pagos se procesan de forma segura a través

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FOUNDER_PROGRAM, PLAN_CATALOG, PLAN_IDS } from '@/lib/billing/plans';
 import type { Metadata } from 'next';
 import {
   Calendar, MessageSquare, Users, Settings, BarChart3, Clock, CreditCard,
@@ -136,12 +137,12 @@ export default function GuiaPage() {
               </p>
               <div className="grid sm:grid-cols-2 gap-3 mt-4">
                 <div className="bg-white rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Empieza gratis</p>
-                  <p className="text-sm text-gray-600">El plan FREE no caduca. Puedes usarlo el tiempo que necesites antes de actualizar.</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Prueba sin tarjeta</p>
+                  <p className="text-sm text-gray-600">Tienes 7 días con todas las funciones para probarlo con tus pacientes. No pedimos tarjeta.</p>
                 </div>
                 <div className="bg-white rounded-xl p-4 border border-gray-100">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Sin contratos</p>
-                  <p className="text-sm text-gray-600">Cancela cuando quieras. Tus datos se conservan en el plan FREE.</p>
+                  <p className="text-sm text-gray-600">Cancela cuando quieras. Tus datos se conservan si vuelves.</p>
                 </div>
               </div>
             </FeatureSection>
@@ -161,7 +162,7 @@ export default function GuiaPage() {
                 <StepCard number={4} title="WhatsApp Business" icon={MessageSquare}
                   description="Conecta tu número con un solo clic vía Meta Embedded Signup. Es opcional — puedes hacerlo después desde Ajustes." />
                 <StepCard number={5} title="Elige tu plan" icon={Zap}
-                  description="Empieza en FREE o pasa directamente a SOLO/TEAM/BUSINESS si necesitas más capacidad." />
+                  description="Tienes 7 días de prueba con todo incluido. Después eliges Consulta, Clínica o Centro según tu equipo." />
               </div>
               <Note tone="info">
                 <strong>Si te bloqueas:</strong> puedes salir y volver al onboarding en cualquier momento — al iniciar
@@ -545,7 +546,7 @@ export default function GuiaPage() {
             <FeatureSection id="equipo" title="Gestión de Equipo" icon={UserPlus}>
               <p>
                 Si tienes varios profesionales, en <strong>Equipo</strong> los gestionas. Disponible desde el
-                plan TEAM en adelante.
+                plan Clínica.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li><strong>Invitar:</strong> envía invitación por email a cada profesional — recibirán un link para registrarse.</li>
@@ -618,14 +619,14 @@ export default function GuiaPage() {
             <FeatureSection id="analiticas" title="Analíticas" icon={BarChart3}>
               <p>
                 En <strong>Analíticas</strong> ves las métricas clave de tu negocio en gráficas claras.
-                Disponible desde el plan SOLO.
+                Incluido en todos los planes.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li><strong>Citas:</strong> totales, completadas, no-shows y tasa de cancelación.</li>
                 <li><strong>Ingresos:</strong> revenue real basado en cobros registrados, por día/semana/mes. Desglose por método de pago.</li>
                 <li><strong>Servicios:</strong> qué servicios generan más demanda y más ingresos.</li>
                 <li><strong>Clientes:</strong> nuevos vs. recurrentes, retención, frecuencia media de visita.</li>
-                <li><strong>Profesionales:</strong> citas e ingresos por cada miembro del equipo (plan TEAM+).</li>
+                <li><strong>Profesionales:</strong> citas e ingresos por cada miembro del equipo (desde el plan Clínica).</li>
                 <li><strong>WhatsApp:</strong> mensajes enviados, conversaciones iniciadas por clientes, conversión a citas.</li>
               </ul>
             </FeatureSection>
@@ -638,15 +639,13 @@ export default function GuiaPage() {
               <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
                 <p className="text-emerald-800 font-bold text-sm">🎁 Promoción Fundadores</p>
                 <p className="text-emerald-700 text-sm mt-1">
-                  Los primeros 50 negocios que se registren reciben <strong>50% de descuento de por vida</strong> en
+                  Las primeras {FOUNDER_PROGRAM.totalSlots} clínicas que se registren reciben <strong>{FOUNDER_PROGRAM.discountPct} % de descuento de por vida</strong> en
                   cualquier plan. Cupos limitados.
                 </p>
               </div>
               <div className="grid sm:grid-cols-3 gap-4 mt-4">
                 {[
-                  { name: 'SOLO', price: '$19/mes', features: ['1 profesional', '1,000 mensajes WhatsApp/mes', 'Chatbot 24/7', 'Recordatorios automáticos', 'Sala de espera con pantalla', 'Analíticas básicas'] },
-                  { name: 'TEAM', price: '$39/mes', features: ['Hasta 5 profesionales', '3,000 mensajes/mes', 'Todo lo del Solo', 'Gestión de equipo', 'Multi-servicio por cita', 'Soporte prioritario'] },
-                  { name: 'BUSINESS', price: '$79/mes', features: ['Profesionales ilimitados', '10,000 mensajes/mes', 'Multi-sucursal', 'Bot personalizable', 'Acceso a API', 'Soporte dedicado'] },
+                ...PLAN_IDS.map(id => ({ name: PLAN_CATALOG[id].name, price: `US$${PLAN_CATALOG[id].usd}/mes`, features: PLAN_CATALOG[id].features })),
                 ].map(plan => (
                   <div key={plan.name} className="bg-white border border-gray-100 rounded-xl p-4">
                     <h3 className="font-bold text-charcoal">{plan.name}</h3>
@@ -717,7 +716,7 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Funciona si tengo varias sucursales?</h3>
-                  <p>Sí, en plan BUSINESS. Cada sucursal tiene su propio calendario, equipo y, si quieres, su propio número de WhatsApp.</p>
+                  <p>Sí, en el plan Centro. Cada sucursal tiene su propio calendario, equipo y, si quieres, su propio número de WhatsApp.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿El bot puede hablar con varios clientes al mismo tiempo?</h3>

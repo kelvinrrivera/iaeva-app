@@ -19,7 +19,7 @@ export async function assertMembershipsEnabled(shopId: string): Promise<
         return {
             ok: false,
             status: 403,
-            error: 'Las membresías requieren el plan TEAM o superior.',
+            error: 'Los bonos requieren el plan Clínica o Centro.',
         };
     }
     return { ok: true };

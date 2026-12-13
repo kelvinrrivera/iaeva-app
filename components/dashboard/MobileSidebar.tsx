@@ -1,5 +1,6 @@
 "use client";
 
+import { planName } from '@/lib/billing/plans';
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -103,7 +104,7 @@ export default function MobileSidebar({
                     <div className="px-5 py-3 border-b border-gray-100">
                         <p className="text-xs font-bold text-charcoal truncate">{shopName}</p>
                         {planLabel && (
-                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {({ SOLO: "Solo", TEAM: "Equipo", BUSINESS: "Negocios" } as Record<string, string>)[planLabel] ?? planLabel}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">Plan {planName(planLabel)}</p>
                         )}
                     </div>
                 )}

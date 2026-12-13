@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Loader2, Zap } from 'lucide-react';
+import { PLAN_CATALOG, PLAN_IDS } from '@/lib/billing/plans';
 import { ANNUAL_DISCOUNT_PCT, getAnnualMonthlyEquivalent, getAnnualPrice, type BillingCycle } from '@/lib/billing/pricing';
 
 export interface PlanDef {
@@ -26,55 +27,19 @@ export interface PlanDef {
   cta?: string;
 }
 
-export const PLAN_DEFS: PlanDef[] = [
-  {
-    id: 'SOLO',
-    name: 'Solo',
-    usd: 19,
+export const PLAN_DEFS: PlanDef[] = PLAN_IDS.map((id) => {
+  const c = PLAN_CATALOG[id];
+  return {
+    id,
+    name: c.name,
+    usd: c.usd,
     period: '/mes',
-    description: 'Para el profesional independiente',
-    features: [
-      '1 profesional',
-      '1,000 mensajes WhatsApp/mes',
-      'Chatbot 24/7 en español dominicano',
-      'Recordatorios automáticos',
-      'Sala de espera con pantalla de turnos',
-      'Analytics básico',
-    ],
-  },
-  {
-    id: 'TEAM',
-    name: 'Team',
-    usd: 39,
-    period: '/mes',
-    description: 'Para clínicas con equipo',
-    features: [
-      'Hasta 5 profesionales',
-      '3,000 mensajes WhatsApp/mes',
-      'Todo lo del plan Solo',
-      'Multi-servicio por cita',
-      'Gestión de equipo y roles',
-      'Soporte prioritario',
-    ],
-    popular: true,
-    highlight: true,
-  },
-  {
-    id: 'BUSINESS',
-    name: 'Business',
-    usd: 79,
-    period: '/mes',
-    description: 'Para cadenas y multi-sucursal',
-    features: [
-      'Profesionales ilimitados',
-      '10,000 mensajes WhatsApp/mes',
-      'Multi-sucursal',
-      'Bot personalizado con IA',
-      'Acceso a API',
-      'Soporte dedicado',
-    ],
-  },
-];
+    description: c.tagline,
+    features: c.features,
+    popular: c.popular,
+    highlight: c.popular,
+  };
+});
 
 interface PricingPlansProps {
   /** Current active plan id — highlights "Plan Actual" */

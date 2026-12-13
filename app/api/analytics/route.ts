@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const shop = await prisma.shop.findUnique({ where: { id: user.shopId } });
     if (!shop || !canUseFeature(shop, 'analytics')) {
       return NextResponse.json(
-        { error: 'Analytics requiere plan SOLO o superior.', upgradeRequired: true },
+        { error: 'Las analíticas requieren un plan activo.', upgradeRequired: true },
         { status: 403 }
       );
     }

@@ -9,10 +9,7 @@
  *   - First-50 founder offer: 50% off for life via a Stripe coupon applied
  *     at the customer level when subscription is created.
  *
- * Plans (USD/month, list price BEFORE founder discount):
- *   SOLO     — $19  · 1 professional
- *   TEAM     — $39  · up to 5 professionals
- *   BUSINESS — $79  · unlimited professionals, multi-location
+ * Precios, límites y funciones de cada plan: lib/billing/plans.ts (fuente única).
  */
 
 import Stripe from 'stripe';
@@ -26,9 +23,9 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
  * Stripe Price IDs (configure in Stripe Dashboard, then expose via env vars).
  *
  * Annual prices = monthly price × 12 × 0.80 (20% off — industry standard).
- * Example for TEAM ($39/mes):
- *   monthly: $39/mo
- *   annual:  $374.40/yr ≈ $31.20/mo equivalent
+ * Example for TEAM ($79/mes):
+ *   monthly: $79/mo
+ *   annual:  $758.40/yr ≈ $63.20/mo equivalent
  */
 export const STRIPE_PRICE_IDS = {
   SOLO: process.env.STRIPE_PRICE_SOLO || '',
@@ -65,91 +62,42 @@ export const STRIPE_FOUNDER_COUPON_ID = process.env.STRIPE_FOUNDER_COUPON_ID || 
  * otra vez; dos copias del mismo dato acaban divergiendo, y aquí la divergencia sería
  * que la landing promete unos días y Stripe cobra a otros.
  */
-export const TRIAL_DAYS = 7;
+export { TRIAL_DAYS } from '@/lib/billing/plans';
+
+export { FOUNDER_PROGRAM } from '@/lib/billing/plans';
+import { PLAN_CATALOG } from '@/lib/billing/plans';
 
 /**
- * Founder program config — first N shops get the lifetime discount.
- *
- * 25 slots chosen over 50 deliberately:
- *   - Higher scarcity → stronger urgency in the landing banner
- *   - "23 of 25" reads more urgent than "23 of 50" (same number left)
- *   - Easier to manage individually (WhatsApp follow-ups, testimonials)
- *   - Lower opportunity cost (each over-50 sale at full price is +$11.70/yr ARR)
- *
- * Future expansion: when these 25 fill, launch "Wave 2 — Pioneros" at 30% off,
- * then "Wave 3 — Embajadores" at 20% off. Three waves > one slow burn.
- */
-export const FOUNDER_PROGRAM = {
-  totalSlots: 25,
-  discountPct: 50,
-} as const;
-
-/**
- * Plan limits enforced server-side.
+ * Plan limits enforced server-side. Derivados del catálogo (lib/billing/plans.ts).
  */
 export const PLAN_LIMITS = {
-  SOLO:     { professionals: 1,        whatsappMessages: 1000, multiLocation: false },
-  TEAM:     { professionals: 5,        whatsappMessages: 3000, multiLocation: false },
-  BUSINESS: { professionals: Infinity, whatsappMessages: 10000, multiLocation: true  },
+  SOLO:     { professionals: PLAN_CATALOG.SOLO.maxProfessionals,     whatsappMessages: PLAN_CATALOG.SOLO.maxWhatsAppMessages,     multiLocation: PLAN_CATALOG.SOLO.multiLocation },
+  TEAM:     { professionals: PLAN_CATALOG.TEAM.maxProfessionals,     whatsappMessages: PLAN_CATALOG.TEAM.maxWhatsAppMessages,     multiLocation: PLAN_CATALOG.TEAM.multiLocation },
+  BUSINESS: { professionals: PLAN_CATALOG.BUSINESS.maxProfessionals, whatsappMessages: PLAN_CATALOG.BUSINESS.maxWhatsAppMessages, multiLocation: PLAN_CATALOG.BUSINESS.multiLocation },
 } as const;
+
+function details(id: 'SOLO' | 'TEAM' | 'BUSINESS') {
+  const c = PLAN_CATALOG[id];
+  return {
+    name: id,
+    displayName: c.name,
+    price: c.usd,
+    currency: 'USD',
+    interval: 'month' as const,
+    stripePriceId: STRIPE_PRICE_IDS[id],
+    popular: !!c.popular,
+    tagline: c.tagline,
+    features: c.features,
+  };
+}
 
 /**
  * Plan metadata for UI rendering.
  */
 export const PLAN_DETAILS = {
-  SOLO: {
-    name: 'SOLO',
-    displayName: 'Solo',
-    price: 19,
-    currency: 'USD',
-    interval: 'month' as const,
-    stripePriceId: STRIPE_PRICE_IDS.SOLO,
-    tagline: 'Para profesionales de la salud independientes',
-    features: [
-      '1 profesional',
-      'Hasta 1,000 mensajes WhatsApp/mes',
-      'Chatbot 24/7 en español dominicano',
-      'Recordatorios automáticos (24h, 6h, 2h, 1h)',
-      'Agenda y sala de espera con pantalla de turnos',
-      'Soporte por WhatsApp',
-    ],
-  },
-  TEAM: {
-    name: 'TEAM',
-    displayName: 'Equipo',
-    price: 39,
-    currency: 'USD',
-    interval: 'month' as const,
-    stripePriceId: STRIPE_PRICE_IDS.TEAM,
-    popular: true,
-    tagline: 'Para clínicas con equipo',
-    features: [
-      'Hasta 5 profesionales',
-      'Hasta 3,000 mensajes WhatsApp/mes',
-      'Todo lo de SOLO',
-      'Gestión de equipo y roles',
-      'Analítica por profesional',
-      'Multi-servicio por cita',
-      'Soporte prioritario',
-    ],
-  },
-  BUSINESS: {
-    name: 'BUSINESS',
-    displayName: 'Negocios',
-    price: 79,
-    currency: 'USD',
-    interval: 'month' as const,
-    stripePriceId: STRIPE_PRICE_IDS.BUSINESS,
-    tagline: 'Para cadenas y multi-sucursal',
-    features: [
-      'Profesionales ilimitados',
-      'Hasta 10,000 mensajes WhatsApp/mes',
-      'Multi-sucursal',
-      'Bot personalizable con IA',
-      'Acceso a API',
-      'Soporte dedicado',
-    ],
-  },
+  SOLO: details('SOLO'),
+  TEAM: details('TEAM'),
+  BUSINESS: details('BUSINESS'),
 } as const;
 
 export type PlanName = keyof typeof PLAN_DETAILS;
@@ -163,7 +111,16 @@ export function getPriceIdForPlan(plan: PlanName, cycle: BillingCycle = 'monthly
 /**
  * Reverse lookup: get plan name + billing cycle from Stripe price_id.
  */
-export function getPlanFromPriceId(priceId: string): { plan: PlanName; cycle: BillingCycle } | null {
+export function getPlanFromPriceId(
+  priceId: string,
+  /**
+   * Metadatos del precio en Stripe. Los precios antiguos (de antes de un cambio de tarifa)
+   * ya no están en las variables de entorno, pero las suscripciones que los usan siguen
+   * vivas: se identifican por `metadata.plan` y `metadata.interval` (`month` | `year`),
+   * que llevan todos los precios de IAEVA en Stripe.
+   */
+  metadata?: Record<string, string> | null,
+): { plan: PlanName; cycle: BillingCycle } | null {
   for (const plan of PLAN_NAMES) {
     if (STRIPE_PRICE_IDS[plan] && STRIPE_PRICE_IDS[plan] === priceId) {
       return { plan, cycle: 'monthly' };
@@ -171,6 +128,10 @@ export function getPlanFromPriceId(priceId: string): { plan: PlanName; cycle: Bi
     if (STRIPE_PRICE_IDS_ANNUAL[plan] && STRIPE_PRICE_IDS_ANNUAL[plan] === priceId) {
       return { plan, cycle: 'annual' };
     }
+  }
+  const metaPlan = metadata?.plan as PlanName | undefined;
+  if (metaPlan && (PLAN_NAMES as readonly string[]).includes(metaPlan)) {
+    return { plan: metaPlan, cycle: metadata?.interval === 'year' ? 'annual' : 'monthly' };
   }
   return null;
 }

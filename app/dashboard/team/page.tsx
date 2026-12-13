@@ -200,7 +200,7 @@ export default function TeamPage() {
                     <button
                         onClick={() => {
                             if (planName === "SOLO") {
-                                setAddError("La gestión de equipo requiere el plan TEAM o BUSINESS. Actualiza tu plan para añadir miembros.");
+                                setAddError("Para añadir más profesionales necesitas el plan Clínica o Centro.");
                                 return;
                             }
                             if (!canAdd) {

@@ -119,13 +119,13 @@ export default function AnalyticsPage() {
           </svg>
         </div>
         <div>
-          <h2 className="text-xl font-black text-charcoal mb-1">Analíticas disponibles en SOLO+</h2>
+          <h2 className="text-xl font-black text-charcoal mb-1">Analíticas incluidas en todos los planes</h2>
           <p className="text-sm text-gray-500 max-w-xs">
             Accede a métricas de ingresos, asistencia y rendimiento por profesional.
           </p>
         </div>
         <a href="/dashboard/plans" className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-colors">
-          Ver planes — desde $19/mes
+          Ver planes
         </a>
       </div>
     );

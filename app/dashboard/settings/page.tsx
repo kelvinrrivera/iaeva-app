@@ -836,14 +836,14 @@ export default function SettingsPage() {
                                 href="/dashboard/plans"
                                 className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-xs font-black rounded-lg hover:bg-primary/90 transition-colors whitespace-nowrap"
                             >
-                                Plan SOLO+ — $19/mes
+                                Ver planes
                             </a>
                         )}
                     </div>
 
                     {!hasReminders && (
                         <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800 font-medium">
-                            Los recordatorios automaticos estan disponibles desde el plan SOLO. Actualiza para activarlos.
+                            Los recordatorios automáticos se activan al elegir un plan.
                         </div>
                     )}
 

@@ -21,6 +21,7 @@
  * Un incidente sin acción deja a alguien mirando un error rojo. El modelo la exige.
  */
 
+import { planName } from '@/lib/billing/plans';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -624,7 +625,7 @@ export default function ChannelHealthPage() {
                       />
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground mt-2">Plan {({ SOLO: 'Solo', TEAM: 'Equipo', BUSINESS: 'Negocios' } as Record<string, string>)[usage.plan] ?? usage.plan}.</p>
+                  <p className="text-xs text-muted-foreground mt-2">Plan {planName(usage.plan)}.</p>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground py-2">Sin datos.</p>

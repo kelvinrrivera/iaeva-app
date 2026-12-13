@@ -99,9 +99,10 @@ export async function POST(request: NextRequest) {
         let plan: string | null = null;
         try {
           const sub = await stripe.subscriptions.retrieve(subscriptionId as string);
-          const priceId = sub.items.data[0]?.price?.id;
+          const price = sub.items.data[0]?.price;
+          const priceId = price?.id;
           if (priceId) {
-            const matched = getPlanFromPriceId(priceId);
+            const matched = getPlanFromPriceId(priceId, price?.metadata);
             if (matched) plan = matched.plan;
           }
         } catch (e) {

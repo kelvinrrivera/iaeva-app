@@ -129,7 +129,7 @@ export default function MembershipsPage() {
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-charcoal">Membresías y Bonos</h1>
                         <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">
-                            Vende packs de sesiones prepagadas y cobra por adelantado. Disponible desde el plan TEAM.
+                            Vende packs de sesiones prepagadas y cobra por adelantado. Disponible desde el plan Clínica.
                         </p>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3 max-w-md mx-auto pt-2">

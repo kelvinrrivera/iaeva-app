@@ -12,7 +12,13 @@
 
 import { prisma } from '@/lib/db';
 import type { Plan, Shop } from '@prisma/client';
+import { PLAN_CATALOG } from '@/lib/billing/plans';
 
+const FEATURES_SOLO = ['basic_calendar', 'basic_appointments', 'analytics', 'reminders', 'waiting_room', 'whatsapp_chatbot'];
+const FEATURES_TEAM = [...FEATURES_SOLO, 'team_management', 'multi_service', 'memberships'];
+const FEATURES_BUSINESS = [...FEATURES_TEAM, 'multi_location'];
+
+// Números desde el catálogo (lib/billing/plans.ts): un solo sitio para precios y límites.
 const PLAN_LIMITS: Record<string, {
   maxProfessionals: number;
   maxWhatsAppMessages: number;
@@ -20,22 +26,22 @@ const PLAN_LIMITS: Record<string, {
   features: string[];
 }> = {
   SOLO: {
-    maxProfessionals: 1,
-    maxWhatsAppMessages: 1000,
+    maxProfessionals: PLAN_CATALOG.SOLO.maxProfessionals,
+    maxWhatsAppMessages: PLAN_CATALOG.SOLO.maxWhatsAppMessages,
     maxAppointments: Infinity,
-    features: ['basic_calendar', 'basic_appointments', 'analytics', 'reminders', 'walk_ins', 'whatsapp_chatbot'],
+    features: FEATURES_SOLO,
   },
   TEAM: {
-    maxProfessionals: 5,
-    maxWhatsAppMessages: 3000,
+    maxProfessionals: PLAN_CATALOG.TEAM.maxProfessionals,
+    maxWhatsAppMessages: PLAN_CATALOG.TEAM.maxWhatsAppMessages,
     maxAppointments: Infinity,
-    features: ['basic_calendar', 'basic_appointments', 'analytics', 'reminders', 'walk_ins', 'team_management', 'multi_service', 'whatsapp_chatbot', 'memberships'],
+    features: FEATURES_TEAM,
   },
   BUSINESS: {
-    maxProfessionals: Infinity,
-    maxWhatsAppMessages: 10000,
+    maxProfessionals: PLAN_CATALOG.BUSINESS.maxProfessionals,
+    maxWhatsAppMessages: PLAN_CATALOG.BUSINESS.maxWhatsAppMessages,
     maxAppointments: Infinity,
-    features: ['basic_calendar', 'basic_appointments', 'analytics', 'reminders', 'walk_ins', 'team_management', 'multi_service', 'multi_location', 'custom_bot', 'api_access', 'whatsapp_chatbot', 'memberships'],
+    features: FEATURES_BUSINESS,
   },
 };
 
