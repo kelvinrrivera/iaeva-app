@@ -97,6 +97,8 @@ export const RATE_LIMITS = {
   auth: 10,        // Login/signup — strict
   appointment: 15, // Booking endpoints
   publicApi: 120,  // API pública v1, por clave
+  bookingRead: 60,  // Página pública de reservas: consultar huecos, por IP
+  bookingWrite: 6,  // Página pública de reservas: reservar, por IP y por teléfono
 } as const;
 
 export type RateLimitPreset = keyof typeof RATE_LIMITS;

@@ -1,7 +1,5 @@
 import { db } from '@/lib/database';
 import { sendTemplateByPurpose } from './sender';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -13,6 +11,23 @@ async function getOwnerPhone(shopId: string): Promise<string | null> {
         select: { ownerNotificationPhone: true },
     });
     return shop?.ownerNotificationPhone ?? null;
+}
+
+/**
+ * Fecha y hora en la zona de la clínica. Con `date-fns` salían en la del servidor (UTC en
+ * producción): una cita de las 15:00 en Santo Domingo se avisaba como «7:00 PM».
+ */
+async function shopClock(shopId: string): Promise<{ timeZone: string; locale: string }> {
+    const shop = await db.shop.findUnique({ where: { id: shopId }, select: { timezone: true, country: true } });
+    return { timeZone: shop?.timezone || 'America/Santo_Domingo', locale: `es-${shop?.country || 'DO'}` };
+}
+
+function fmt(date: Date, clock: { timeZone: string; locale: string }, opts: Intl.DateTimeFormatOptions): string {
+    try {
+        return new Intl.DateTimeFormat(clock.locale, { timeZone: clock.timeZone, ...opts }).format(date);
+    } catch {
+        return new Intl.DateTimeFormat('es', { timeZone: clock.timeZone, ...opts }).format(date);
+    }
 }
 
 async function alreadySentToday(shopId: string, type: string): Promise<boolean> {
@@ -57,8 +72,9 @@ export async function notifyOwnerNewBooking(params: {
 
     if (await alreadySentLastHour(shopId, 'new_booking', appointmentId)) return;
 
-    const fechaStr = format(date, "EEEE d 'de' MMMM", { locale: es });
-    const horaStr = format(date, 'h:mm a');
+    const clock = await shopClock(shopId);
+    const fechaStr = fmt(date, clock, { weekday: 'long', day: 'numeric', month: 'long' });
+    const horaStr = fmt(date, clock, { hour: 'numeric', minute: '2-digit' });
 
     await sendTemplateByPurpose({
         shopId,
@@ -91,7 +107,8 @@ export async function notifyOwnerCancellation(params: {
 
     if (await alreadySentLastHour(shopId, 'cancellation', appointmentId)) return;
 
-    const fechaHoraStr = format(date, "d MMM 'a las' h:mm a", { locale: es });
+    const clock = await shopClock(shopId);
+    const fechaHoraStr = `${fmt(date, clock, { day: 'numeric', month: 'short' })} a las ${fmt(date, clock, { hour: 'numeric', minute: '2-digit' })}`;
 
     await sendTemplateByPurpose({
         shopId,

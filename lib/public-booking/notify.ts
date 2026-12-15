@@ -1,0 +1,57 @@
+/**
+ * Avisos tras una reserva online: confirmación al paciente por WhatsApp, aviso a la
+ * clínica y sincronización con su calendario.
+ *
+ * La confirmación usa la plantilla aprobada `appointment_confirmed`, la misma que una
+ * cita creada desde la agenda: quien reserva en la web no ha escrito antes a la clínica,
+ * así que no hay ventana de 24 horas abierta y el texto libre se rechazaría.
+ */
+
+import type { PrismaClient } from '@prisma/client';
+import { sendTemplateByPurpose, sanitizeUserText } from '@/lib/whatsapp/sender';
+import { notifyOwnerNewBooking } from '@/lib/whatsapp/owner-notifier';
+import { pushAppointmentToCalendar } from '@/lib/integrations/google-calendar';
+import type { PublicShop } from './shop';
+
+interface Booked {
+  appointmentId: string;
+  start: string;
+  serviceName: string;
+  professionalName: string;
+  phone: string;
+  name: string;
+}
+
+export function confirmationParts(shop: Pick<PublicShop, 'locale' | 'timeZone' | 'hour12'>, startIso: string) {
+  const at = new Date(startIso);
+  const fecha = new Intl.DateTimeFormat(shop.locale, { timeZone: shop.timeZone, weekday: 'long', day: 'numeric', month: 'long' }).format(at);
+  const hora = new Intl.DateTimeFormat(shop.locale, { timeZone: shop.timeZone, hour: 'numeric', minute: '2-digit', hour12: shop.hour12 }).format(at);
+  return { fecha, hora };
+}
+
+export async function notifyPublicBooking(_db: PrismaClient, shop: PublicShop, booked: Booked): Promise<void> {
+  const { fecha, hora } = confirmationParts(shop, booked.start);
+  const nombre = sanitizeUserText(booked.name, 80) || 'de nuevo';
+  const servicio = sanitizeUserText(booked.serviceName, 80);
+
+  const tasks: Promise<unknown>[] = [
+    sendTemplateByPurpose({
+      shopId: shop.id,
+      to: booked.phone,
+      purpose: 'appointment_confirmed',
+      variables: { '1': nombre, '2': fecha, '3': hora, '4': servicio },
+      fallbackText: `Hola, ${nombre}. Tu cita queda confirmada para el ${fecha} a las ${hora}: ${servicio}. Si necesitas cambiarla, escríbenos por aquí.`,
+    }),
+    notifyOwnerNewBooking({
+      shopId: shop.id,
+      appointmentId: booked.appointmentId,
+      clientName: booked.name,
+      serviceName: booked.serviceName,
+      date: new Date(booked.start),
+      professionalName: booked.professionalName,
+    }),
+    pushAppointmentToCalendar(booked.appointmentId),
+  ];
+  const results = await Promise.allSettled(tasks);
+  for (const r of results) if (r.status === 'rejected') console.error('[public-booking] aviso fallido', r.reason);
+}

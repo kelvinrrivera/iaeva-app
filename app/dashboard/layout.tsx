@@ -110,6 +110,7 @@ export default async function DashboardLayout({
                 { name: "Servicios y precios", iconName: "Stethoscope", href: "/dashboard/services", roles: ADMINS, minPlan: "SOLO" },
                 { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: LEADS, minPlan: "TEAM" },
                 { name: "Horarios", iconName: "Clock", href: "/dashboard/availability", roles: ALL, minPlan: "SOLO" },
+                { name: "Reservas online", iconName: "Globe", href: "/dashboard/reservas-online", roles: ADMINS, minPlan: "SOLO" },
                 { name: "Sedes", iconName: "MapPin", href: "/dashboard/locations", roles: ADMINS, minPlan: "BUSINESS" },
                 { name: "Plan y facturación", iconName: "CreditCard", href: "/dashboard/billing", roles: ADMINS, minPlan: "SOLO" },
                 { name: "Ajustes", iconName: "Settings", href: "/dashboard/settings", roles: ADMINS, minPlan: "SOLO" },

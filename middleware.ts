@@ -12,7 +12,9 @@ export async function middleware(req: NextRequest) {
         pathname.startsWith('/api/stripe/webhook') ||
         pathname.startsWith('/api/cron/') ||
         // API pública: se autentica con clave, no con sesión.
-        pathname.startsWith('/api/v1/')
+        pathname.startsWith('/api/v1/') ||
+        // Reservas online: públicas, sin sesión.
+        pathname.startsWith('/api/public/')
     ) {
         return NextResponse.next();
     }
@@ -44,7 +46,12 @@ export async function middleware(req: NextRequest) {
         "frame-src 'self' https://js.stripe.com https://www.facebook.com https://web.facebook.com",
     ].join('; ');
 
-    res.headers.set('Content-Security-Policy', csp);
+    // Página pública de reservas: la clínica la incrusta en su web (widget), así que puede
+    // ir dentro de un iframe de cualquier dominio. Es una página sin sesión ni datos de
+    // nadie: no hay nada que un iframe ajeno pueda robar o pulsar en nombre de otro.
+    const embeddable = pathname.startsWith('/c/');
+    if (embeddable) res.headers.delete('X-Frame-Options');
+    res.headers.set('Content-Security-Policy', embeddable ? `${csp}; frame-ancestors *` : csp);
 
     // 🔐 SUPABASE AUTH — refresh session for dashboard, API, and onboarding
     if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/') || pathname.startsWith('/onboarding')) {

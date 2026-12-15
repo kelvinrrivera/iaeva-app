@@ -624,6 +624,18 @@ model Shop {
   // ICS Calendar Feed (Apple Calendar, Android, Outlook)
   icsToken String? @unique
 
+  // Página pública de reservas (app.iaeva.com/c/<bookingSlug>) y widget para su web.
+  /// Dirección pública. Minúsculas, números y guiones.
+  bookingSlug             String? @unique
+  /// Apagada por defecto: la clínica la activa cuando ha revisado servicios y horarios.
+  bookingPageEnabled      Boolean @default(false)
+  /// Color de acento en hex (#RRGGBB). `null` = el azul de IAEVA.
+  bookingAccentColor      String?
+  /// Antelación mínima para reservar online, en minutos.
+  bookingMinNoticeMinutes Int     @default(60)
+  /// Hasta cuántos días vista se puede reservar online.
+  bookingHorizonDays      Int     @default(60)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
