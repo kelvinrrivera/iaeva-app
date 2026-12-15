@@ -13,10 +13,12 @@ import {
   ArrowLeft,
   Wrench,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react';
 
 const items = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard, exact: true },
+  { href: '/admin/metricas', label: 'Métricas SaaS', icon: TrendingUp },
   { href: '/admin/shops', label: 'Negocios', icon: Store },
   { href: '/admin/founders', label: 'Fundadores', icon: Sparkles },
   { href: '/admin/tools', label: 'Tools del bot', icon: Wrench },
@@ -35,7 +37,7 @@ export default function AdminSidebar() {
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-fuchsia-500/20 flex items-center justify-center text-fuchsia-300 text-xs font-black">
-            DC
+            IA
           </div>
           <div>
             <p className="text-sm font-bold leading-tight">IAEVA</p>

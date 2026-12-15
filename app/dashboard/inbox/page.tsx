@@ -27,6 +27,7 @@ import type {
   ConversationListItem,
   InboxMessageView,
   MessageCursor,
+  ConversationNoteView,
 } from '@/lib/inbox/types';
 
 export default function InboxPage() {
@@ -46,6 +47,7 @@ function InboxContent() {
   const [shopId, setShopId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [messages, setMessages] = useState<InboxMessageView[]>([]);
+  const [notes, setNotes] = useState<ConversationNoteView[]>([]);
   const [cursor, setCursor] = useState<MessageCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [context, setContext] = useState<(ContextData & { assigneeId: string | null }) | null>(null);
@@ -83,6 +85,14 @@ function InboxContent() {
   useEffect(() => { loadList(); }, [loadList, refetchToken, events.length]);
 
   // ── Hilo ───────────────────────────────────────────────────────────────────
+  // Notas internas del equipo. Se guardaban pero ninguna pantalla las leía.
+  const loadNotes = useCallback(async (id: string): Promise<ConversationNoteView[]> => {
+    const r = await fetch(`/api/inbox/conversations/${id}/notes`);
+    if (!r.ok) return [];
+    const data = await r.json().catch(() => ({}));
+    return Array.isArray(data?.notes) ? data.notes : [];
+  }, []);
+
   const loadMessages = useCallback(async (id: string, from?: MessageCursor | null) => {
     const qs = from ? `?cursor=${encodeCursorParam(from)}` : '';
     const r = await fetch(`/api/inbox/conversations/${id}/messages${qs}`);
@@ -93,6 +103,7 @@ function InboxContent() {
   useEffect(() => {
     if (!selectedId) {
       setMessages([]);
+      setNotes([]);
       setContext(null);
       return;
     }
@@ -117,10 +128,13 @@ function InboxContent() {
 
       const c = await fetch(`/api/inbox/conversations/${selectedId}/context`);
       if (!cancelado && c.ok) setContext(await c.json());
+
+      const n = await loadNotes(selectedId);
+      if (!cancelado) setNotes(n);
     })();
 
     return () => { cancelado = true; };
-  }, [selectedId, loadMessages, refetchToken]);
+  }, [selectedId, loadMessages, loadNotes, refetchToken]);
 
   // Un evento de **esta** conversación recarga el hilo. Uno de otra, solo la lista.
   const eventosDeEsta = useMemo(
@@ -179,10 +193,13 @@ function InboxContent() {
       body: JSON.stringify({ body }),
     });
 
-    if (r.ok) return { ok: true };
+    if (r.ok) {
+      setNotes(await loadNotes(selectedId));
+      return { ok: true };
+    }
     const err = await r.json().catch(() => ({}));
     return { ok: false, detail: err?.detail ?? 'No se pudo guardar la nota.' };
-  }, [selectedId]);
+  }, [selectedId, loadNotes]);
 
   const select = useCallback((id: string) => {
     const q = new URLSearchParams(params.toString());
@@ -305,6 +322,8 @@ function InboxContent() {
               loadingMore={loadingMore}
               hasMore={hasMore}
               onLoadMore={onLoadMore}
+              notes={notes}
+              authorNames={Object.fromEntries((context?.team ?? []).map((t) => [t.id, t.name]))}
             />
             <Composer
               windowOpen={windowOpen}

@@ -11,7 +11,7 @@ import Link from 'next/link';
 import {
     ArrowLeft, Phone, Mail, MessageSquare, Calendar, Clock, TrendingUp,
     DollarSign, AlertCircle, CheckCircle2, XCircle, Ticket, Plus, Globe,
-    Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare, ShieldCheck,
+    Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare, ShieldCheck, ExternalLink,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import ClientAvatar from '@/components/ui/ClientAvatar';
@@ -82,6 +82,13 @@ interface ChatMessage {
     createdAt: string;
 }
 
+interface ConversationNote {
+    id: string;
+    body: string;
+    createdAt: string;
+    authorName: string;
+}
+
 interface Detail {
     client: ClientData;
     stats: Stats;
@@ -89,6 +96,10 @@ interface Detail {
     memberships: Membership[];
     appointments: Appointment[];
     chatHistory: ChatMessage[];
+    /** Conversación de la bandeja; null si no hay o si el rol no tiene acceso a la bandeja. */
+    conversation: { id: string } | null;
+    /** Notas internas escritas en la bandeja sobre esta conversación. */
+    conversationNotes: ConversationNote[];
 }
 
 interface Plan {
@@ -450,8 +461,12 @@ export default function ClientDetailPage() {
                     <BotControlWidget phone={client.phoneNumber} />
 
                     {/* Conversaciones de WhatsApp */}
-                    {detail.chatHistory.length > 0 && (
-                        <ChatHistorySection messages={detail.chatHistory} clientName={client.name || client.phoneNumber} />
+                    {(detail.chatHistory.length > 0 || detail.conversation) && (
+                        <ChatHistorySection
+                            messages={detail.chatHistory}
+                            clientName={client.name || client.phoneNumber}
+                            conversationId={detail.conversation?.id ?? null}
+                        />
                     )}
                 </div>
 
@@ -533,6 +548,8 @@ export default function ClientDetailPage() {
                     <NotesSection
                         clientId={client.id}
                         initialNotes={client.notes}
+                        conversationNotes={detail.conversationNotes ?? []}
+                        conversationId={detail.conversation?.id ?? null}
                         onSaved={(notes) => setDetail(d => d ? { ...d, client: { ...d.client, notes } } : d)}
                     />
 
@@ -622,7 +639,7 @@ function Section({ icon: Icon, title, children, action, iconClass }: {
     );
 }
 
-function ChatHistorySection({ messages, clientName }: { messages: ChatMessage[]; clientName: string }) {
+function ChatHistorySection({ messages, clientName, conversationId }: { messages: ChatMessage[]; clientName: string; conversationId: string | null }) {
     const [expanded, setExpanded] = useState(false);
     const initial = 6;
     const visible = expanded ? messages : messages.slice(-initial);
@@ -661,9 +678,25 @@ function ChatHistorySection({ messages, clientName }: { messages: ChatMessage[];
                     </div>
                     <h2 className="text-sm font-bold text-charcoal">Conversación de WhatsApp</h2>
                 </div>
-                <span className="text-xs text-gray-400">{messages.length} mensajes</span>
+                <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-400">{messages.length} mensajes</span>
+                    {conversationId && (
+                        <Link
+                            href={`/dashboard/inbox?c=${encodeURIComponent(conversationId)}`}
+                            className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition-colors"
+                        >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Abrir en conversaciones
+                        </Link>
+                    )}
+                </div>
             </div>
 
+            {messages.length === 0 && (
+                <p className="text-sm text-gray-400 italic">Todavía no hay mensajes guardados en la ficha. Ábrela en conversaciones para ver el hilo completo.</p>
+            )}
+
+            {messages.length > 0 && (
             <div className="bg-[#e5ddd5] rounded-xl p-3 md:p-4 space-y-2 max-h-[500px] overflow-y-auto">
                 {!expanded && messages.length > initial && (
                     <button
@@ -718,6 +751,7 @@ function ChatHistorySection({ messages, clientName }: { messages: ChatMessage[];
                     );
                 })}
             </div>
+            )}
         </div>
     );
 }
@@ -792,8 +826,10 @@ function ConsentSection({ clientId }: { clientId: string }) {
     );
 }
 
-function NotesSection({ clientId, initialNotes, onSaved }: {
-    clientId: string; initialNotes: string | null; onSaved: (n: string | null) => void;
+function NotesSection({ clientId, initialNotes, conversationNotes, conversationId, onSaved }: {
+    clientId: string; initialNotes: string | null;
+    conversationNotes: ConversationNote[]; conversationId: string | null;
+    onSaved: (n: string | null) => void;
 }) {
     const toast = useToast();
     const one = useTerminology().terminology.client.clientMale;
@@ -852,8 +888,35 @@ function NotesSection({ clientId, initialNotes, onSaved }: {
                 </div>
             ) : value ? (
                 <p className="text-sm text-gray-600 whitespace-pre-wrap leading-relaxed">{value}</p>
-            ) : (
+            ) : conversationNotes.length === 0 ? (
                 <p className="text-sm text-gray-400 italic">{`Sin notas. Útil para preferencias, alergias o cualquier contexto que quieras recordar de este ${one}.`}</p>
+            ) : null}
+
+            {/* Notas internas escritas en la bandeja de WhatsApp (solo lectura aquí). */}
+            {conversationNotes.length > 0 && (
+                <div className={value || editing ? 'mt-4 pt-4 border-t border-gray-100' : ''}>
+                    <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs font-semibold text-gray-500">Notas de la conversación de WhatsApp</p>
+                        {conversationId && (
+                            <Link
+                                href={`/dashboard/inbox?c=${encodeURIComponent(conversationId)}`}
+                                className="text-xs font-semibold text-gray-400 hover:text-primary"
+                            >
+                                Ver conversación
+                            </Link>
+                        )}
+                    </div>
+                    <ul className="space-y-2">
+                        {conversationNotes.map((n) => (
+                            <li key={n.id} className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2">
+                                <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{n.body}</p>
+                                <p className="text-[11px] text-gray-400 mt-1">
+                                    {n.authorName} · {new Date(n.createdAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </Section>
     );

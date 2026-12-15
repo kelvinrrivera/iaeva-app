@@ -1,15 +1,10 @@
 import { db } from '@/lib/database';
-import { PLAN_DETAILS } from '@/lib/stripe/client';
+import { monthlyPrice } from '@/lib/admin/saas-metrics';
 import { TrendingUp, Store, MessageSquare, Calendar, AlertTriangle, Activity } from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
-const PRICE_BY_PLAN: Record<string, number> = {
-  SOLO: PLAN_DETAILS.SOLO.price,
-  TEAM: PLAN_DETAILS.TEAM.price,
-  BUSINESS: PLAN_DETAILS.BUSINESS.price,
-};
 
 async function loadMetrics() {
   const now = new Date();
@@ -44,10 +39,13 @@ async function loadMetrics() {
   for (const row of shopsByPlanRows) {
     planCounts[String(row.plan)] = row._count._all;
   }
-  const mrr =
-    planCounts.SOLO * PRICE_BY_PLAN.SOLO +
-    planCounts.TEAM * PRICE_BY_PLAN.TEAM +
-    planCounts.BUSINESS * PRICE_BY_PLAN.BUSINESS;
+  // MRR real: solo suscripciones activas, con descuento de fundador (ver lib/admin/saas-metrics).
+  const payingShops = await db.shop.findMany({
+    where: { subscriptionStatus: 'active' },
+    select: { plan: true, founderDiscountPct: true },
+  });
+  const mrr = Math.round(payingShops.reduce((a, sh) => a + monthlyPrice(sh.plan, sh.founderDiscountPct), 0) * 100) / 100;
+  const payingCount = payingShops.length;
 
   // Daily appointments last 14 days
   const dailyAppointments: { date: string; count: number }[] = [];
@@ -61,6 +59,7 @@ async function loadMetrics() {
 
   return {
     mrr,
+    payingCount,
     shopsTotal,
     shopsActiveLast30,
     shopsWaConnected,
@@ -123,7 +122,7 @@ export default async function AdminDashboard() {
 
       {/* Financial KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Kpi label="MRR" value={`$${m.mrr.toLocaleString('en-US')}`} hint={`ARR $${(m.mrr * 12).toLocaleString('en-US')}`} icon={TrendingUp} tone="success" />
+        <Kpi label="MRR" value={`$${m.mrr.toLocaleString('en-US')}`} hint={`ARR $${(m.mrr * 12).toLocaleString('en-US')} · solo suscripciones activas`} icon={TrendingUp} tone="success" href="/admin/metricas" />
         <Kpi label="Shops totales" value={m.shopsTotal} hint={`${m.shopsActiveLast30} activos en 30d`} icon={Store} href="/admin/shops" />
         <Kpi label="Citas 30d" value={m.appts30d} hint={`${m.appts1d} hoy · ${m.appts7d} esta semana`} icon={Calendar} />
         <Kpi label="Mensajes 24h" value={m.messages1d.toLocaleString('en-US')} hint="WhatsApp procesados" icon={MessageSquare} />
@@ -132,7 +131,7 @@ export default async function AdminDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Kpi label="WhatsApp conectado" value={m.shopsWaConnected} hint={`${Math.round((m.shopsWaConnected / Math.max(1, m.shopsTotal)) * 100)}% del total`} icon={Activity} />
         <Kpi label="Errores 24h" value={m.recentErrorsCount} icon={AlertTriangle} tone={m.recentErrorsCount > 0 ? 'danger' : 'default'} href="/admin/logs" />
-        <Kpi label="Total pagos" value={m.planCounts.SOLO + m.planCounts.TEAM + m.planCounts.BUSINESS} hint={`SOLO ${m.planCounts.SOLO} · TEAM ${m.planCounts.TEAM} · BIZ ${m.planCounts.BUSINESS}`} icon={TrendingUp} />
+        <Kpi label="Pagando" value={m.payingCount} hint={`Plan elegido (todos): SOLO ${m.planCounts.SOLO} · TEAM ${m.planCounts.TEAM} · BIZ ${m.planCounts.BUSINESS}`} icon={TrendingUp} href="/admin/metricas" />
       </div>
 
       {/* Chart: appointments last 14 days */}
@@ -184,6 +183,10 @@ export default async function AdminDashboard() {
         <div className="bg-white border border-gray-200 rounded-2xl p-5">
           <p className="text-sm font-black text-charcoal mb-4">Acciones rápidas</p>
           <div className="space-y-2 text-sm">
+            <Link href="/admin/metricas" className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
+              <span>Métricas SaaS: ingresos, embudo, países, costes y riesgo</span>
+              <TrendingUp className="h-3.5 w-3.5 text-gray-400" />
+            </Link>
             <Link href="/admin/shops" className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
               <span>Ver todos los negocios</span>
               <span className="text-xs text-gray-400">{m.shopsTotal}</span>

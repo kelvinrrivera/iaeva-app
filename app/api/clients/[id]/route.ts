@@ -3,6 +3,8 @@ import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import { normalizePhone, phoneExample } from '@/lib/phone';
+import { INBOX_ROLES } from '@/lib/inbox/permissions';
+import { listNotes } from '@/lib/inbox/queries';
 
 const patchSchema = z.object({
     name: z.string().max(120).nullable().optional(),
@@ -109,6 +111,33 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         // Last visit
         const lastVisit = completed.length > 0 ? completed[0] : null; // appointments are desc-sorted
 
+        // Conversación de WhatsApp del paciente y sus notas internas.
+        // Las notas que el equipo escribe en la bandeja se guardan por conversación; la ficha
+        // las muestra junto a las notas propias del paciente. Mismo criterio de acceso que la
+        // bandeja (INBOX_ROLES): quien no puede abrir la conversación tampoco ve sus notas.
+        const conversation = await db.whatsAppConversation.findUnique({
+            where: { phoneNumber_shopId: { phoneNumber: client.phoneNumber, shopId } },
+            select: { id: true },
+        });
+        const canUseInbox = !!authUser.role && INBOX_ROLES.includes(authUser.role);
+        let conversationNotes: Array<{ id: string; body: string; createdAt: string; authorName: string }> = [];
+        if (conversation && canUseInbox) {
+            const notes = await listNotes(db, { shopId }, conversation.id);
+            const authors = notes.length
+                ? await db.user.findMany({
+                    where: { id: { in: [...new Set(notes.map((n) => n.authorId))] } },
+                    select: { id: true, name: true, email: true },
+                })
+                : [];
+            const nameOf = new Map(authors.map((a) => [a.id, a.name || a.email || 'Equipo']));
+            conversationNotes = notes.map((n) => ({
+                id: n.id,
+                body: n.body,
+                createdAt: n.createdAt,
+                authorName: nameOf.get(n.authorId) ?? 'Equipo',
+            }));
+        }
+
         return NextResponse.json({
             client: {
                 id: client.id,
@@ -137,6 +166,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             memberships: client.memberships,
             appointments: client.appointments,
             chatHistory: client.chatHistory,
+            conversation: conversation && canUseInbox ? { id: conversation.id } : null,
+            conversationNotes,
         });
     }, request as any);
 }
