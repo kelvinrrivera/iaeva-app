@@ -3,13 +3,12 @@
  *
  * Safety rules, enforced at runtime — not by convention:
  *
- *  1. TEST MODE ONLY. The script refuses to run unless the secret key starts with
- *     `sk_test_`/`rk_test_`. A live key (`sk_live_`/`rk_live_`) aborts before any
- *     network call. Creating a production catalogue is a commercial decision and is
- *     not automated here.
- *  2. ACCOUNT ALLOWLIST. It reads the account first and aborts unless the account id
- *     is in IAEVA_ACCOUNT_ALLOWLIST. This is what stops a mistyped key from writing
- *     into an unrelated Stripe account (e.g. another project sharing the machine).
+ *  1. TEST MODE BY DEFAULT. Without `--live` the script refuses anything but a
+ *     `sk_test_`/`rk_test_` key. With `--live` it refuses anything but a live key: the
+ *     mode is always stated on the command line, never inferred from the key.
+ *  2. ACCOUNT CHECK. In test mode the account must be in IAEVA_ACCOUNT_ALLOWLIST. In live
+ *     mode `--account=acct_…` is mandatory and must match the key's account, so a key
+ *     from another project cannot write here by mistake.
  *  3. IDEMPOTENT. Products and prices are looked up by `metadata.iaeva_key` before
  *     being created, so re-running reconciles instead of duplicating. Stripe prices
  *     are immutable: a changed amount creates a new price and archives the old one.
@@ -23,11 +22,20 @@
  * que es lo que lee el cobro (`resolvePriceId`). Al cambiar una tarifa se crea el precio
  * nuevo y la clave se mueve a él; las suscripciones con el precio viejo siguen igual.
  *
+ * Modo real (D-17, decisión del usuario del 2026-12-16 «pasa los pagos a modo real»):
+ * además del catálogo crea el webhook de producción y el portal de cliente, y con
+ * `--push-vercel` sube las variables a Vercel (entorno production) por stdin, sin
+ * imprimir la clave ni el secreto del webhook. La clave real se lee de un fichero
+ * ignorado por git (p. ej. `.env.stripe-live`), nunca de la línea de órdenes.
+ *
  * Usage:
  *   pnpm tsx scripts/stripe-seed-catalog.ts            # dry run
  *   pnpm tsx scripts/stripe-seed-catalog.ts --apply    # create/reconcile
+ *   npx tsx --env-file=.env.stripe-live scripts/stripe-seed-catalog.ts --live --account=acct_…            # dry run real
+ *   npx tsx --env-file=.env.stripe-live scripts/stripe-seed-catalog.ts --live --account=acct_… --apply --push-vercel
  */
 
+import { spawnSync } from 'node:child_process';
 import Stripe from 'stripe';
 import { PLAN_CATALOG } from '../lib/billing/plans';
 import { getAnnualPrice } from '../lib/billing/pricing';
@@ -38,6 +46,21 @@ const IAEVA_ACCOUNT_ALLOWLIST = [
 ];
 
 const APPLY = process.argv.includes('--apply');
+const LIVE = process.argv.includes('--live');
+const PUSH_VERCEL = process.argv.includes('--push-vercel');
+const LIVE_ACCOUNT = process.argv.find((a) => a.startsWith('--account='))?.slice('--account='.length);
+
+/** Debe coincidir con la versión de lib/stripe/client.ts: el webhook firma eventos en ella. */
+const APP_API_VERSION = '2026-01-28.clover';
+const WEBHOOK_URL = 'https://app.iaeva.com/api/stripe/webhook';
+/** Los eventos que maneja app/api/stripe/webhook/route.ts. */
+const WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
+  'checkout.session.completed',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'invoice.paid',
+  'invoice.payment_failed',
+];
 
 /** Cuota mensual en USD, del catálogo único. */
 const MONTHLY_USD = {
@@ -72,6 +95,16 @@ function readSecretKey(): string {
   return key.trim();
 }
 
+function assertMode(key: string): void {
+  const isLive = key.startsWith('sk_live_') || key.startsWith('rk_live_');
+  if (LIVE) {
+    if (!isLive) throw new Error('Refusing to run: --live was given but STRIPE_SECRET_KEY is not a live key.');
+    if (!LIVE_ACCOUNT) throw new Error('Refusing to run: --live needs --account=acct_… (the live account id).');
+    return;
+  }
+  assertTestMode(key);
+}
+
 function assertTestMode(key: string): void {
   if (key.startsWith('sk_live_') || key.startsWith('rk_live_')) {
     throw new Error(
@@ -88,6 +121,20 @@ async function assertAllowedAccount(stripe: Stripe): Promise<string> {
   const account = await stripe.accounts.retrieve();
   const id = account.id;
   const name = account.business_profile?.name ?? '(no business name)';
+
+  if (LIVE) {
+    if (id !== LIVE_ACCOUNT) {
+      throw new Error(`Refusing to run: the key belongs to ${id} ("${name}"), not to ${LIVE_ACCOUNT}.`);
+    }
+    console.log(`  account: ${id} ("${name}") — LIVE, country ${account.country}, charges_enabled=${account.charges_enabled}`);
+    if (!account.charges_enabled) {
+      const due = account.requirements?.currently_due ?? [];
+      const msg = `the live account cannot charge yet (pending: ${due.join(', ') || 'activation in the dashboard'})`;
+      if (APPLY) throw new Error(`Refusing to apply: ${msg}.`);
+      console.log(`  WARNING: ${msg}.`);
+    }
+    return id;
+  }
 
   if (!IAEVA_ACCOUNT_ALLOWLIST.includes(id)) {
     throw new Error(
@@ -235,13 +282,86 @@ async function ensureFounderCoupon(stripe: Stripe): Promise<string> {
   return created.id;
 }
 
+/**
+ * Webhook de producción. Stripe solo da el secreto al crear el endpoint, así que si ya
+ * existe uno creado por este script no se toca y no se devuelve secreto: la variable de
+ * Vercel ya debería tenerlo. Para rotarlo, bórralo en el panel y vuelve a ejecutar.
+ */
+async function ensureWebhook(stripe: Stripe): Promise<string | null> {
+  for await (const ep of stripe.webhookEndpoints.list({ limit: 100 })) {
+    if (ep.url === WEBHOOK_URL) {
+      const missing = WEBHOOK_EVENTS.filter((e) => !ep.enabled_events.includes(e) && !ep.enabled_events.includes('*'));
+      if (missing.length && APPLY) {
+        await stripe.webhookEndpoints.update(ep.id, { enabled_events: WEBHOOK_EVENTS });
+        console.log(`  webhook: ${ep.id} updated (added ${missing.join(', ')})`);
+      } else {
+        console.log(`  webhook: reusing ${ep.id} (${ep.status})${missing.length ? ` — WOULD ADD ${missing.join(', ')}` : ''}`);
+      }
+      return null;
+    }
+  }
+  if (!APPLY) {
+    console.log(`  webhook: WOULD CREATE ${WEBHOOK_URL} (${WEBHOOK_EVENTS.length} events)`);
+    return null;
+  }
+  const created = await stripe.webhookEndpoints.create({
+    url: WEBHOOK_URL,
+    enabled_events: WEBHOOK_EVENTS,
+    api_version: APP_API_VERSION as Stripe.WebhookEndpointCreateParams.ApiVersion,
+    description: 'IAEVA producción',
+    metadata: { iaeva_key: 'webhook_production' },
+  });
+  console.log(`  webhook: created ${created.id} (secret kept out of the output)`);
+  return created.secret ?? null;
+}
+
+/** Portal de cliente: tarjeta, facturas y baja. El cambio de plan se hace en la app. */
+async function ensurePortal(stripe: Stripe): Promise<void> {
+  const existing = await stripe.billingPortal.configurations.list({ is_default: true, active: true, limit: 1 });
+  if (existing.data[0]) {
+    console.log(`  portal: reusing default configuration ${existing.data[0].id}`);
+    return;
+  }
+  if (!APPLY) {
+    console.log('  portal: WOULD CREATE default configuration');
+    return;
+  }
+  const created = await stripe.billingPortal.configurations.create({
+    business_profile: {
+      privacy_policy_url: 'https://app.iaeva.com/privacidad',
+      terms_of_service_url: 'https://app.iaeva.com/terminos',
+    },
+    features: {
+      payment_method_update: { enabled: true },
+      invoice_history: { enabled: true },
+      customer_update: { enabled: true, allowed_updates: ['email', 'address', 'tax_id'] },
+      subscription_cancel: { enabled: true, mode: 'at_period_end' },
+    },
+  });
+  console.log(`  portal: created ${created.id}`);
+}
+
+/** Sube una variable a Vercel production por stdin: el valor no pasa por argv ni por la salida. */
+function pushVercelEnv(name: string, value: string): void {
+  spawnSync('npx', ['vercel', 'env', 'rm', name, 'production', '--yes'], { stdio: ['ignore', 'ignore', 'ignore'] });
+  const res = spawnSync('npx', ['vercel', 'env', 'add', name, 'production'], {
+    input: value,
+    stdio: ['pipe', 'ignore', 'pipe'],
+  });
+  if (res.status !== 0) {
+    const err = (res.stderr?.toString() ?? '').replace(/(sk|rk|whsec)_[A-Za-z0-9_]+/g, '[oculta]');
+    throw new Error(`vercel env add ${name} failed: ${err.trim().slice(0, 300)}`);
+  }
+  console.log(`  vercel: ${name} set in production`);
+}
+
 async function main(): Promise<void> {
   const key = readSecretKey();
-  assertTestMode(key);
+  assertMode(key);
 
-  const stripe = new Stripe(key, { apiVersion: '2025-10-29.clover' });
+  const stripe = new Stripe(key, { apiVersion: APP_API_VERSION as Stripe.LatestApiVersion });
 
-  console.log(APPLY ? '=== APPLY (writes to Stripe) ===' : '=== DRY RUN (no writes) ===');
+  console.log(`${LIVE ? 'LIVE MODE — ' : ''}${APPLY ? '=== APPLY (writes to Stripe) ===' : '=== DRY RUN (no writes) ==='}`);
   await assertAllowedAccount(stripe);
 
   const env: Record<string, string> = {};
@@ -258,8 +378,27 @@ async function main(): Promise<void> {
 
   env.STRIPE_FOUNDER_COUPON_ID = await ensureFounderCoupon(stripe);
 
-  console.log('\n--- env vars for the IAEVA test-mode catalogue ---');
+  let webhookSecret: string | null = null;
+  if (LIVE) {
+    webhookSecret = await ensureWebhook(stripe);
+    await ensurePortal(stripe);
+  }
+
+  console.log(`\n--- env vars for the IAEVA ${LIVE ? 'LIVE' : 'test-mode'} catalogue ---`);
   for (const [k, v] of Object.entries(env)) console.log(`${k}=${v}`);
+
+  if (LIVE && PUSH_VERCEL) {
+    if (!APPLY) {
+      console.log('\n--push-vercel ignored in a dry run.');
+    } else {
+      console.log('\n--- Vercel (production) ---');
+      for (const [k, v] of Object.entries(env)) pushVercelEnv(k, v);
+      pushVercelEnv('STRIPE_SECRET_KEY', key);
+      if (webhookSecret) pushVercelEnv('STRIPE_WEBHOOK_SECRET', webhookSecret);
+      else console.log('  vercel: STRIPE_WEBHOOK_SECRET not changed (the webhook already existed)');
+      console.log('  Redeploy production for the new variables to take effect.');
+    }
+  }
 
   if (!APPLY) {
     console.log('\nDry run only. Re-run with --apply to create these objects.');

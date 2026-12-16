@@ -75,7 +75,7 @@ export default function GuiaPage() {
     { id: 'recordatorios', label: 'Recordatorios', icon: Bell },
     { id: 'notificaciones-dueno', label: 'Alertas al Dueño', icon: BellRing },
     { id: 'sala-de-espera', label: 'Sala de espera', icon: ListOrdered },
-    { id: 'clientes', label: 'Clientes', icon: Users },
+    { id: 'pacientes', label: 'Pacientes', icon: Users },
     { id: 'equipo', label: 'Equipo', icon: UserPlus },
     { id: 'finanzas', label: 'Finanzas y Cobros', icon: CreditCard },
     { id: 'membresias', label: 'Membresías y Bonos', icon: Ticket },
@@ -172,9 +172,8 @@ export default function GuiaPage() {
 
             <FeatureSection id="whatsapp" title="Conexión con WhatsApp Business" icon={MessageSquare}>
               <p>
-                IAEVA usa la <strong>API oficial de WhatsApp Business Cloud</strong> de Meta. Esto significa
-                que tu negocio queda 100% verificado y los mensajes llegan directamente a tus clientes sin pasar
-                por intermediarios.
+                IAEVA usa la <strong>API oficial de WhatsApp Business Cloud</strong> de Meta. Los mensajes salen
+                desde el número de tu clínica, a nombre de tu clínica, sin aplicaciones no oficiales de por medio.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo conectar tu número</h3>
@@ -224,7 +223,7 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">Mensaje de cierre automático</h3>
               <p>
-                En cada modo puedes configurar un mensaje que el bot envía cuando un cliente escribe fuera de
+                En cada modo puedes configurar un mensaje que el bot envía cuando un paciente escribe fuera de
                 su horario activo. Por ejemplo: <em>"Gracias por escribirnos, en este momento estamos cerrados.
                 Te contactamos mañana a partir de las 8AM."</em>
               </p>
@@ -239,7 +238,7 @@ export default function GuiaPage() {
               <p>
                 WhatsApp Business exige que los mensajes que tu negocio inicia (recordatorios, confirmaciones,
                 cancelaciones) usen <strong>plantillas pre-aprobadas por Meta</strong>. Esto evita el spam y garantiza
-                que tus mensajes lleguen siempre al cliente.
+                que tus mensajes lleguen siempre al paciente.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo funciona en IAEVA</h3>
@@ -267,7 +266,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="chatbot" title="Chatbot IA" icon={Sparkles}>
               <p>
-                El chatbot de IAEVA es la función estrella: tus clientes reservan, cancelan o consultan precios
+                El chatbot de IAEVA es la función estrella: tus pacientes reservan, cancelan o consultan precios
                 directamente desde WhatsApp y la conversación es <strong>natural en español dominicano</strong>.
               </p>
 
@@ -287,10 +286,10 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo funciona la reserva</h3>
               <ol className="list-decimal pl-6 space-y-2">
-                <li>Cliente saluda → el bot lo reconoce y le da la bienvenida con el nombre del negocio.</li>
+                <li>Paciente saluda → el bot lo reconoce y le da la bienvenida con el nombre del negocio.</li>
                 <li>Pregunta qué servicio quiere → el bot le muestra tus servicios con precios.</li>
                 <li>Pregunta cuándo → el bot consulta tu agenda <strong>en tiempo real</strong> y propone slots disponibles.</li>
-                <li>Cliente elige hora → el bot crea la cita en tu calendario y le envía confirmación.</li>
+                <li>Paciente elige hora → el bot crea la cita en tu calendario y le envía confirmación.</li>
                 <li>Tú recibes una alerta en tu WhatsApp personal con los detalles de la nueva reserva.</li>
               </ol>
 
@@ -301,19 +300,19 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo IAEVA llena tu agenda mejor que un humano</h3>
               <p>
-                Cuando un cliente pregunta "¿qué hora tienes mañana?", la mayoría de los bots te listan los huecos
+                Cuando un paciente pregunta "¿qué hora tienes mañana?", la mayoría de los bots te listan los huecos
                 en orden cronológico. IAEVA los <strong>reordena por valor para tu negocio</strong>: ofrece primero
                 los horarios que llenan tu día como un Tetris, evitando huecos muertos que casi nunca se venden.
               </p>
 
               <p className="mt-3"><strong>Ejemplo real:</strong></p>
               <p>
-                Tienes una cita a las 11:00 y un cliente te pregunta cuándo puedes mañana. Quedan libres: 9:00, 9:30,
+                Tienes una cita a las 11:00 y un paciente te pregunta cuándo puedes mañana. Quedan libres: 9:00, 9:30,
                 10:00 y 10:30.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li>Un bot normal ofrece <strong>9:00 primero</strong> (la más temprana).</li>
-                <li>IAEVA ofrece <strong>10:30 primero</strong>: el cliente termina justo cuando empieza tu cita
+                <li>IAEVA ofrece <strong>10:30 primero</strong>: el paciente termina justo cuando empieza tu cita
                   de las 11:00. Cero tiempo muerto.</li>
               </ul>
               <p className="mt-3">
@@ -330,44 +329,44 @@ export default function GuiaPage() {
               </ul>
 
               <Note tone="info">
-                <strong>¿La diferencia al final del mes?</strong> Hasta un 20% más sillas ocupadas con el mismo horario laboral.
-                Sin que tengas que pensar en nada — el bot lo hace solo cada vez que alguien te escribe.
+                <strong>¿Qué ganas?</strong> Una agenda con menos huecos sueltos, con el mismo horario.
+                No tienes que hacer nada: el asistente lo tiene en cuenta cada vez que alguien te escribe.
               </Note>
 
               <h3 className="font-semibold text-charcoal mt-4">Personalización del chatbot</h3>
               <p>En <strong>Ajustes → WhatsApp → Chatbot</strong> puedes configurar:</p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li><strong>Personalidad:</strong> formal, casual, o con tu propio estilo — defines cómo habla el bot.</li>
-                <li><strong>Diccionario de jerga:</strong> añade las expresiones típicas de tus clientes. Si dicen "dame un taper" o "cero con degradé", el bot lo entiende.</li>
+                <li><strong>Diccionario de jerga:</strong> añade las expresiones típicas de tus pacientes. Si dicen "la revisión de los seis meses" o "la limpieza de siempre", el bot lo entiende.</li>
                 <li><strong>Modelo de IA:</strong> elige el motor de inteligencia artificial que más te guste entre las opciones disponibles.</li>
               </ul>
 
-              <h3 className="font-semibold text-charcoal mt-4">¿El cliente pide un profesional específico?</h3>
+              <h3 className="font-semibold text-charcoal mt-4">¿El paciente pide un profesional específico?</h3>
               <p>
-                Si un cliente dice "quiero con Pedro" o "que me atienda María", el bot busca al profesional indicado
+                Si un paciente dice "quiero con Pedro" o "que me atienda María", el bot busca al profesional indicado
                 por nombre y pre-selecciona esa persona al crear la cita. Si el profesional no está disponible
-                en el horario pedido, le avisa al cliente y propone alternativas.
+                en el horario pedido, le avisa al paciente y propone alternativas.
               </p>
             </FeatureSection>
 
             <FeatureSection id="bot-control" title="Control Bot/Humano" icon={Bot}>
               <p>
-                El chatbot detecta automáticamente cuándo un cliente está frustrado o pide hablar con una persona real.
-                En ese momento pausa el bot, le informa al cliente, y te notifica para que tomes el control.
+                El chatbot detecta automáticamente cuándo un paciente está frustrado o pide hablar con una persona real.
+                En ese momento pausa el bot, le informa al paciente, y te notifica para que tomes el control.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo funciona</h3>
               <ol className="list-decimal pl-6 space-y-2">
                 <li>El bot detecta señales de frustración — palabras como "pésimo", "asco", "no sirven", mensajes en mayúsculas, quejas repetidas — o peticiones directas como "quiero hablar con una persona".</li>
-                <li>Automáticamente cede el control y le dice al cliente que un humano lo atenderá pronto.</li>
-                <li>Recibes una alerta inmediata en tu WhatsApp personal con el número del cliente.</li>
-                <li>Desde el perfil del cliente en el dashboard ves el widget <strong>"Control de conversación"</strong> — muestra si el bot está activo o si estás en modo humano.</li>
-                <li>Cuando terminas de atender al cliente, pulsa <strong>"Devolver al bot"</strong> — el chatbot retoma la conversación automáticamente.</li>
+                <li>Automáticamente cede el control y le dice al paciente que un humano lo atenderá pronto.</li>
+                <li>Recibes una alerta inmediata en tu WhatsApp personal con el número del paciente.</li>
+                <li>Desde el perfil del paciente en el dashboard ves el widget <strong>"Control de conversación"</strong> — muestra si el bot está activo o si estás en modo humano.</li>
+                <li>Cuando terminas de atender al paciente, pulsa <strong>"Devolver al bot"</strong> — el chatbot retoma la conversación automáticamente.</li>
               </ol>
 
               <h3 className="font-semibold text-charcoal mt-4">Toma manual de control</h3>
               <p>
-                No tienes que esperar a que el cliente se queje. Desde cualquier perfil de cliente puedes pulsar
+                No tienes que esperar a que el paciente se queje. Desde cualquier perfil de paciente puedes pulsar
                 <strong> "Tomar control"</strong> para responder tú mismo aunque el bot estuviera activo.
                 El bot queda pausado 24 horas para esa conversación y luego se reactiva solo.
               </p>
@@ -380,13 +379,13 @@ export default function GuiaPage() {
 
             <FeatureSection id="voz" title="Notas de Voz" icon={Mic}>
               <p>
-                Muchos clientes prefieren mandar audios en vez de escribir. IAEVA transcribe automáticamente
-                las notas de voz a texto y las procesa con el chatbot — el cliente recibe respuesta como si hubiera escrito.
+                Muchos pacientes prefieren mandar audios en vez de escribir. IAEVA transcribe automáticamente
+                las notas de voz a texto y las procesa con el chatbot — el paciente recibe respuesta como si hubiera escrito.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li>Soporta español dominicano con vocabulario y acento local.</li>
                 <li>Funciona con mensajes de hasta 5 minutos de duración.</li>
-                <li>El cliente recibe respuesta del bot exactamente igual que si hubiera escrito el texto.</li>
+                <li>El paciente recibe respuesta del bot exactamente igual que si hubiera escrito el texto.</li>
                 <li>Disponible en todos los planes sin coste adicional.</li>
               </ul>
             </FeatureSection>
@@ -420,10 +419,10 @@ export default function GuiaPage() {
               <h3 className="font-semibold text-charcoal mt-4">Estados de cita</h3>
               <ul className="list-disc pl-6 space-y-2">
                 <li><strong>Pendiente:</strong> recién creada, esperando confirmación.</li>
-                <li><strong>Confirmada:</strong> el cliente confirmó (manualmente o respondiendo SI al recordatorio).</li>
+                <li><strong>Confirmada:</strong> el paciente confirmó (manualmente o respondiendo SI al recordatorio).</li>
                 <li><strong>Completada:</strong> el servicio se realizó.</li>
-                <li><strong>Cancelada:</strong> cancelada por el cliente o el negocio.</li>
-                <li><strong>No-Show:</strong> el cliente no se presentó. Importante para tus métricas de ausencias.</li>
+                <li><strong>Cancelada:</strong> cancelada por el paciente o el negocio.</li>
+                <li><strong>No-Show:</strong> el paciente no se presentó. Importante para tus métricas de ausencias.</li>
               </ul>
               <Note tone="info">
                 Para sincronizar tu agenda con Google Calendar o Apple Calendar, consulta la sección{' '}
@@ -466,8 +465,8 @@ export default function GuiaPage() {
 
             <FeatureSection id="recordatorios" title="Recordatorios Automáticos" icon={Bell}>
               <p>
-                Los recordatorios automáticos reducen los no-shows hasta un <strong>70%</strong>. IAEVA
-                envía mensajes de WhatsApp a tus clientes antes de cada cita usando las plantillas aprobadas.
+                En una revisión de 29 estudios, los recordatorios redujeron las ausencias un <strong>34 %</strong> de media
+                (Hasvold y Wootton, 2011). IAEVA envía un WhatsApp a tus pacientes antes de cada cita con las plantillas aprobadas.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Ciclos disponibles</h3>
@@ -502,11 +501,11 @@ export default function GuiaPage() {
 
               <h3 className="font-semibold text-charcoal mt-4">Tipos de alertas</h3>
               <ul className="list-disc pl-6 space-y-2 mt-2">
-                <li><strong>Nueva reserva:</strong> cada vez que el bot agenda una cita — cliente, servicio, fecha, hora y profesional asignado.</li>
-                <li><strong>Cancelación:</strong> cuando un cliente cancela, recibes los detalles de inmediato.</li>
-                <li><strong>Cliente molesto:</strong> si el bot detecta frustración y pausa la conversación, recibes el número del cliente para contactarlo tú directamente.</li>
+                <li><strong>Nueva reserva:</strong> cada vez que el bot agenda una cita — paciente, servicio, fecha, hora y profesional asignado.</li>
+                <li><strong>Cancelación:</strong> cuando un paciente cancela, recibes los detalles de inmediato.</li>
+                <li><strong>Paciente molesto:</strong> si el bot detecta frustración y pausa la conversación, recibes el número del paciente para contactarlo tú directamente.</li>
                 <li><strong>Resumen de mañana:</strong> 15 minutos antes de que abra tu negocio — cuántas citas tienes hoy, a qué hora empieza la primera y termina la última.</li>
-                <li><strong>Cierre del día:</strong> 15 minutos después de cerrar — citas completadas vs. totales, no-shows, clientes nuevos e ingresos del día.</li>
+                <li><strong>Cierre del día:</strong> 15 minutos después de cerrar — citas completadas vs. totales, no-shows, pacientes nuevos e ingresos del día.</li>
               </ul>
 
               <Note tone="info">
@@ -528,10 +527,10 @@ export default function GuiaPage() {
               </ul>
             </FeatureSection>
 
-            <FeatureSection id="clientes" title="Gestión de Clientes" icon={Users}>
+            <FeatureSection id="pacientes" title="Gestión de Pacientes" icon={Users}>
               <p>
-                Cada cliente que reserva, ya sea por WhatsApp o manualmente, queda guardado automáticamente.
-                En <strong>Clientes</strong> tienes:
+                Cada paciente que reserva, ya sea por WhatsApp o manualmente, queda guardado automáticamente.
+                En <strong>Pacientes</strong> tienes:
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li>Historial completo de citas (pasadas y próximas).</li>
@@ -539,7 +538,7 @@ export default function GuiaPage() {
                 <li>Frecuencia de visitas y servicios preferidos.</li>
                 <li>Número de no-shows acumulados.</li>
                 <li>Saldo pendiente (si alguna cita quedó como «Pendiente de pago»).</li>
-                <li>Acción de <strong>"Reactivar"</strong>: enviar un mensaje a clientes que no han venido en X días.</li>
+                <li>Acción de <strong>"Reactivar"</strong>: enviar un mensaje a pacientes que no han venido en X días.</li>
               </ul>
             </FeatureSection>
 
@@ -552,7 +551,7 @@ export default function GuiaPage() {
                 <li><strong>Invitar:</strong> envía invitación por email a cada profesional — recibirán un link para registrarse.</li>
                 <li><strong>Roles:</strong> Administrador (gestiona todo), Profesional (ve y gestiona solo sus citas), Líder de equipo (gestiona el equipo sin acceso a finanzas).</li>
                 <li><strong>Calendario individual:</strong> cada profesional tiene su propia agenda visible.</li>
-                <li><strong>Asignación al reservar:</strong> el cliente puede pedir un profesional por nombre o dejarlo en automático.</li>
+                <li><strong>Asignación al reservar:</strong> el paciente puede pedir un profesional por nombre o dejarlo en automático.</li>
               </ul>
               <p className="mt-3 text-sm text-gray-500">
                 <strong>Límites:</strong> TEAM permite hasta 5 profesionales. BUSINESS es ilimitado y soporta
@@ -572,7 +571,7 @@ export default function GuiaPage() {
                 <li>Selecciona el método de pago:
                   <ul className="list-disc pl-6 mt-1 space-y-1">
                     <li><strong>Efectivo, Tarjeta, Transferencia:</strong> cobro inmediato.</li>
-                    <li><strong>Membresía:</strong> descuenta un servicio del bono activo del cliente.</li>
+                    <li><strong>Membresía:</strong> descuenta un servicio del bono activo del paciente.</li>
                     <li><strong>Pendiente de pago:</strong> no paga hoy; el saldo se acumula en su ficha y lo ves en la lista de pacientes.</li>
                   </ul>
                 </li>
@@ -587,8 +586,8 @@ export default function GuiaPage() {
 
             <FeatureSection id="membresias" title="Membresías y Bonos" icon={Ticket}>
               <p>
-                Vende <strong>packs prepagados</strong> a tus clientes para asegurar visitas y mejorar el flujo de caja.
-                El cliente paga por adelantado, tú facturas hoy y aseguras que vuelva. Sin comisiones — el dinero va
+                Vende <strong>packs prepagados</strong> a tus pacientes para asegurar visitas y mejorar el flujo de caja.
+                El paciente paga por adelantado, tú facturas hoy y aseguras que vuelva. Sin comisiones — el dinero va
                 directo a ti. Disponible desde TEAM.
               </p>
 
@@ -596,9 +595,9 @@ export default function GuiaPage() {
               <ol className="list-decimal pl-6 space-y-2">
                 <li>En <strong>Membresías</strong> creas un plan: nombre, número de servicios incluidos, precio y validez (días o sin vencimiento).</li>
                 <li>Opcionalmente eliges qué servicios cubre el bono. Si no eliges ninguno, cubre todos.</li>
-                <li>Cuando un cliente compra el bono, le cobras tú directamente (efectivo, transferencia, app de banco — como prefieras).</li>
-                <li>En IAEVA pulsas <strong>"Asignar bono"</strong>, eliges al cliente y el plan. Queda activo de inmediato.</li>
-                <li>Al cobrar una cita de ese cliente, seleccionas <strong>"Membresía"</strong> como método de pago — se descuenta 1 servicio del saldo automáticamente.</li>
+                <li>Cuando un paciente compra el bono, le cobras tú directamente (efectivo, transferencia, app de banco — como prefieras).</li>
+                <li>En IAEVA pulsas <strong>"Asignar bono"</strong>, eliges al paciente y el plan. Queda activo de inmediato.</li>
+                <li>Al cobrar una cita de ese paciente, seleccionas <strong>"Membresía"</strong> como método de pago — se descuenta 1 servicio del saldo automáticamente.</li>
               </ol>
 
               <Note tone="info">
@@ -625,9 +624,9 @@ export default function GuiaPage() {
                 <li><strong>Citas:</strong> totales, completadas, no-shows y tasa de cancelación.</li>
                 <li><strong>Ingresos:</strong> revenue real basado en cobros registrados, por día/semana/mes. Desglose por método de pago.</li>
                 <li><strong>Servicios:</strong> qué servicios generan más demanda y más ingresos.</li>
-                <li><strong>Clientes:</strong> nuevos vs. recurrentes, retención, frecuencia media de visita.</li>
+                <li><strong>Pacientes:</strong> nuevos vs. recurrentes, retención, frecuencia media de visita.</li>
                 <li><strong>Profesionales:</strong> citas e ingresos por cada miembro del equipo (desde el plan Clínica).</li>
-                <li><strong>WhatsApp:</strong> mensajes enviados, conversaciones iniciadas por clientes, conversión a citas.</li>
+                <li><strong>WhatsApp:</strong> mensajes enviados, conversaciones iniciadas por pacientes, conversión a citas.</li>
               </ul>
             </FeatureSection>
 
@@ -709,23 +708,23 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Mis datos están seguros?</h3>
-                  <p>Sí. Usamos Supabase (Postgres cifrado), Stripe para pagos y Meta directamente para WhatsApp. No compartimos datos de tus clientes con terceros y puedes exportarlos o eliminarlos cuando quieras.</p>
+                  <p>Sí. Usamos Supabase (Postgres cifrado), Stripe para pagos y Meta directamente para WhatsApp. No compartimos datos de tus pacientes con terceros y puedes exportarlos o eliminarlos cuando quieras.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Qué pasa si cancelo mi plan?</h3>
-                  <p>Mantienes acceso completo hasta el final del período pagado. Después pasas automáticamente a FREE — tus citas, clientes y servicios se conservan, solo se desactivan las funciones premium.</p>
+                  <p>Mantienes acceso completo hasta el final del período pagado. Después pasas automáticamente a FREE — tus citas, pacientes y servicios se conservan, solo se desactivan las funciones premium.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Funciona si tengo varias sucursales?</h3>
                   <p>Sí, en el plan Centro. Cada sucursal tiene su propio calendario, equipo y, si quieres, su propio número de WhatsApp.</p>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-charcoal mb-1">¿El bot puede hablar con varios clientes al mismo tiempo?</h3>
-                  <p>Sí, sin límite. El bot maneja conversaciones paralelas de forma independiente — recuerda el contexto de cada cliente por separado sin mezclarlos.</p>
+                  <h3 className="font-semibold text-charcoal mb-1">¿El bot puede hablar con varios pacientes al mismo tiempo?</h3>
+                  <p>Sí, sin límite. El bot maneja conversaciones paralelas de forma independiente — recuerda el contexto de cada paciente por separado sin mezclarlos.</p>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-charcoal mb-1">¿Puedo desactivar el bot para un cliente específico?</h3>
-                  <p>Sí. Desde el perfil del cliente puedes tomar el control manualmente — el bot queda pausado para esa conversación por 24 horas y luego se reactiva automáticamente.</p>
+                  <h3 className="font-semibold text-charcoal mb-1">¿Puedo desactivar el bot para un paciente específico?</h3>
+                  <p>Sí. Desde el perfil del paciente puedes tomar el control manualmente — el bot queda pausado para esa conversación por 24 horas y luego se reactiva automáticamente.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿IAEVA funciona si se va la luz o no tengo señal?</h3>
