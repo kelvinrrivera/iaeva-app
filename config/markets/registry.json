@@ -58,18 +58,26 @@
       "marketId": "GT",
       "name": "Guatemala",
       "isoCountry": "GT",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-GT"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "BZ",
@@ -92,35 +100,51 @@
       "marketId": "HN",
       "name": "Honduras",
       "isoCountry": "HN",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-HN"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "SV",
       "name": "El Salvador",
       "isoCountry": "SV",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-SV"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "NI",
@@ -143,35 +167,51 @@
       "marketId": "CR",
       "name": "Costa Rica",
       "isoCountry": "CR",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-CR"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "PA",
       "name": "Panamá",
       "isoCountry": "PA",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-PA"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "CO",
@@ -253,35 +293,51 @@
       "marketId": "EC",
       "name": "Ecuador",
       "isoCountry": "EC",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-EC"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "PE",
       "name": "Perú",
       "isoCountry": "PE",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-PE"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "BO",
@@ -321,18 +377,26 @@
       "marketId": "PY",
       "name": "Paraguay",
       "isoCountry": "PY",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-PY"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "CL",
@@ -388,18 +452,26 @@
       "marketId": "UY",
       "name": "Uruguay",
       "isoCountry": "UY",
-      "status": "research_required",
-      "approvedLocales": [],
+      "status": "pilot_approved",
+      "approvedLocales": [
+        "es-UY"
+      ],
       "features": {
-        "booking": false,
-        "whatsapp": false,
+        "booking": true,
+        "whatsapp": true,
+        "asr": true,
         "marketing": false,
-        "asr": false,
         "tts": false
       },
-      "approvedProviders": [],
-      "reviewDueAt": null,
-      "legalApprovalRef": null
+      "approvedProviders": [
+        "supabase",
+        "meta",
+        "deepgram",
+        "openai",
+        "stripe"
+      ],
+      "reviewDueAt": "2027-03-16",
+      "legalApprovalRef": "Decisión de K. Rivera (propietario), 2026-12-16, D-16: apertura piloto de los mercados hispanohablantes sin bloqueo legal. Sin revisión jurídica local todavía; DPA de Meta y Supabase según D-13"
     },
     {
       "marketId": "CU",

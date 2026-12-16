@@ -41,12 +41,12 @@ describe('directorio de emergencias — procedencia obligatoria', () => {
 
   it('solo los mercados abiertos tienen entrada', () => {
     // Añadir un país exige comprobarlo, no deducirlo de un vecino.
-    expect(verifiedCountries().sort()).toEqual(['AR', 'CL', 'CO', 'DO', 'ES', 'MX']);
+    expect(verifiedCountries().sort()).toEqual(['AR', 'CL', 'CO', 'CR', 'DO', 'EC', 'ES', 'GT', 'HN', 'MX', 'PA', 'PE', 'PY', 'SV', 'UY']);
   });
 
   it('un país no verificado no devuelve número', () => {
     // Éste es el punto: un modelo diría un número plausible. Aquí no hay ninguno.
-    for (const pais of ['PE', 'BR', 'UY', 'VE', 'PR', 'US']) {
+    for (const pais of ['BO', 'BR', 'NI', 'VE', 'PR', 'US']) {
       expect(emergencyResourceFor(pais)).toBeNull();
     }
   });
@@ -70,7 +70,7 @@ describe('texto de derivación a emergencias', () => {
   });
 
   it('sin país verificado NO da ningún número', () => {
-    const { text, usedVerifiedNumber } = emergencySignpostText('PE');
+    const { text, usedVerifiedNumber } = emergencySignpostText('BO');
     expect(usedVerifiedNumber).toBe(false);
     // Peor servicio, pero nadie marca un número equivocado en una urgencia.
     expect(text).not.toMatch(/\b\d{3,4}\b/);

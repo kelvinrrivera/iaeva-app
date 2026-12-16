@@ -26,7 +26,8 @@
  * ## Límite declarado
  *
  * Esta lista solo cubre mercados abiertos y verificados. Hoy: República Dominicana, España,
- * México, Argentina, Chile y Colombia.
+ * México, Argentina, Chile, Colombia, Guatemala, Honduras, El Salvador, Costa Rica, Panamá,
+ * Ecuador, Perú, Paraguay y Uruguay.
  * Añadir un país exige comprobar el número en una fuente oficial y anotar quién lo hizo —
  * no copiarlo de otra entrada ni deducirlo.
  */
@@ -103,6 +104,81 @@ const DIRECTORY: ReadonlyArray<EmergencyResource> = [
     serviceName: 'Línea única de emergencias 123',
     source: 'https://bogota.gov.co/servicios/linea-123',
     verifiedAt: '2026-12-13',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  // Mercados abiertos el 2026-12-16 (D-16). Mismo criterio que los de D-15.
+  {
+    // Guatemala no tiene un número único: las ambulancias las llevan los bomberos.
+    country: 'GT',
+    emergencyNumber: '122',
+    serviceName: 'Bomberos Voluntarios, que también atienden ambulancias (o 123, Bomberos Municipales)',
+    source: 'https://agn.gt/conred-y-autoridades-activan-numeros-de-emergencia-para-fiestas-de-fin-de-ano',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'HN',
+    emergencyNumber: '911',
+    serviceName: 'Sistema Nacional de Emergencia 911',
+    source: 'https://www.911.gob.hn',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'SV',
+    emergencyNumber: '911',
+    serviceName: 'Emergencias 911 (Policía Nacional Civil); emergencias médicas también en el 132',
+    source: 'https://www.paho.org/es/noticias/6-9-2024-salvador-marca-hito-atencion-emergencias-medicas-con-implementacion-sismed911',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'CR',
+    emergencyNumber: '911',
+    serviceName: 'Sistema de Emergencias 9-1-1',
+    source: 'https://costa-rica.justia.com/nacionales/leyes/ley-7566/gdoc',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'PA',
+    emergencyNumber: '911',
+    serviceName: 'Sistema Único de Manejo de Emergencias SUME 911',
+    source: 'https://www.gacetaoficial.gob.pa/pdfTemp/25911/7223.pdf',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'EC',
+    emergencyNumber: '911',
+    serviceName: 'Servicio Integrado de Seguridad ECU 911',
+    source: 'https://www.gob.ec/ecu-911',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    // El 911 está en pruebas; el 106 (SAMU) es el médico vigente.
+    country: 'PE',
+    emergencyNumber: '106',
+    serviceName: 'SAMU, emergencias médicas 106',
+    source: 'https://www.gob.pe/547',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'PY',
+    emergencyNumber: '911',
+    serviceName: 'Sistema 911 de atención de emergencias',
+    source: 'https://www.bacn.gov.py/leyes-paraguayas/3143/crea-el-sistema-911-de-atencion-despacho-y-seguimiento-de-comunicaciones-de-emergencias',
+    verifiedAt: '2026-12-16',
+    verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
+  },
+  {
+    country: 'UY',
+    emergencyNumber: '911',
+    serviceName: 'Emergencias 9-1-1 del Ministerio del Interior',
+    source: 'https://www.gub.uy/ministerio-interior/comunicacion/noticias/servicio-emergencia-9-1-1-consta-tres-pilares-fundamentales-para-su',
+    verifiedAt: '2026-12-16',
     verifiedBy: 'Claude (IA) a petición de K. Rivera; pendiente de confirmar',
   },
 ];

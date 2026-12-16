@@ -3,6 +3,7 @@ import { COUNTRIES, SHOP_CURRENCIES, isValidTimezoneFor } from "@/lib/localizati
 import { loadMarketRegistry } from "@/lib/compliance/registry";
 import { emergencyResourceFor } from "@/lib/ai/emergency-directory";
 import { phoneExample, normalizePhone } from "@/lib/phone";
+import { CULTURAL_CONTEXTS } from "@/lib/whatsapp/agent/cultural-context";
 
 const registry = loadMarketRegistry();
 
@@ -29,6 +30,10 @@ describe("países ofrecidos en el alta", () => {
     expect(isValidTimezoneFor("ES", "America/Bogota")).toBe(false);
   });
 
+  it("todos con tono y formato de hora del país para el asistente", () => {
+    for (const c of COUNTRIES) expect(CULTURAL_CONTEXTS[c.code]?.countryName, c.code).toBe(c.name);
+  });
+
   it("el número de ejemplo de cada país es válido allí", () => {
     for (const c of COUNTRIES) expect(normalizePhone(phoneExample(c.code), c.code), c.code).not.toBeNull();
   });
@@ -51,7 +56,7 @@ describe("resolveShopLocale", () => {
   });
 
   it("rechaza un país cerrado, una zona de otro país y una moneda desconocida", () => {
-    expect(resolveShopLocale({ country: "PE" }, rd).ok).toBe(false);
+    expect(resolveShopLocale({ country: "BO" }, rd).ok).toBe(false);
     expect(resolveShopLocale({ country: "MX", timezone: "Europe/Madrid" }, rd).ok).toBe(false);
     expect(resolveShopLocale({ currency: "BTC" }, rd).ok).toBe(false);
   });

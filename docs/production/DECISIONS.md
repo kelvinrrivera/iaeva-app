@@ -427,3 +427,54 @@ anotado así en `verifiedBy` y K. Rivera debe confirmarlos. En Argentina se usa 
 agenda y recuerda citas como en RD.
 
 ---
+
+## D-16 — Apertura de los mercados hispanohablantes sin bloqueo legal
+
+**Estado:** `decidido` · **Responsable:** propietario · **Fecha:** 2026-12-16
+
+**Autorización del propietario**, textual: *"lo que vamos a abrir es todos los mercados en
+español que la ley no bloquee"*. Se descartó antes traducir a inglés y francés: mucho trabajo
+para lo que se obtendría.
+
+**Qué se activa:** `GT`, `HN`, `SV`, `CR`, `PA`, `EC`, `PE`, `PY` y `UY` pasan a
+**`pilot_approved`** con el mismo alcance que D-13 y D-15 (`booking`, `whatsapp`, `asr`;
+mismos subencargados). `marketing` y `tts` siguen apagados.
+
+**Qué NO se abre, y por qué:**
+
+| País | Motivo |
+|---|---|
+| Cuba | Bloqueo legal: sanciones de EE. UU. Meta no permite la plataforma de WhatsApp Business, Stripe lo prohíbe y OpenAI no lo admite. |
+| Venezuela | Bloqueo de proveedor: no figura en la lista de países admitidos por la API de OpenAI (consultada el 2026-12-16). |
+| Puerto Rico | Ley sanitaria de EE. UU. (HIPAA): Meta no firma el acuerdo de asociado comercial para WhatsApp Business. El mismo motivo que excluye a EE. UU. |
+| Nicaragua | Sin número de emergencias verificable: el 128 era de la Cruz Roja Nicaragüense, disuelta. Se abre en cuanto haya número confirmado. |
+| Bolivia | Sin número de emergencias fiable: el Ministerio de Salud anunció el 168 (2018) y otras fuentes dan el 118. Se abre en cuanto se confirme. |
+| Guinea Ecuatorial | Sin número de emergencias fiable (las fuentes no coinciden) y fuera del registro de mercados. |
+
+Ninguno de estos tres últimos está bloqueado por ley: los frena la regla del directorio de
+emergencias (un país sin número verificado no se ofrece en el alta).
+
+**Leyes que hay que revisar antes de pasar de piloto:**
+
+| País | Norma principal | Autoridad |
+|---|---|---|
+| Guatemala | Sin ley general de protección de datos (iniciativas 6103 y 6572 en trámite) | — |
+| Honduras | Sin ley general moderna (anteproyecto en el Congreso) | — |
+| El Salvador | Ley para la Protección de Datos Personales (Decreto 144, 2024) | — |
+| Costa Rica | Ley 8968 | PRODHAB |
+| Panamá | Ley 81 de 2019 | ANTAI |
+| Ecuador | LOPDP (2021) | Superintendencia de Protección de Datos Personales |
+| Perú | Ley 29733 (registro de bancos de datos y flujo transfronterizo ante la autoridad) | ANPD |
+| Paraguay | Ley 7593/2025, plena vigencia prevista a finales de 2027 | Agencia Nacional de Protección de Datos Personales (MITIC) |
+| Uruguay | Ley 18.331 (registro de bases de datos) | URCDP |
+
+`reviewDueAt` queda en **2027-03-16**.
+
+**Números de emergencias:** añadidos al directorio desde fuente oficial o de agencia estatal,
+comprobados por el asistente de IA y pendientes de confirmar por K. Rivera. Guatemala no tiene
+número único: se usa el 122 (Bomberos Voluntarios, que llevan ambulancias) o el 123. En Perú
+se usa el 106 (SAMU) porque el 911 sigue en pruebas.
+
+**Monedas:** GTQ, HNL, CRC, PEN, PYG y UYU; El Salvador, Panamá y Ecuador proponen USD.
+
+---

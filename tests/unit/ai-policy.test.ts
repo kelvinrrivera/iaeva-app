@@ -181,7 +181,7 @@ describe('T21 — el número de emergencias sale del directorio, no del modelo',
   });
 
   it('en un país sin verificar tampoco inventa', async () => {
-    const d = classifyPatientMessage('no puedo respirar', 'es', 'PE');
+    const d = classifyPatientMessage('no puedo respirar', 'es', 'BO');
     expect(d.mandatoryReply).not.toMatch(/\b\d{3,4}\b/);
     expect(d.mandatoryReply).toContain('número de emergencias de tu país');
   });

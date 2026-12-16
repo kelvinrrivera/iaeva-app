@@ -21,6 +21,12 @@ const CURRENCY_NAMES: Record<string, string> = {
   COP: 'Peso colombiano (COP)',
   ARS: 'Peso argentino (ARS)',
   CLP: 'Peso chileno (CLP)',
+  GTQ: 'Quetzal (GTQ)',
+  HNL: 'Lempira (HNL)',
+  CRC: 'Colón costarricense (CRC)',
+  PEN: 'Sol peruano (PEN)',
+  PYG: 'Guaraní (PYG)',
+  UYU: 'Peso uruguayo (UYU)',
   EUR: 'Euro (EUR)',
   USD: 'Dólar estadounidense (USD)',
 };

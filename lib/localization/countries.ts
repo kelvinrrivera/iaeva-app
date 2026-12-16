@@ -63,10 +63,49 @@ export const COUNTRIES: CountryConfig[] = [
       { id: 'Africa/Ceuta', label: 'Ceuta y Melilla' },
     ],
   },
+  {
+    code: 'GT', name: 'Guatemala', currency: 'GTQ', locale: 'es-GT',
+    timezones: [{ id: 'America/Guatemala', label: 'Guatemala' }],
+  },
+  {
+    code: 'HN', name: 'Honduras', currency: 'HNL', locale: 'es-HN',
+    timezones: [{ id: 'America/Tegucigalpa', label: 'Honduras' }],
+  },
+  {
+    code: 'SV', name: 'El Salvador', currency: 'USD', locale: 'es-SV',
+    timezones: [{ id: 'America/El_Salvador', label: 'El Salvador' }],
+  },
+  {
+    code: 'CR', name: 'Costa Rica', currency: 'CRC', locale: 'es-CR',
+    timezones: [{ id: 'America/Costa_Rica', label: 'Costa Rica' }],
+  },
+  {
+    code: 'PA', name: 'Panamá', currency: 'USD', locale: 'es-PA',
+    timezones: [{ id: 'America/Panama', label: 'Panamá' }],
+  },
+  {
+    code: 'EC', name: 'Ecuador', currency: 'USD', locale: 'es-EC',
+    timezones: [
+      { id: 'America/Guayaquil', label: 'Ecuador continental' },
+      { id: 'Pacific/Galapagos', label: 'Galápagos' },
+    ],
+  },
+  {
+    code: 'PE', name: 'Perú', currency: 'PEN', locale: 'es-PE',
+    timezones: [{ id: 'America/Lima', label: 'Perú' }],
+  },
+  {
+    code: 'PY', name: 'Paraguay', currency: 'PYG', locale: 'es-PY',
+    timezones: [{ id: 'America/Asuncion', label: 'Paraguay' }],
+  },
+  {
+    code: 'UY', name: 'Uruguay', currency: 'UYU', locale: 'es-UY',
+    timezones: [{ id: 'America/Montevideo', label: 'Uruguay' }],
+  },
 ];
 
 /** Monedas que puede elegir una clínica: las de sus países y el dólar. */
-export const SHOP_CURRENCIES = ['DOP', 'MXN', 'COP', 'ARS', 'CLP', 'EUR', 'USD'] as const;
+export const SHOP_CURRENCIES = ['DOP', 'MXN', 'COP', 'ARS', 'CLP', 'GTQ', 'HNL', 'CRC', 'PEN', 'PYG', 'UYU', 'EUR', 'USD'] as const;
 export type ShopCurrency = (typeof SHOP_CURRENCIES)[number];
 
 export const COUNTRY_CODES = COUNTRIES.map((c) => c.code);

@@ -35,7 +35,7 @@ describe('registro de mercados', () => {
   // D-13 (2026-09-23) abrió República Dominicana. Estos tests dejaron de afirmar «ninguno»
   // y pasan a afirmar «solo éste»: la lista es explícita a propósito, para que añadir un
   // mercado exija tocar esta prueba y no pueda colarse en un cambio de configuración.
-  const ABIERTOS = ['AR', 'CL', 'CO', 'DO', 'ES', 'MX'];
+  const ABIERTOS = ['AR', 'CL', 'CO', 'CR', 'DO', 'EC', 'ES', 'GT', 'HN', 'MX', 'PA', 'PE', 'PY', 'SV', 'UY'];
 
   it('solo los mercados de la lista explícita están abiertos', () => {
     // `pilot_approved`, no `production_approved`: es el primer mercado y opera bajo
@@ -125,7 +125,7 @@ describe('ninguna función comercial está habilitada en ningún mercado', () =>
 
   it('un mercado cerrado sigue rechazado', () => {
     const d = evaluateMarket(
-      { market: 'PE', feature: 'booking', locale: 'es-PE', provider: 'meta' },
+      { market: 'BO', feature: 'booking', locale: 'es-BO', provider: 'meta' },
       NOW,
       registry,
     );

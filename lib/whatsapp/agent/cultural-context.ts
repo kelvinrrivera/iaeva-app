@@ -66,7 +66,55 @@ export const CULTURAL_CONTEXTS: Record<string, CulturalConfig> = {
     localToneRules: 'Usa un tono amable, respetuoso y servicial. Trato de tuteo cordial o usted. Puedes decir "al toque" o "con gusto".',
     forbiddenSlang: '"pata", "causa", "chévere", "pucha"',
     use24hFormat: false,
-  }
+  },
+  GT: {
+    countryName: 'Guatemala',
+    localToneRules: 'Usa un tono muy cortés y respetuoso, propio de Guatemala. Prefiere el "usted". Expresiones como "con mucho gusto", "a la orden", "fíjese que".',
+    forbiddenSlang: '"chilero", "patojo", "cerote", "shute", "chavo"',
+    use24hFormat: false,
+  },
+  HN: {
+    countryName: 'Honduras',
+    localToneRules: 'Usa un tono amable y respetuoso, propio de Honduras. Prefiere el "usted". Expresiones como "con todo gusto", "a la orden".',
+    forbiddenSlang: '"maje", "cipote", "catracho" (como trato), "macizo", "vos" muy confianzudo',
+    use24hFormat: false,
+  },
+  SV: {
+    countryName: 'El Salvador',
+    localToneRules: 'Usa un tono amable y servicial, propio de El Salvador. Prefiere el "usted". Expresiones como "con gusto", "a la orden".',
+    forbiddenSlang: '"cabal", "chivo", "bicho", "cipote", "vaya pues" en exceso',
+    use24hFormat: false,
+  },
+  CR: {
+    countryName: 'Costa Rica',
+    localToneRules: 'Usa el "usted" cordial típico de Costa Rica, incluso en trato cercano. Expresiones como "con mucho gusto", "claro que sí", "pura vida" solo al despedirse si la personalidad es cercana.',
+    forbiddenSlang: '"mae", "tuanis", "carga", "brete", "diay" en exceso',
+    use24hFormat: false,
+  },
+  PA: {
+    countryName: 'Panamá',
+    localToneRules: 'Usa un tono amable y cercano, propio de Panamá. Tuteo respetuoso o "usted". Expresiones como "con gusto", "a la orden".',
+    forbiddenSlang: '"xopa", "chuleta", "pelao", "fren", "ayala"',
+    use24hFormat: false,
+  },
+  EC: {
+    countryName: 'Ecuador',
+    localToneRules: 'Usa un tono cortés y amable, propio de Ecuador. Prefiere el "usted". Expresiones como "con gusto", "a la orden", "claro que sí".',
+    forbiddenSlang: '"pana", "chévere" en exceso, "bacán", "ñaño", "mijo"',
+    use24hFormat: false,
+  },
+  PY: {
+    countryName: 'Paraguay',
+    localToneRules: 'Usa un tono cálido y respetuoso, propio de Paraguay. Puedes usar "usted" o tuteo cordial. No mezcles palabras en guaraní salvo que el paciente lo haga.',
+    forbiddenSlang: '"che" en exceso, "vyro", "kape", "jajaja" en mensajes formales',
+    use24hFormat: false,
+  },
+  UY: {
+    countryName: 'Uruguay',
+    localToneRules: 'Usa el voseo o tuteo cordial habitual en Uruguay ("vos tenés" o "tú tenés"), con tono amable y directo. Expresiones como "dale", "perfecto", "con gusto".',
+    forbiddenSlang: '"bo", "botija", "gurí" como trato, "ta" repetido, "salado"',
+    use24hFormat: true,
+  },
 };
 
 export function getCulturalConfig(countryCode: string): CulturalConfig {

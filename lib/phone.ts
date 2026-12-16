@@ -27,6 +27,15 @@ export const PHONE_EXAMPLE: Record<string, string> = {
   AR: '11 2345 6789',
   CL: '9 8765 4321',
   CO: '300 123 4567',
+  GT: '5123 4567',
+  HN: '9123 4567',
+  SV: '7012 3456',
+  CR: '8312 3456',
+  PA: '6123 4567',
+  EC: '099 123 4567',
+  PE: '912 345 678',
+  PY: '0961 456789',
+  UY: '094 231 234',
 };
 
 export function phoneExample(country: string | null | undefined): string {

@@ -192,6 +192,14 @@ export default function PrivacidadPage() {
               <li><strong>Argentina:</strong> Ley 25.326 de Protección de los Datos Personales. Autoridad: Agencia de Acceso a la Información Pública (AAIP).</li>
               <li><strong>Chile:</strong> Ley 19.628 sobre Protección de la Vida Privada, reformada por la Ley 21.719.</li>
               <li><strong>Colombia:</strong> Ley 1581 de 2012. Autoridad: Superintendencia de Industria y Comercio (SIC).</li>
+              <li><strong>Costa Rica:</strong> Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales. Autoridad: Agencia de Protección de Datos de los Habitantes (PRODHAB).</li>
+              <li><strong>Ecuador:</strong> Ley Orgánica de Protección de Datos Personales (2021). Autoridad: Superintendencia de Protección de Datos Personales.</li>
+              <li><strong>El Salvador:</strong> Ley para la Protección de Datos Personales (Decreto 144, 2024).</li>
+              <li><strong>Panamá:</strong> Ley 81 de 2019 sobre Protección de Datos Personales. Autoridad: Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI).</li>
+              <li><strong>Paraguay:</strong> Ley 7593/2025 de Protección de Datos Personales, en periodo de adaptación hasta su plena vigencia.</li>
+              <li><strong>Perú:</strong> Ley 29733 de Protección de Datos Personales. Autoridad: Autoridad Nacional de Protección de Datos Personales.</li>
+              <li><strong>Uruguay:</strong> Ley 18.331 de Protección de Datos Personales. Autoridad: Unidad Reguladora y de Control de Datos Personales (URCDP).</li>
+              <li><strong>Guatemala y Honduras:</strong> sin ley general de protección de datos todavía; se aplican sus constituciones y las normas sectoriales, y IAEVA mantiene las mismas garantías que en el resto de países.</li>
             </ul>
           </section>
 

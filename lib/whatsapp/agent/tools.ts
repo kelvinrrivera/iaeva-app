@@ -40,7 +40,7 @@ export interface ToolContext {
   shopTimezone: string;
   /**
    * País de la clínica (T24). Decide el formato horario: RD y México usan 12 h,
-   * España, Argentina y Chile usan 24 h.
+   * España, Argentina, Chile y Uruguay usan 24 h.
    *
    * El **país**, no el idioma: una clínica española que atiende en inglés sigue diciendo
    * las horas en 24 h, porque es la convención del sitio donde está la cita.
