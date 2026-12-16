@@ -14,7 +14,9 @@ export async function middleware(req: NextRequest) {
         // API pública: se autentica con clave, no con sesión.
         pathname.startsWith('/api/v1/') ||
         // Reservas online: públicas, sin sesión.
-        pathname.startsWith('/api/public/')
+        pathname.startsWith('/api/public/') ||
+        // Conector MCP de reservas para asistentes de IA: público, mismas reglas que la página.
+        pathname.startsWith('/api/mcp/')
     ) {
         return NextResponse.next();
     }

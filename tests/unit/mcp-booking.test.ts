@@ -1,0 +1,111 @@
+import { describe, it, expect, vi } from 'vitest';
+import { handleMcpMessage, LATEST_PROTOCOL_VERSION, type McpDeps } from '@/lib/mcp/booking-server';
+import type { PublicShop } from '@/lib/public-booking/shop';
+
+const shop: PublicShop = {
+  id: 'shop1', slug: 'clinica-sol', name: 'Clínica Sol', description: null, address: 'Calle 1', logoUrl: null,
+  website: null, country: 'ES', locale: 'es-ES', timeZone: 'Europe/Madrid', timeZoneLabel: 'Madrid', hour12: false,
+  currency: 'EUR', accentColor: null, whatsapp: null, minNoticeMinutes: 60, horizonDays: 60,
+  services: [{ id: 'svc1', name: 'Limpieza', description: null, durationMinutes: 30, priceMinor: 4000, prepInstructions: null, recallDays: 180 }],
+  professionals: [{ id: 'pro1', name: 'Dra. Ruiz' }],
+};
+
+function deps(over: Partial<McpDeps> = {}): McpDeps {
+  return {
+    shop,
+    now: new Date('2026-12-16T09:00:00Z'),
+    availability: vi.fn(async () => ({ '2026-12-17': ['10:00', '10:30'], '2026-12-18': [] })),
+    allowPhone: vi.fn(async () => true),
+    book: vi.fn(async () => ({
+      ok: true as const, appointmentId: 'a1', start: '2026-12-17T09:00:00.000Z', end: '2026-12-17T09:30:00.000Z',
+      serviceName: 'Limpieza', professionalName: 'Dra. Ruiz', durationMinutes: 30, priceMinor: 4000, name: 'Ana Pérez',
+    } as never)),
+    afterBook: vi.fn(async () => {}),
+    ...over,
+  };
+}
+
+const call = (name: string, args: Record<string, unknown>, d = deps()) =>
+  handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, d);
+
+describe('conector MCP de reservas', () => {
+  it('initialize negocia la versión del protocolo', async () => {
+    const r = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, deps());
+    expect((r!.result as { protocolVersion: string }).protocolVersion).toBe('2025-06-18');
+    const r2 = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } }, deps());
+    const res = r2!.result as { protocolVersion: string; capabilities: object; serverInfo: { name: string } };
+    expect(res.protocolVersion).toBe(LATEST_PROTOCOL_VERSION);
+    expect(res.capabilities).toHaveProperty('tools');
+    expect(res.serverInfo.name).toBe('iaeva-clinica-sol');
+  });
+
+  it('las notificaciones no reciben respuesta', async () => {
+    expect(await handleMcpMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }, deps())).toBeNull();
+  });
+
+  it('rechaza mensajes mal formados y métodos desconocidos', async () => {
+    expect((await handleMcpMessage('x', deps()))!.error!.code).toBe(-32600);
+    expect((await handleMcpMessage({ jsonrpc: '1.0', id: 3, method: 'ping' }, deps()))!.error!.code).toBe(-32600);
+    expect((await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'nope' }, deps()))!.error!.code).toBe(-32601);
+    expect((await call('nope', {}))!.error!.code).toBe(-32602);
+  });
+
+  it('tools/list expone las tres herramientas', async () => {
+    const r = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, deps());
+    const names = (r!.result as { tools: { name: string }[] }).tools.map((t) => t.name);
+    expect(names).toEqual(['list_services', 'get_availability', 'book_appointment']);
+  });
+
+  it('list_services devuelve servicios y profesionales', async () => {
+    const r = await call('list_services', {});
+    const data = (r!.result as { structuredContent: { services: { serviceId: string }[]; professionals: unknown[] } }).structuredContent;
+    expect(data.services[0].serviceId).toBe('svc1');
+    expect(data.professionals).toHaveLength(1);
+  });
+
+  it('get_availability valida y omite días sin horarios', async () => {
+    const d = deps();
+    const r = await call('get_availability', { serviceId: 'svc1' }, d);
+    const data = (r!.result as { structuredContent: { days: Record<string, string[]> } }).structuredContent;
+    expect(data.days).toEqual({ '2026-12-17': ['10:00', '10:30'] });
+    expect(d.availability).toHaveBeenCalledWith({ serviceId: 'svc1', professionalId: null, from: '2026-12-16', days: 7 });
+
+    for (const args of [{ serviceId: 'x' }, { serviceId: 'svc1', days: 30 }, { serviceId: 'svc1', from: 'mañana' }, { serviceId: 'svc1', professionalId: 'zz' }]) {
+      const bad = await call('get_availability', args);
+      expect((bad!.result as { isError: boolean }).isError).toBe(true);
+    }
+  });
+
+  it('book_appointment reserva, avisa y no registra consentimientos', async () => {
+    const d = deps();
+    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, d);
+    const res = r!.result as { isError: boolean; structuredContent: { booked: boolean } };
+    expect(res.isError).toBe(false);
+    expect(res.structuredContent.booked).toBe(true);
+    expect(d.afterBook).toHaveBeenCalledOnce();
+    const req = (d.book as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(req.recallOptIn).toBeFalsy();
+    expect(req.advanceOptIn).toBeFalsy();
+  });
+
+  it('book_appointment respeta el límite por teléfono y los errores de reserva', async () => {
+    const limited = deps({ allowPhone: vi.fn(async () => false) });
+    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, limited);
+    expect((r!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('rate_limited');
+    expect(limited.book).not.toHaveBeenCalled();
+
+    const taken = deps({ book: vi.fn(async () => ({ ok: false as const, status: 409, code: 'slot_unavailable', message: 'Ocupado' })) });
+    const r2 = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, taken);
+    expect((r2!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('slot_unavailable');
+    expect(taken.afterBook).not.toHaveBeenCalled();
+
+    const invalid = await call('book_appointment', { serviceId: 'svc1' });
+    expect((invalid!.result as { isError: boolean }).isError).toBe(true);
+  });
+
+  it('un fallo interno se devuelve como error de herramienta', async () => {
+    const d = deps({ availability: vi.fn(async () => { throw new Error('db'); }) });
+    const r = await call('get_availability', { serviceId: 'svc1' }, d);
+    expect((r!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('internal_error');
+  });
+});

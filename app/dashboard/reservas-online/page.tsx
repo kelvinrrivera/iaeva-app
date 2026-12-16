@@ -38,7 +38,7 @@ const NOTICE_OPTIONS = [
 ];
 const HORIZON_OPTIONS = [14, 30, 60, 90, 180];
 
-type Snippet = 'link' | 'inline' | 'popup' | 'button';
+type Snippet = 'link' | 'inline' | 'popup' | 'button' | 'ai';
 
 export default function ReservasOnlinePage() {
   const [s, setS] = useState<Settings | null>(null);
@@ -140,6 +140,11 @@ export default function ReservasOnlinePage() {
       label: 'Enlace directo',
       help: 'Para Instagram, Google Business Profile, el estado de WhatsApp o un código QR.',
       code: url,
+    },
+    ai: {
+      label: 'Asistentes de IA',
+      help: 'Con esta dirección, ChatGPT, Claude y otros asistentes compatibles con MCP pueden ver tus horarios libres y reservar con las mismas reglas que tu página. Añádela como conector personalizado o dásela a quien te pregunte cómo conectar su asistente.',
+      code: `${ORIGIN}/api/mcp/${publicSlug}`,
     },
   };
 
