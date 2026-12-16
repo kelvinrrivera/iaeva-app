@@ -1,7 +1,8 @@
 "use client";
 
 import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { parseRef, REF_COOKIE, REF_COOKIE_MAX_AGE } from "@/lib/prospecting/attribution";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Mail, User, CheckCircle } from "lucide-react";
@@ -16,6 +17,15 @@ export default function SignupPage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [emailSent, setEmailSent] = useState(false);
+
+    // Atribución: los emails del motor de prospección enlazan con ?ref=<id>. Se guarda en
+    // cookie porque el alta termina tras confirmar el email, en otra visita.
+    useEffect(() => {
+        const ref = parseRef(new URLSearchParams(window.location.search).get("ref"));
+        if (ref) {
+            document.cookie = `${REF_COOKIE}=${ref}; Max-Age=${REF_COOKIE_MAX_AGE}; Path=/; SameSite=Lax; Secure`;
+        }
+    }, []);
 
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();

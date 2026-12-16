@@ -3,6 +3,7 @@ import { db } from "@/lib/database";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { attributeShop, parseRef, REF_COOKIE } from "@/lib/prospecting/attribution";
 
 export async function POST(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
@@ -159,6 +160,10 @@ export async function POST(request: Request) {
                         role: "ORG_ADMIN"
                     }
                 });
+
+                // Si llegó por un email del motor de prospección, queda atribuida (D-18).
+                await attributeShop(db as never, shop.id, parseRef(cookieStore.get(REF_COOKIE)?.value))
+                    .catch((err) => console.error("[Profile API] atribución fallida", err));
 
                 await db.professional.create({
                     data: {

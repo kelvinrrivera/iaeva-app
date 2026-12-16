@@ -1,0 +1,40 @@
+/**
+ * Atribución del alta al motor de prospección.
+ *
+ * Los emails del motor enlazan a la prueba con `?ref=<id de ProspectClinic>`. El alta guarda
+ * ese id en una cookie y, al crear la clínica, se copia a `Shop.acquisitionRef` para medir
+ * qué clínicas acaban pagando (spec: «la métrica que manda es clínicas de pago atribuidas»).
+ */
+
+export const REF_COOKIE = 'iaeva_ref';
+export const REF_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+
+// cuid v1: 'c' + 24 caracteres en minúscula y dígitos.
+const CUID = /^c[a-z0-9]{24}$/;
+
+export function parseRef(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return CUID.test(value) ? value : null;
+}
+
+type AttributionDb = {
+  shop: { update(args: { where: { id: string }; data: { acquisitionRef: string } }): Promise<unknown> };
+  prospectClinic: {
+    updateMany(args: {
+      where: { id: string; shopId: null };
+      data: { shopId: string; status: 'TRIAL' };
+    }): Promise<{ count: number }>;
+  };
+};
+
+/** Marca la clínica nueva como venida del motor. Un ref desconocido no rompe el alta. */
+export async function attributeShop(db: AttributionDb, shopId: string, ref: string | null): Promise<boolean> {
+  if (!ref) return false;
+  const { count } = await db.prospectClinic.updateMany({
+    where: { id: ref, shopId: null },
+    data: { shopId, status: 'TRIAL' },
+  });
+  if (count === 0) return false;
+  await db.shop.update({ where: { id: shopId }, data: { acquisitionRef: ref } });
+  return true;
+}
