@@ -27,7 +27,11 @@ describe('attributeShop', () => {
       calls,
       db: {
         shop: { update: async () => { calls.push('shop.update'); return {}; } },
-        prospectClinic: { updateMany: async () => { calls.push('prospect.updateMany'); return { count: matched }; } },
+        prospectClinic: {
+          updateMany: async () => { calls.push('prospect.updateMany'); return { count: matched }; },
+          findUnique: async () => { calls.push('prospect.findUnique'); return { variantId: 'v1' }; },
+        },
+        prospectVariant: { update: async () => { calls.push('variant.trials+1'); return {}; } },
       },
     };
   };
@@ -35,7 +39,7 @@ describe('attributeShop', () => {
   it('copia el ref a la clínica cuando la clínica prospectada existe y no tiene alta', async () => {
     const f = fakeDb(1);
     expect(await attributeShop(f.db, 'shop1', 'cmuc3wrhf0000y7vdnu0aay65')).toBe(true);
-    expect(f.calls).toEqual(['prospect.updateMany', 'shop.update']);
+    expect(f.calls).toEqual(['prospect.updateMany', 'shop.update', 'prospect.findUnique', 'variant.trials+1']);
   });
 
   it('no toca la clínica si el ref no corresponde a ninguna prospectada', async () => {

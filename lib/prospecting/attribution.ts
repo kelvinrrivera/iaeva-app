@@ -24,7 +24,9 @@ type AttributionDb = {
       where: { id: string; shopId: null };
       data: { shopId: string; status: 'TRIAL' };
     }): Promise<{ count: number }>;
+    findUnique(args: { where: { id: string }; select: { variantId: true } }): Promise<{ variantId: string | null } | null>;
   };
+  prospectVariant: { update(args: { where: { id: string }; data: { trials: { increment: 1 } } }): Promise<unknown> };
 };
 
 /** Marca la clínica nueva como venida del motor. Un ref desconocido no rompe el alta. */
@@ -36,5 +38,10 @@ export async function attributeShop(db: AttributionDb, shopId: string, ref: stri
   });
   if (count === 0) return false;
   await db.shop.update({ where: { id: shopId }, data: { acquisitionRef: ref } });
+  // Recompensa de la variante que la trajo (Thompson en variants.ts).
+  const clinic = await db.prospectClinic.findUnique({ where: { id: ref }, select: { variantId: true } });
+  if (clinic?.variantId) {
+    await db.prospectVariant.update({ where: { id: clinic.variantId }, data: { trials: { increment: 1 } } });
+  }
   return true;
 }

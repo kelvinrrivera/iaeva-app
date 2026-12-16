@@ -12,6 +12,7 @@ import { constructWebhookEvent, stripe, getPlanFromPriceId } from '@/lib/stripe/
 import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { sendPaymentFailedEmail } from '@/lib/email';
+import { invoiceSubscriptionId, markProspectPaying } from '@/lib/prospecting/paid-signal';
 import {
   shouldProcessEvent,
   markEventProcessed,
@@ -204,11 +205,18 @@ export async function POST(request: NextRequest) {
 
       case 'invoice.paid': {
         const invoice = event.data.object as any;
-        const shop = await prisma.shop.findFirst({
-          where: { stripeSubscriptionId: invoice.subscription as string },
-          select: { id: true },
-        });
+        const subscriptionId = invoiceSubscriptionId(invoice);
+        const shop = subscriptionId
+          ? await prisma.shop.findFirst({
+              where: { stripeSubscriptionId: subscriptionId },
+              select: { id: true, acquisitionRef: true },
+            })
+          : null;
         if (shop) {
+          // Señal de pago para el motor de prospección (D-18): solo cobros reales (> 0).
+          await markProspectPaying(prisma, shop.acquisitionRef, Number(invoice.amount_paid ?? 0)).catch((err) =>
+            console.error('[stripe-webhook] prospect paid signal failed:', err),
+          );
           // Clear any grace period — payment resolved
           await prisma.shop.update({
             where: { id: shop.id },
@@ -222,7 +230,7 @@ export async function POST(request: NextRequest) {
       case 'invoice.payment_failed': {
         const invoice = event.data.object as any;
         const shop = await prisma.shop.findFirst({
-          where: { stripeSubscriptionId: invoice.subscription as string },
+          where: { stripeSubscriptionId: invoiceSubscriptionId(invoice) ?? '__none__' },
           select: { id: true, name: true },
         });
         if (shop) {
