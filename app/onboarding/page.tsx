@@ -629,11 +629,75 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
     onUpdate((services as Service[]).filter((s: Service) => s.name !== name));
   };
 
+  const [siteUrl, setSiteUrl] = React.useState('');
+  const [importing, setImporting] = React.useState(false);
+  const [importMsg, setImportMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+
+  // Importar desde la web de la clínica: añade lo que encuentra a la lista, sin quitar nada.
+  const handleImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!siteUrl.trim()) return;
+    setImporting(true);
+    setImportMsg(null);
+    try {
+      const res = await fetch('/api/onboarding/import-site', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: siteUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setImportMsg({ ok: false, text: data.error ?? 'No he podido leer esa web.' });
+        return;
+      }
+      const existing = new Set((services as Service[]).map((x: Service) => x.name.trim().toLowerCase()));
+      const fresh: Service[] = (data.services ?? [])
+        .filter((x: { name: string }) => !existing.has(x.name.trim().toLowerCase()))
+        .map((x: { name: string; price: number | null; durationMinutes: number | null }) => ({
+          name: x.name.trim(), type: 'CONSULTATION', price: x.price ?? 0, duration: x.durationMinutes ?? 30,
+        }));
+      onUpdate([...services, ...fresh]);
+      const noPrice = fresh.filter((x) => !x.price).length;
+      setImportMsg({
+        ok: fresh.length > 0,
+        text: fresh.length === 0
+          ? 'No he encontrado servicios nuevos en esa página. Prueba con la página de servicios o tarifas.'
+          : `He añadido ${fresh.length} ${fresh.length === 1 ? 'servicio' : 'servicios'} de tu web.${noPrice ? ` ${noPrice} sin precio en la web: revísalos abajo.` : ' Revisa precios y duraciones abajo.'}`,
+      });
+    } catch {
+      setImportMsg({ ok: false, text: 'Sin conexión. Vuelve a intentarlo.' });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div>
+      <form onSubmit={handleImport} className="mb-5 p-4 bg-white border-2 border-primary/20 rounded-xl">
+        <label htmlFor="site-url" className="block text-sm font-bold text-charcoal">¿Tienes web? IAEVA lee tus servicios por ti</label>
+        <p className="text-xs text-gray-500 mt-0.5 mb-3">Pega la dirección de tu web (mejor la página de servicios o tarifas). Revisarás la lista antes de guardar.</p>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            id="site-url"
+            type="text"
+            inputMode="url"
+            value={siteUrl}
+            onChange={(e) => setSiteUrl(e.target.value)}
+            placeholder="clinicasol.com/servicios"
+            className="flex-1 px-3 py-2.5 rounded-lg border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm"
+          />
+          <button type="submit" disabled={importing || !siteUrl.trim()} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-bold disabled:opacity-60">
+            {importing ? <><Loader2 className="w-4 h-4 animate-spin" />Leyendo tu web…</> : 'Importar servicios'}
+          </button>
+        </div>
+        {importMsg && (
+          <p role="status" className={`text-sm mt-2 ${importMsg.ok ? 'text-emerald-700' : 'text-amber-700'}`}>{importMsg.text}</p>
+        )}
+      </form>
+
       <div className="mb-5 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
         <p className="text-sm text-emerald-900 font-medium">
-          Selecciona los servicios que ofreces. Puedes ajustar precios y duraciones despues.
+          O selecciona los servicios que ofreces. Puedes ajustar precios y duraciones después.
         </p>
       </div>
 
