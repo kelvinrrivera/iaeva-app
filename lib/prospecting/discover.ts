@@ -1,0 +1,116 @@
+/**
+ * Ciclo diario de descubrimiento: busca clínicas en DataForSEO, lee su web y las deja en cola
+ * si son elegibles. Toda la E/S llega por `deps` para poder probarlo sin red ni base.
+ */
+
+import { CATEGORIES, CITIES } from './cities';
+import type { Listing, ListingQuery } from './dataforseo';
+import {
+  budgetExhausted, isColdEmailCountry, isGenericBusinessEmail, isSuppressed, MIN_SCORE, scoreClinic,
+  type SuppressionSets,
+} from './policy';
+import { isDirectoryDomain, painSignalsFromTopics, scanSite, webDomainOf } from './site-scan';
+
+export type NewProspect = {
+  placeId: string; name: string; country: string; city: string; category: string;
+  website: string | null; webDomain: string | null; phone: string | null;
+  rating: number | null; reviewCount: number | null;
+  hasWhatsappLink: boolean; hasOnlineBooking: boolean;
+  email: string | null; emailDomain: string | null; score: number;
+  status: 'QUEUED' | 'INELIGIBLE' | 'SUPPRESSED';
+  nextSendAt: Date | null;
+};
+
+export type DiscoveryDeps = {
+  enabledCountries: readonly string[];
+  budgetUsd: number;
+  combosPerRun: number;
+  monthSpend: (now: Date) => Promise<number>;
+  recordSpend: (provider: 'DATAFORSEO', usd: number, now: Date) => Promise<void>;
+  search: (q: ListingQuery) => Promise<{ items: Listing[]; costUsd: number }>;
+  fetchSite: (url: string) => Promise<string | null>;
+  existingPlaceIds: (ids: string[]) => Promise<Set<string>>;
+  suppression: () => Promise<SuppressionSets>;
+  insert: (rows: NewProspect[]) => Promise<void>;
+};
+
+const LISTINGS_PER_QUERY = 50;
+
+/** Recorre país × ciudad × categoría en orden estable; cada día avanza `combosPerRun`. */
+export function combosFor(now: Date, enabled: readonly string[], perRun: number) {
+  const combos = CITIES.filter((c) => isColdEmailCountry(c.country, enabled)).flatMap((c) =>
+    CATEGORIES.map((category) => ({ ...c, category })),
+  );
+  if (combos.length === 0) return [];
+  const day = Math.floor(now.getTime() / 86_400_000);
+  const start = (day * perRun) % combos.length;
+  return Array.from({ length: Math.min(perRun, combos.length) }, (_, i) => combos[(start + i) % combos.length]);
+}
+
+export async function runDiscoveryCycle(
+  now: Date,
+  deps: DiscoveryDeps,
+): Promise<{ added: number; eligible: number; skippedBudget: boolean }> {
+  const combos = combosFor(now, deps.enabledCountries, deps.combosPerRun);
+  if (combos.length === 0) return { added: 0, eligible: 0, skippedBudget: false };
+
+  let spent = await deps.monthSpend(now);
+  if (budgetExhausted(spent, deps.budgetUsd)) return { added: 0, eligible: 0, skippedBudget: true };
+
+  const suppression = await deps.suppression();
+  let added = 0;
+  let eligible = 0;
+
+  for (const combo of combos) {
+    if (budgetExhausted(spent, deps.budgetUsd)) return { added, eligible, skippedBudget: true };
+    const { items, costUsd } = await deps.search({
+      country: combo.country, city: combo.city, lat: combo.lat, lng: combo.lng,
+      category: combo.category, limit: LISTINGS_PER_QUERY,
+    });
+    spent += costUsd;
+    await deps.recordSpend('DATAFORSEO', costUsd, now);
+
+    const known = await deps.existingPlaceIds(items.map((i) => i.placeId));
+    const rows: NewProspect[] = [];
+    for (const item of items) {
+      if (known.has(item.placeId)) continue;
+      rows.push(await evaluate(item, now, deps, suppression));
+    }
+    if (rows.length) await deps.insert(rows);
+    added += rows.length;
+    eligible += rows.filter((r) => r.status === 'QUEUED').length;
+  }
+  return { added, eligible, skippedBudget: false };
+}
+
+async function evaluate(item: Listing, now: Date, deps: DiscoveryDeps, suppression: SuppressionSets): Promise<NewProspect> {
+  const webDomain = webDomainOf(item.website);
+  const ownSite = !!webDomain && !isDirectoryDomain(webDomain);
+  const scan = ownSite && item.website
+    ? scanSite((await deps.fetchSite(item.website).catch(() => null)) ?? '', item.website)
+    : { emails: [], hasWhatsappLink: false, hasOnlineBooking: !!webDomain && /doctoralia|docplanner/.test(webDomain) };
+
+  const candidates = [...(item.emails ?? []), ...scan.emails].filter(isGenericBusinessEmail);
+  // Preferimos un buzón del propio dominio de la clínica.
+  const email = candidates.find((e) => webDomain && e.endsWith(`@${webDomain}`)) ?? candidates[0] ?? null;
+  const score = scoreClinic({
+    hasWhatsappLink: scan.hasWhatsappLink,
+    hasOnlineBooking: scan.hasOnlineBooking,
+    reviewCount: item.reviewCount ?? null,
+    rating: item.rating ?? null,
+    painSignals: painSignalsFromTopics(item.topics),
+  });
+
+  let status: NewProspect['status'] = 'INELIGIBLE';
+  if (isSuppressed({ email, webDomain }, suppression)) status = 'SUPPRESSED';
+  else if (email && score >= MIN_SCORE && isColdEmailCountry(item.country, deps.enabledCountries)) status = 'QUEUED';
+
+  return {
+    placeId: item.placeId, name: item.name, country: item.country, city: item.city, category: item.category,
+    website: item.website ?? null, webDomain, phone: item.phone ?? null,
+    rating: item.rating ?? null, reviewCount: item.reviewCount ?? null,
+    hasWhatsappLink: scan.hasWhatsappLink, hasOnlineBooking: scan.hasOnlineBooking,
+    email, emailDomain: email ? email.split('@')[1] : null, score, status,
+    nextSendAt: status === 'QUEUED' ? now : null,
+  };
+}
