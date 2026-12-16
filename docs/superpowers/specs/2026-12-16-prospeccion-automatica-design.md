@@ -1,6 +1,6 @@
 # Prospección automática de clínicas (motor A)
 
-Fecha: 2026-12-16 · Estado: borrador para aprobación
+Fecha: 2026-12-16 · Estado: aprobado por Kelvin («ok», 2026-12-16)
 
 ## Intención
 
@@ -147,6 +147,16 @@ Aplica a **todas** las clínicas en prueba, vengan del motor o no:
 - Detalle del bandido (sugerido: Thompson sampling sobre pruebas iniciadas, con el pago como
   señal cuando haya datos).
 
-## Pendiente de Kelvin (bloquea el arranque)
+## Decisiones de arranque
 
-Ver la sección de preguntas en el mensaje de entrega.
+Kelvin aprobó el diseño sin responder a las tres preguntas; se aplican las propuestas:
+
+- Dominio de envío: `getiaeva.com` (compra y DNS en Cloudflare requieren su permiso explícito
+  en ese paso).
+- Firma: «Equipo IAEVA». Pie legal con el titular publicado en los términos (Rivera Digital
+  Media S.R.L.), pendiente de cuadrar con la cuenta de Stripe (persona física en Francia).
+- Tope de gasto: 100 USD al mes entre DataForSEO y OpenAI.
+
+Decisiones del diseñador (corregibles): países de salida MX, CO, CL, AR, PE; solo emails
+genéricos publicados, sin Lusha en la primera versión; 3 emails en 10 días; 20 → 150 envíos/día
+en cuatro semanas; sin escalado a persona; activación de la prueba para todas las clínicas.
