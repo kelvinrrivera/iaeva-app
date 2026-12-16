@@ -374,6 +374,7 @@ export default function SettingsPage() {
                     whatsappPhoneNumber: whatsappPhone,
                     logoUrl: shopData.logoUrl,
                     ownerNotificationPhone: shopData.ownerNotificationPhone || null,
+                    ownerAssistantEnabled: shopData.ownerAssistantEnabled === true,
                     country: shopData.country,
                     timezone: shopData.timezone,
                     currency: shopData.currency,
@@ -574,6 +575,20 @@ export default function SettingsPage() {
                                     onChange={(e) => setShopData({ ...shopData, ownerNotificationPhone: e.target.value })}
                                 />
                             </div>
+                            <label className="flex items-start gap-3 mt-2 rounded-xl border border-gray-200 bg-white px-4 py-3 cursor-pointer has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                                    checked={shopData?.ownerAssistantEnabled === true}
+                                    onChange={(e) => setShopData({ ...shopData, ownerAssistantEnabled: e.target.checked })}
+                                />
+                                <span className="text-sm">
+                                    <span className="block font-semibold text-gray-800">Gestionar la agenda desde este WhatsApp</span>
+                                    <span className="block text-[12px] text-gray-500 mt-0.5">
+                                        Escribe a IAEVA desde este número: «¿qué tengo mañana?», «bloquéame el jueves por la tarde», «mueve a Ana al viernes a las 10». Antes de cancelar, mover o bloquear te pide confirmación. Mientras esté activo, desde este número no verás el bot de pacientes: pruébalo en Asistente › Comportamiento.
+                                    </span>
+                                </span>
+                            </label>
                         </div>
                         <div className="space-y-2">
                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">País y moneda</p>

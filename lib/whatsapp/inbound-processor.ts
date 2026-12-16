@@ -27,7 +27,9 @@ export type InboundOutcome =
   /** Respuesta a una oferta de hueco (llenado de huecos): la atiende el motor, no el agente. */
   | 'gapfill_reply'
   /** «Sí» a la petición de confirmación del día antes. */
-  | 'confirmation_reply';
+  | 'confirmation_reply'
+  /** Mensaje del dueño, atendido por el asistente de gestión. */
+  | 'owner_assistant';
 
 /** Mask phone number for logging: +1809****567 */
 function maskPhone(phone: string): string {
@@ -268,6 +270,19 @@ export async function processInboundMessage(
       log.error('[Meta] No se pudo registrar en bandeja', { error: e?.message, shopId: shop.id });
     });
   }
+  // ── Asistente del dueño ───────────────────────────────────────────────────
+  //
+  // El dueño gestiona su agenda escribiendo a IAEVA desde su propio número. Va antes que
+  // todo lo demás y antes de los gates: es la propia clínica, no un paciente. Solo si la
+  // clínica lo activó (muchos dueños prueban el bot de pacientes desde su número).
+  if (shop.ownerAssistantEnabled) {
+    const { isOwnerPhone, runOwnerAssistant } = await import('@/lib/owner-assistant/agent');
+    if (isOwnerPhone(shop.ownerNotificationPhone, from)) {
+      await runOwnerAssistant(db as never, { shopId: shop.id, phone: from, message: messageText, conversationId: conversation?.id ?? null });
+      return 'owner_assistant';
+    }
+  }
+
   // ── Llenado de huecos ─────────────────────────────────────────────────────
   //
   // Un «sí»/«no» a una oferta de hueco lo resuelve el motor antes que el agente y antes

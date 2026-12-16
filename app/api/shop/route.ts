@@ -118,6 +118,7 @@ export async function PUT(request: Request) {
                     ...(data.whatsappPhoneNumber !== undefined && { whatsappPhoneNumber: data.whatsappPhoneNumber }),
                     ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl }),
                     ...(ownerNotificationPhone !== undefined && { ownerNotificationPhone }),
+                    ...(typeof data.ownerAssistantEnabled === 'boolean' && { ownerAssistantEnabled: data.ownerAssistantEnabled }),
                     ...(touchesLocale && locale.ok && locale.data),
                 }
             });

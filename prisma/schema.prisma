@@ -615,6 +615,8 @@ model Shop {
   whatsappStatusSnapshot    Json?
   needsReconnect            Boolean           @default(false)
   ownerNotificationPhone    String? // Personal number for owner notifications (E.164 format)
+  /// El dueño gestiona la agenda escribiendo a IAEVA desde ownerNotificationPhone.
+  ownerAssistantEnabled     Boolean   @default(false)
 
   plan                 Plan      @default(TEAM)
   shopType             ShopType  @default(DENTAL_CLINIC)
