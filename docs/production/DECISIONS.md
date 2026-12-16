@@ -508,3 +508,39 @@ con tarjeta de credito y cobro automatico al acabar la prueba"*.
 
 **Pendiente:** revisión legal del aviso de renovación automática por país, antes de pasar
 Stripe a modo real.
+
+## D-18 — Motor de prospección automática por email
+
+**Estado:** `decidido` · **Responsable:** propietario · **Fecha:** 2026-12-16
+
+**Autorización del propietario**, textual: *"algo 100% automatixo trabajando 24/t sin mi"*;
+eligió la opción A y aprobó el diseño (`docs/superpowers/specs/2026-12-16-prospeccion-automatica-design.md`)
+y el plan (`docs/superpowers/plans/2026-12-16-prospeccion-automatica.md`).
+
+**Qué hace:** descubre clínicas en DataForSEO (MX, CO, CL, AR, PE), lee su web respetando
+`robots.txt`, guarda solo emails genéricos publicados por la propia clínica, y les manda una
+secuencia de 3 emails (días 0, 3 y 10) desde `getiaeva.com`. Un agente con IA contesta las
+respuestas con una base de conocimiento cerrada. El alta atribuida (`?ref=`) entra en la
+prueba de 14 días; los emails de activación y la señal de pago cierran el embudo.
+
+**Límites que no se tocan sin nueva decisión:**
+
+- Nunca España (LSSI) y nunca WhatsApp en frío.
+- Solo emails genéricos de la clínica (info@, contacto@…); nada de personas ni de bases compradas.
+- Baja de un clic (`List-Unsubscribe` + `List-Unsubscribe-Post`); la baja suprime email,
+  dominio del email y web de la clínica. Una respuesta «baja» hace lo mismo sin IA.
+- Calentamiento de 20 a 150 envíos al día (+5 por día desde el primer envío).
+- Pausa automática con rebotes > 3 % o quejas > 0,1 % en 24 h (mínimo 50 enviados).
+- Tope de gasto mensual (DataForSEO + OpenAI) en `PROSPECTING_MONTHLY_BUDGET_USD`, 100 por defecto.
+- Interruptor general `PROSPECTING_ENABLED` (apagado por defecto).
+- Ninguna cifra sin fuente: la única es −34 % de ausencias (Hasvold y Wootton, 2011).
+
+**Piezas:** `lib/prospecting/*`, `lib/trial/*`, rutas `/api/cron/prospect-discover`,
+`/api/cron/prospect-send` (`?dryRun=1` compone sin enviar), `/api/cron/trial-activation`,
+`/api/prospect/unsubscribe`, `/api/prospect/resend-events`, `/api/prospect/inbound`; panel
+`/admin/prospeccion`; trabajos de pg_cron en `supabase/cron.sql`; migración
+`20261219000001_prospecting`.
+
+**Pendiente (requiere al propietario):** compra del dominio `getiaeva.com` y su DNS (SPF, DKIM,
+DMARC, MX de entrada), webhooks de Resend, variables en Vercel, migración de producción y
+permiso explícito para el primer envío real.

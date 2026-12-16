@@ -32,7 +32,7 @@ async function renewalAmount(shop: { stripeSubscriptionId: string | null; plan: 
 
 export async function runTrialActivation(now: Date): Promise<{ checked: number; sent: number; failed: number }> {
   const shops = await prisma.shop.findMany({
-    where: { trialEnd: { gt: now }, createdAt: { gte: ACTIVATION_SINCE } },
+    where: { trialEnd: { gt: now }, createdAt: { gte: ACTIVATION_SINCE }, subscriptionStatus: 'trialing' },
     select: {
       id: true, name: true, country: true, timezone: true, plan: true, createdAt: true, trialEnd: true,
       whatsappEnabled: true, stripeSubscriptionId: true,
