@@ -15,7 +15,14 @@ import { useShopCurrency } from '@/hooks/useShopCurrency';
 import { formatMoney } from '@/lib/localization/money';
 import { Check, Loader2, Zap } from 'lucide-react';
 import { PLAN_CATALOG, PLAN_IDS } from '@/lib/billing/plans';
-import { ANNUAL_DISCOUNT_PCT, getAnnualMonthlyEquivalent, getAnnualPrice, type BillingCycle } from '@/lib/billing/pricing';
+import { ANNUAL_FREE_MONTHS, getAnnualMonthlyEquivalent, getAnnualPrice, getAnnualSavings, type BillingCycle } from '@/lib/billing/pricing';
+
+/** «32,50», «39» o «1.490»: punto de miles y sin decimales cuando el importe es entero. */
+function usd(n: number): string {
+  const [ent, dec] = (Number.isInteger(n) ? String(n) : n.toFixed(2)).split('.');
+  const miles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return dec ? `${miles},${dec}` : miles;
+}
 
 export interface PlanDef {
   id: 'SOLO' | 'TEAM' | 'BUSINESS';
@@ -59,8 +66,12 @@ interface PricingPlansProps {
   /** For mode="upgrade" */
   onUpgrade?: (planId: 'SOLO' | 'TEAM' | 'BUSINESS', billingCycle: BillingCycle) => void;
   upgradeLoading?: string | null;
-  /** Hide the monthly/annual toggle (e.g. in onboarding where we keep it simple) */
+  /** Hide the monthly/annual toggle */
   hideBillingToggle?: boolean;
+  /** Avisa al padre del ciclo elegido (el alta lo necesita para el pago) */
+  onBillingCycleChange?: (cycle: BillingCycle) => void;
+  /** Ciclo con el que arranca el interruptor (el alta lo recupera de lo guardado) */
+  initialBillingCycle?: BillingCycle;
   /** Mostrar la equivalencia en la moneda de la clínica */
   showDop?: boolean;
   /** Tasa ya obtenida por el padre (USD → moneda de la clínica) */
@@ -95,10 +106,16 @@ export default function PricingPlans({
   dopRate: externalDopRate,
   error,
   hideBillingToggle = false,
+  onBillingCycleChange,
+  initialBillingCycle = 'monthly',
 }: PricingPlansProps) {
   const localCurrency = useShopCurrency();
   const dopRate = useLocalRate(showDop, localCurrency, externalDopRate);
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [billingCycle, setBillingCycleState] = useState<BillingCycle>(initialBillingCycle);
+  const setBillingCycle = (c: BillingCycle) => {
+    setBillingCycleState(c);
+    onBillingCycleChange?.(c);
+  };
   const isAnnual = billingCycle === 'annual';
 
   return (
@@ -131,7 +148,7 @@ export default function PricingPlans({
               <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
                 isAnnual ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-500'
               }`}>
-                -{ANNUAL_DISCOUNT_PCT}%
+                {ANNUAL_FREE_MONTHS} meses gratis
               </span>
             </button>
           </div>
@@ -198,7 +215,7 @@ export default function PricingPlans({
                   <>
                     <div className="flex items-end gap-1 mb-0.5">
                       <span className={`text-3xl font-black ${darkCard ? 'text-white' : 'text-charcoal'}`}>
-                        ${displayMonthly}
+                        ${usd(displayMonthly)}
                       </span>
                       <span className={`text-sm mb-1 ${darkCard ? 'text-white/60' : 'text-gray-400'}`}>
                         USD/mes
@@ -206,7 +223,7 @@ export default function PricingPlans({
                     </div>
                     {isAnnual ? (
                       <p className={`text-[11px] -mt-0.5 mb-1 font-bold ${darkCard ? 'text-emerald-200' : 'text-emerald-600'}`}>
-                        ${annualTotal} facturado anual · ahorras ${(plan.usd * 12 - annualTotal).toFixed(0)}
+                        ${usd(annualTotal)} USD al año: ahorras ${usd(getAnnualSavings(plan.usd))}
                       </p>
                     ) : (
                       dopRate && (

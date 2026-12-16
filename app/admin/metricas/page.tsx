@@ -9,6 +9,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { day: 
 
 const STATUS_LABEL: Record<string, string> = {
   active: 'Activa',
+  pending_payment: 'Sin tarjeta',
   trialing: 'En prueba',
   past_due: 'Impagada',
   unpaid: 'Impagada',
@@ -16,6 +17,7 @@ const STATUS_LABEL: Record<string, string> = {
   incomplete: 'Incompleta',
   incomplete_expired: 'Caducada',
   paused: 'Pausada',
+  suspended: 'Suspendida',
 };
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {

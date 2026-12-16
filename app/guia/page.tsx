@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FOUNDER_PROGRAM, PLAN_CATALOG, PLAN_IDS } from '@/lib/billing/plans';
+import { FOUNDER_PROGRAM, PLAN_CATALOG, PLAN_IDS, TRIAL_DAYS } from '@/lib/billing/plans';
 import type { Metadata } from 'next';
 import {
   Calendar, MessageSquare, Users, Settings, BarChart3, Clock, CreditCard,
@@ -137,8 +137,8 @@ export default function GuiaPage() {
               </p>
               <div className="grid sm:grid-cols-2 gap-3 mt-4">
                 <div className="bg-white rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Prueba sin tarjeta</p>
-                  <p className="text-sm text-gray-600">Tienes 7 días con todas las funciones para probarlo con tus pacientes. No pedimos tarjeta.</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{TRIAL_DAYS} días gratis</p>
+                  <p className="text-sm text-gray-600">Tienes {TRIAL_DAYS} días con todas las funciones para probarlo con tus pacientes. Pedimos la tarjeta al empezar y no cobramos nada hasta que termina la prueba.</p>
                 </div>
                 <div className="bg-white rounded-xl p-4 border border-gray-100">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Sin contratos</p>
@@ -162,7 +162,7 @@ export default function GuiaPage() {
                 <StepCard number={4} title="WhatsApp Business" icon={MessageSquare}
                   description="Conecta tu número con un solo clic vía Meta Embedded Signup. Es opcional — puedes hacerlo después desde Ajustes." />
                 <StepCard number={5} title="Elige tu plan" icon={Zap}
-                  description="Tienes 7 días de prueba con todo incluido. Después eliges Consulta, Clínica o Centro según tu equipo." />
+                  description={`Eliges Consulta, Clínica o Centro, mensual o anual (2 meses gratis), y das la tarjeta. Tienes ${TRIAL_DAYS} días de prueba con todo incluido antes del primer cobro.`} />
               </div>
               <Note tone="info">
                 <strong>Si te bloqueas:</strong> puedes salir y volver al onboarding en cualquier momento — al iniciar
@@ -633,14 +633,15 @@ export default function GuiaPage() {
 
             <FeatureSection id="planes" title="Planes y Facturación" icon={Zap}>
               <p>
-                Tres planes en USD. Todos arrancan con <strong>7 días de prueba gratis</strong>, sin tarjeta y sin
-                compromiso. Cancela cuando quieras.
+                Tres planes en USD, con pago mensual o anual (el anual lleva <strong>2 meses gratis</strong>). Todos
+                arrancan con <strong>{TRIAL_DAYS} días de prueba gratis</strong>: das tu tarjeta al empezar y no se
+                cobra nada hasta que termina. Sin permanencia: cancela cuando quieras.
               </p>
               <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
                 <p className="text-emerald-800 font-bold text-sm">🎁 Promoción Fundadores</p>
                 <p className="text-emerald-700 text-sm mt-1">
                   Las primeras {FOUNDER_PROGRAM.totalSlots} clínicas que se registren reciben <strong>{FOUNDER_PROGRAM.discountPct} % de descuento de por vida</strong> en
-                  cualquier plan. Cupos limitados.
+                  cualquier plan con pago mensual. Cupos limitados.
                 </p>
               </div>
               <div className="grid sm:grid-cols-3 gap-4 mt-4">
@@ -661,12 +662,12 @@ export default function GuiaPage() {
                 ))}
               </div>
               <p className="mt-4">
-                Al terminar la prueba se cobra el plan que elegiste. Si cancelas dentro de los 7 días no te cobramos
-                nada. Cambia de plan o cancela en cualquier momento desde <strong>Planes</strong>; los pagos se
+                Al terminar la prueba se cobra automáticamente el plan que elegiste. Si cancelas dentro de los {TRIAL_DAYS} días
+                no te cobramos nada. Cambia de plan o cancela en cualquier momento desde <strong>Planes</strong>; los pagos se
                 procesan de forma segura por Stripe.
               </p>
               <Note tone="info">
-                <strong>¿Necesitas más de 1.000 mensajes/mes?</strong> Contáctanos y te ayudamos a configurar
+                <strong>¿Necesitas más mensajes de los que incluye tu plan?</strong> Contáctanos y te ayudamos a configurar
                 un volumen mayor. El cobro adicional lo gestiona Meta directamente con tu cuenta de WhatsApp Business.
               </Note>
             </FeatureSection>

@@ -150,6 +150,8 @@ export async function POST(request: NextRequest) {
             subscriptionStatus: mapSubscriptionStatus(veredicto.status),
             subscriptionSyncedAt: new Date(event.created * 1000),
             gracePeriodEndsAt: null,
+            // La prueba empieza al dar la tarjeta: su fin lo fija Stripe, no el alta.
+            trialEnd: subActual.trial_end ? new Date(subActual.trial_end * 1000) : null,
           },
         });
 

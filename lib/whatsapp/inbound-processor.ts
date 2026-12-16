@@ -10,6 +10,7 @@
  * Una excepción significa «reintentar»; los desenlaces devueltos son resultados finales.
  */
 
+import { hasServiceAccess } from '@/lib/billing/access';
 import { db } from '@/lib/database';
 import { handleMessage } from '@/lib/whatsapp/chatbot-handler';
 import { transcribeMetaVoiceNote } from '@/lib/whatsapp/voice-transcriber';
@@ -186,7 +187,12 @@ export async function processInboundMessage(
   // Se responde repitiendo lo transcrito y se corta aquí: el agente no ve el mensaje, así
   // que no puede reservar ni cancelar sobre una transcripción dudosa. La respuesta del
   // paciente entra como texto normal en el siguiente turno, que es la vía fiable.
-  if (voiceNeedsConfirmation) {
+  // Sin suscripción válida no se responde nada por iniciativa propia (lib/billing/access.ts).
+  // La baja de mensajes y las respuestas a confirmaciones ya enviadas sí se procesan: son
+  // derechos del paciente y citas que existen.
+  const serviced = hasServiceAccess(shop);
+
+  if (voiceNeedsConfirmation && serviced) {
     const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
     await sendWhatsAppMessage({
       to: from,
@@ -277,7 +283,7 @@ export async function processInboundMessage(
   // El dueño gestiona su agenda escribiendo a IAEVA desde su propio número. Va antes que
   // todo lo demás y antes de los gates: es la propia clínica, no un paciente. Solo si la
   // clínica lo activó (muchos dueños prueban el bot de pacientes desde su número).
-  if (shop.ownerAssistantEnabled) {
+  if (shop.ownerAssistantEnabled && serviced) {
     const { isOwnerPhone, runOwnerAssistant } = await import('@/lib/owner-assistant/agent');
     if (isOwnerPhone(shop.ownerNotificationPhone, from)) {
       await runOwnerAssistant(db as never, { shopId: shop.id, phone: from, message: messageText, conversationId: conversation?.id ?? null });

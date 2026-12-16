@@ -1,3 +1,4 @@
+import { TRIAL_DAYS } from '@/lib/billing/plans';
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -18,10 +19,10 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "IAEVA - Tu WhatsApp se convierte en tu recepcionista para clínicas y centros de estética en RD",
+    default: "IAEVA - El asistente de WhatsApp para clínicas",
     template: "%s | IAEVA"
   },
-  description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Para clínicas dentales, centros de estética y centros de terapia. Entiende jerga dominicana (klk, ta disponible, dale), funciona 24/7 y lo configuras en 5 minutos. 7 días gratis sin tarjeta.",
+  description: `El asistente de WhatsApp que responde, agenda y confirma citas para clínicas dentales, centros de estética, fisioterapia y bienestar. Funciona 24/7 y se configura en minutos. ${TRIAL_DAYS} días gratis.`,
   keywords: [
     "chatbot whatsapp republica dominicana",
     "bot para clinicas dentales",
@@ -62,21 +63,21 @@ export const metadata: Metadata = {
     locale: "es_DO",
     url: "https://app.iaeva.com",
     title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
-    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana y lo configuras en 5 minutos. 7 días gratis sin tarjeta.",
+    description: `El asistente de WhatsApp que responde, agenda y confirma citas para tu clínica, 24/7. ${TRIAL_DAYS} días gratis.`,
     siteName: "IAEVA",
     images: [
       {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "IAEVA - Chatbot de WhatsApp para clínicas y centros de estética en RD"
+        alt: "IAEVA - Asistente de WhatsApp para clínicas"
       }
     ]
   },
   twitter: {
     card: "summary_large_image",
     title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
-    description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana. 7 días gratis sin tarjeta.",
+    description: `El asistente de WhatsApp que responde, agenda y confirma citas para tu clínica. ${TRIAL_DAYS} días gratis.`,
     images: ["/twitter-image.jpg"],
     creator: "@iaevard",
   },

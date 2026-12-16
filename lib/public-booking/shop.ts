@@ -9,9 +9,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { countryConfig } from '@/lib/localization/countries';
 import { uses24hClock } from '@/lib/localization/datetime';
-
-/** Suscripciones con las que la página deja de aceptar reservas. */
-const CLOSED_STATUSES = new Set(['canceled', 'unpaid', 'incomplete_expired']);
+import { NO_SERVICE_STATUSES } from '@/lib/billing/access';
 
 /** Direcciones que no puede ocupar una clínica: confundirían o suplantarían. */
 export const RESERVED_SLUGS = new Set([
@@ -42,7 +40,8 @@ export function slugify(name: string): string {
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 export function isAcceptingBookings(shop: { bookingPageEnabled: boolean; subscriptionStatus: string | null }): boolean {
-  return shop.bookingPageEnabled && !CLOSED_STATUSES.has(shop.subscriptionStatus ?? '');
+  // Los mismos estados que silencian al asistente (lib/billing/access.ts).
+  return shop.bookingPageEnabled && !NO_SERVICE_STATUSES.has(shop.subscriptionStatus ?? '');
 }
 
 export interface PublicService {

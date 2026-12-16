@@ -1,4 +1,5 @@
-import { planName } from '@/lib/billing/plans';
+import { planName, TRIAL_DAYS } from '@/lib/billing/plans';
+import { hasServiceAccess } from '@/lib/billing/access';
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -204,6 +205,27 @@ export default async function DashboardLayout({
                             {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : terminology.professional.professional}
                         </span>
                     </header>
+
+                    {/* Sin servicio: sin tarjeta, cancelada o impagada. El asistente está parado. */}
+                    {shop && !hasServiceAccess(shop as any) && (
+                        <div className="bg-amber-50 border-b border-amber-200 px-4 md:px-6 py-3">
+                            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                <p className="text-sm text-amber-900">
+                                    {(shop as any).subscriptionStatus === 'pending_payment' ? (
+                                        <><strong>Tu asistente aún no responde a pacientes.</strong> Elige tu plan y añade tu tarjeta para empezar tus {TRIAL_DAYS} días gratis. No se cobra nada hasta que termine la prueba.</>
+                                    ) : (
+                                        <><strong>Tu asistente está parado.</strong> Tu suscripción no está activa. Elige un plan para que vuelva a responder.</>
+                                    )}
+                                </p>
+                                <Link
+                                    href="/dashboard/plans"
+                                    className="inline-flex items-center px-4 py-1.5 bg-amber-600 text-white rounded-lg text-sm font-semibold hover:bg-amber-700 shrink-0"
+                                >
+                                    {(shop as any).subscriptionStatus === 'pending_payment' ? 'Empezar la prueba' : 'Ver planes'}
+                                </Link>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Reconnect banner */}
                     {(shop as any)?.needsReconnect && (

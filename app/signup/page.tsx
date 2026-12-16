@@ -1,5 +1,6 @@
 "use client";
 
+import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -158,7 +159,7 @@ export default function SignupPage() {
                 <div className="w-full max-w-sm">
                     <div className="mb-8">
                         <h1 className="text-2xl font-black text-charcoal mb-1">Crea tu cuenta</h1>
-                        <p className="text-sm text-gray-500">Comienza gratis, sin tarjeta de credito</p>
+                        <p className="text-sm text-gray-500">{TRIAL_DAYS} días gratis. Sin permanencia.</p>
                     </div>
 
                     <form onSubmit={handleSignup} className="space-y-4">

@@ -99,8 +99,11 @@ export const PLAN_IDS: readonly PlanId[] = ['SOLO', 'TEAM', 'BUSINESS'] as const
 /**
  * Días de prueba de una clínica nueva. Fuente única: la landing, el alta y Stripe la leen
  * de aquí, para que no prometan unos días y cobren a otros.
+ *
+ * 14 días con tarjeta y cobro automático al terminar (decisión de K. Rivera, 2026-12-16).
+ * Antes eran 7 sin tarjeta.
  */
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 14;
 
 /** Oferta de fundadores: primeras N clínicas, descuento de por vida. */
 export const FOUNDER_PROGRAM = {

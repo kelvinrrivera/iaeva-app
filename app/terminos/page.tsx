@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PLAN_CATALOG, PLAN_IDS, formatLimit } from '@/lib/billing/plans';
+import { PLAN_CATALOG, PLAN_IDS, TRIAL_DAYS, formatLimit } from '@/lib/billing/plans';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default function TerminosPage() {
             ← Volver al inicio
           </Link>
           <h1 className="text-3xl font-bold">Términos y Condiciones</h1>
-          <p className="text-white/60 mt-2 text-sm">Última actualización: 13 de diciembre de 2026</p>
+          <p className="text-white/60 mt-2 text-sm">Última actualización: 16 de diciembre de 2026</p>
         </div>
       </header>
 
@@ -85,8 +85,16 @@ export default function TerminosPage() {
             </p>
             <p className="text-slate-600 leading-relaxed mt-3">
               Todos los precios están en dólares estadounidenses (USD). Los pagos se procesan de forma segura a través
-              de <strong>Stripe, Inc.</strong> La suscripción se renueva automáticamente cada mes. Puedes cancelar
-              en cualquier momento desde tu panel de administración; el acceso continuará hasta el final del período pagado.
+              de <strong>Stripe, Inc.</strong> Puedes pagar cada mes o el año completo; el pago anual equivale a
+              10 cuotas mensuales (2 meses gratis). La suscripción se renueva automáticamente al final de cada periodo,
+              mensual o anual. Puedes cancelar en cualquier momento desde tu panel de administración; el acceso
+              continuará hasta el final del período pagado.
+            </p>
+            <p className="text-slate-600 leading-relaxed mt-3">
+              <strong>Periodo de prueba.</strong> La primera suscripción de cada clínica incluye {TRIAL_DAYS} días de
+              prueba gratuita. Para empezarla se pide una tarjeta de pago. Si no cancelas antes de que termine la
+              prueba, al terminar se cobra automáticamente el plan y el ciclo que elegiste, y la suscripción sigue
+              renovándose según lo descrito arriba. Si cancelas durante la prueba no se te cobra nada.
             </p>
           </section>
 

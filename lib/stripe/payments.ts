@@ -3,13 +3,13 @@
  *
  * Functions for creating checkout sessions and managing subscriptions.
  *
- * Pricing model (May 2026):
- *   - Every new subscription includes a 14-day trial (no card required).
- *   - First-50 "founder" shops get a 50% off forever coupon applied
- *     automatically when they reach Stripe Checkout.
+ * Modelo de cobro (2026-12-16):
+ *   - La primera suscripción de una clínica lleva `TRIAL_DAYS` días de prueba. Checkout
+ *     pide la tarjeta siempre y Stripe cobra solo al terminar la prueba.
+ *   - Fundadores: cupón del 50 % de por vida, aplicado en Checkout (solo mensual).
  */
 
-import { stripe, STRIPE_PRICE_IDS, STRIPE_PRICE_IDS_ANNUAL, STRIPE_FOUNDER_COUPON_ID, TRIAL_DAYS, type BillingCycle } from './client';
+import { stripe, resolvePriceId, STRIPE_FOUNDER_COUPON_ID, TRIAL_DAYS, type BillingCycle } from './client';
 import { prisma } from '@/lib/db';
 
 export interface CreateCheckoutSessionParams {
@@ -42,8 +42,7 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
   sessionId: string;
 }> {
   const { shopId, plan, billingCycle = 'monthly', successUrl, cancelUrl, customerEmail, shopName } = params;
-  const priceMap = billingCycle === 'annual' ? STRIPE_PRICE_IDS_ANNUAL : STRIPE_PRICE_IDS;
-  const priceId = priceMap[plan];
+  const priceId = await resolvePriceId(plan, billingCycle);
 
   if (!priceId) {
     throw new Error(`No Stripe Price ID configured for plan: ${plan} (${billingCycle})`);
@@ -53,32 +52,18 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
   // a client-provided flag — we read straight from the DB.
   const shop = await prisma.shop.findUnique({
     where: { id: shopId },
-    select: { isFounder: true, founderDiscountPct: true, trialEnd: true, stripeSubscriptionId: true },
+    select: { isFounder: true, founderDiscountPct: true, stripeCustomerId: true, stripeSubscriptionId: true },
   });
 
-  // Founder coupon applies ONLY to monthly billing. Annual already has a 20%
-  // discount baked into the price; stacking founder 50% × annual 20% = 60% off
-  // is too generous and confuses positioning. The founder's 50%/mo is already
-  // a better deal than annual's 20% — let them keep it as monthly.
+  // El cupón de fundador solo va en mensual. El anual ya regala 2 meses; sumar el 50 %
+  // dejaría el año a 5 cuotas, y el 50 % mensual de fundador ya es mejor trato.
   const isFounder = !!shop?.isFounder && (shop.founderDiscountPct ?? 0) > 0;
   const applyCoupon = isFounder && billingCycle === 'monthly' && !!STRIPE_FOUNDER_COUPON_ID;
 
-  // Determine remaining trial days. If the shop is still inside its initial
-  // 14-day trial window, we honor whatever's left. If the trial already
-  // expired or doesn't exist, we don't pass a trial (Stripe will start billing
-  // immediately on subscription).
-  let trialDaysRemaining: number | undefined = undefined;
-  if (!shop?.stripeSubscriptionId) {
-    // No prior subscription — first-time checkout. Honor remaining trial.
-    if (shop?.trialEnd) {
-      const msLeft = shop.trialEnd.getTime() - Date.now();
-      const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
-      if (daysLeft > 0) trialDaysRemaining = Math.min(daysLeft, TRIAL_DAYS);
-    } else {
-      // No trial recorded (legacy shop) — give them the full 14 days.
-      trialDaysRemaining = TRIAL_DAYS;
-    }
-  }
+  // Prueba solo en la primera suscripción. El cliente de Stripe se crea al completar el
+  // primer Checkout y se conserva al cancelar (`stripeSubscriptionId` sí se borra), así
+  // que una clínica que cancela y vuelve no encadena otra prueba gratis.
+  const trialDays = shop && !shop.stripeCustomerId && !shop.stripeSubscriptionId ? TRIAL_DAYS : undefined;
 
   // Stripe activó Managed Payments por defecto en la cuenta: con él, la sesión exige
   // código fiscal en cada producto y rechaza `payment_method_types`, así que fallaba con
@@ -96,6 +81,8 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
       },
     ],
     mode: 'subscription',
+    // La tarjeta se pide siempre, también con prueba: el cobro al terminarla es automático.
+    payment_method_collection: 'always',
     success_url: successUrl,
     cancel_url: cancelUrl,
     ...(customerEmail && { customer_email: customerEmail }),
@@ -115,7 +102,11 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
       isFounder: String(isFounder),
     },
     subscription_data: {
-      ...(trialDaysRemaining && { trial_period_days: trialDaysRemaining }),
+      ...(trialDays && {
+        trial_period_days: trialDays,
+        // Si la tarjeta desaparece antes del cobro, se cancela en vez de dar acceso gratis.
+        trial_settings: { end_behavior: { missing_payment_method: 'cancel' as const } },
+      }),
       metadata: {
         shopId,
         plan,

@@ -1,13 +1,13 @@
 /**
  * Stripe Client Configuration
  *
- * Pricing model (May 2026):
- *   - NO permanent free plan. Every new shop starts a 14-day trial with full
- *     features of the TEAM plan, no credit card required.
- *   - After the trial they must pick a paid plan (SOLO/TEAM/BUSINESS) or the
- *     account moves to "trial_expired" and WhatsApp dispatch is suspended.
- *   - First-50 founder offer: 50% off for life via a Stripe coupon applied
- *     at the customer level when subscription is created.
+ * Modelo de cobro (2026-12-16, decisión de K. Rivera):
+ *   - Sin plan gratuito. La prueba dura `TRIAL_DAYS` (14) y empieza al dar la tarjeta en
+ *     Stripe Checkout; el día siguiente al final de la prueba Stripe cobra solo.
+ *   - Sin tarjeta no hay prueba: la clínica queda en `pending_payment` y el asistente no
+ *     responde (lib/billing/access.ts).
+ *   - Mensual o anual; el anual son 10 cuotas (2 meses gratis).
+ *   - Fundadores: 50 % de por vida con un cupón de Stripe, solo en mensual.
  *
  * Precios, límites y funciones de cada plan: lib/billing/plans.ts (fuente única).
  */
@@ -20,12 +20,11 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
 });
 
 /**
- * Stripe Price IDs (configure in Stripe Dashboard, then expose via env vars).
+ * Ids de precio por variable de entorno: **solo respaldo**. La fuente es la `lookup_key`
+ * del precio en Stripe (`resolvePriceId`), que crea `scripts/stripe-seed-catalog.ts`.
+ * Las variables se quedaban apuntando a precios viejos cada vez que cambiaba la tarifa.
  *
- * Annual prices = monthly price × 12 × 0.80 (20% off — industry standard).
- * Example for TEAM ($79/mes):
- *   monthly: $79/mo
- *   annual:  $758.40/yr ≈ $63.20/mo equivalent
+ * Anual = cuota mensual × 10. Ejemplo, Clínica (79 USD/mes): 790 USD/año.
  */
 export const STRIPE_PRICE_IDS = {
   SOLO: process.env.STRIPE_PRICE_SOLO || '',
@@ -42,7 +41,7 @@ export const STRIPE_PRICE_IDS_ANNUAL = {
 // Re-export pure pricing helpers from a client-safe module. This keeps server
 // code (Stripe SDK) out of the client bundle when components import these.
 import type { BillingCycle } from '@/lib/billing/pricing';
-export { ANNUAL_DISCOUNT_PCT, getAnnualPrice, getAnnualMonthlyEquivalent } from '@/lib/billing/pricing';
+export { ANNUAL_FREE_MONTHS, getAnnualPrice, getAnnualMonthlyEquivalent, getAnnualSavings } from '@/lib/billing/pricing';
 export type { BillingCycle };
 
 /**
@@ -106,6 +105,26 @@ export const PLAN_NAMES: readonly PlanName[] = ['SOLO', 'TEAM', 'BUSINESS'] as c
 export function getPriceIdForPlan(plan: PlanName, cycle: BillingCycle = 'monthly'): string {
   const map = cycle === 'annual' ? STRIPE_PRICE_IDS_ANNUAL : STRIPE_PRICE_IDS;
   return map[plan] || '';
+}
+
+/** `lookup_key` de cada precio en Stripe: `iaeva_team_year`, `iaeva_solo_month`… */
+export function priceLookupKey(plan: PlanName, cycle: BillingCycle): string {
+  return `iaeva_${plan.toLowerCase()}_${cycle === 'annual' ? 'year' : 'month'}`;
+}
+
+/**
+ * Precio vigente de un plan y ciclo. Busca por `lookup_key` (la mueve el script del
+ * catálogo al precio nuevo cuando cambia la tarifa) y, si Stripe no la tiene, usa la
+ * variable de entorno. Devuelve '' si no hay ninguno.
+ */
+export async function resolvePriceId(plan: PlanName, cycle: BillingCycle = 'monthly'): Promise<string> {
+  try {
+    const found = await stripe.prices.list({ lookup_keys: [priceLookupKey(plan, cycle)], active: true, limit: 1 });
+    if (found.data[0]) return found.data[0].id;
+  } catch (e) {
+    console.error('[stripe] no se pudo buscar el precio por lookup_key:', (e as Error).message);
+  }
+  return getPriceIdForPlan(plan, cycle);
 }
 
 /**

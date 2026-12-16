@@ -32,6 +32,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Loader2, Check, Settings2 } from 'lucide-react';
 import { NicheSelector } from '@/components/onboarding/NicheSelector';
 import { AddressAutocomplete } from '@/components/ui/AddressAutocomplete';
+import { TRIAL_DAYS } from '@/lib/billing/plans';
 import PricingPlans from '@/components/ui/PricingPlans';
 import type { ShopType } from '@prisma/client';
 import FacebookSDKScript from '@/components/whatsapp/FacebookSDKScript';
@@ -59,6 +60,7 @@ interface OnboardingData {
   whatsappWabaId?: string;
   whatsappPhoneNumberId?: string;
   plan?: 'SOLO' | 'TEAM' | 'BUSINESS';
+  billingCycle?: 'monthly' | 'annual';
   country?: string;
   timezone?: string;
   currency?: string;
@@ -260,14 +262,14 @@ function OnboardingInner() {
       localStorage.removeItem('onboarding_data');
       localStorage.removeItem('onboarding_step');
 
-      // If paid plan selected at onboarding, redirect to Stripe Checkout.
-      // Otherwise the shop starts on its 14-day trial.
+      // Último paso del alta: Stripe Checkout pide la tarjeta y arranca la prueba. Sin
+      // completarlo la clínica queda en `pending_payment` y el asistente no responde.
       if (data.plan) {
         const checkoutRes = await fetch('/api/stripe/create-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ plan: data.plan }),
+          body: JSON.stringify({ plan: data.plan, billingCycle: data.billingCycle ?? 'monthly' }),
         });
         const checkoutData = await checkoutRes.json();
         if (checkoutRes.ok && checkoutData.checkoutUrl) {
@@ -405,6 +407,8 @@ function OnboardingInner() {
               <Step6Plan
                 selectedPlan={data.plan}
                 onSelect={(plan: 'SOLO' | 'TEAM' | 'BUSINESS') => updateData({ plan })}
+                billingCycle={data.billingCycle}
+                onBillingCycleChange={(billingCycle: 'monthly' | 'annual') => updateData({ billingCycle })}
                 error={errors.plan}
               />
             )}
@@ -1024,24 +1028,26 @@ function Step5WhatsApp({ data, onUpdate, error }: any) {
   );
 }
 
-function Step6Plan({ selectedPlan, onSelect, error }: any) {
+function Step6Plan({ selectedPlan, onSelect, billingCycle, onBillingCycleChange, error }: any) {
   return (
     <div>
       <div className="mb-5 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
         <p className="text-sm text-emerald-800 font-semibold">
-          Pruébalo 7 días gratis · Sin tarjeta · Cancela cuando quieras
+          {TRIAL_DAYS} días gratis con todas las funciones. Sin permanencia.
         </p>
         <p className="text-xs text-emerald-700 mt-1">
-          Elige un plan ahora. No te cobramos hasta que termine la prueba.
+          Elige tu plan y añade tu tarjeta en el siguiente paso. No te cobramos nada hasta que
+          termine la prueba; después el cobro es automático. Si cancelas antes, no pagas nada.
         </p>
       </div>
       <PricingPlans
         mode="select"
         selectedPlan={selectedPlan}
         onSelect={onSelect}
+        initialBillingCycle={billingCycle ?? 'monthly'}
+        onBillingCycleChange={onBillingCycleChange}
         showDop={true}
         error={error}
-        hideBillingToggle={true}
       />
     </div>
   );

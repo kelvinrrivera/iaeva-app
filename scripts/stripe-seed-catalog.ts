@@ -16,9 +16,12 @@
  *  4. READ-ONLY BY DEFAULT. Without `--apply` it performs a dry run and writes
  *     nothing.
  *
- * Source of truth for amounts is lib/stripe/client.ts (SOLO $19 / TEAM $39 /
- * BUSINESS $79 per month; annual = monthly x 12 x 0.80). This script must not invent
- * pricing — if the two ever disagree, fix the code first.
+ * Los importes salen de lib/billing/plans.ts (cuota mensual) y lib/billing/pricing.ts
+ * (anual = 10 cuotas, «2 meses gratis»). Este script no inventa precios.
+ *
+ * El precio vigente de cada plan y ciclo lleva la `lookup_key` `iaeva_<plan>_<month|year>`,
+ * que es lo que lee el cobro (`resolvePriceId`). Al cambiar una tarifa se crea el precio
+ * nuevo y la clave se mueve a él; las suscripciones con el precio viejo siguen igual.
  *
  * Usage:
  *   pnpm tsx scripts/stripe-seed-catalog.ts            # dry run
@@ -26,6 +29,8 @@
  */
 
 import Stripe from 'stripe';
+import { PLAN_CATALOG } from '../lib/billing/plans';
+import { getAnnualPrice } from '../lib/billing/pricing';
 
 /** Stripe accounts this script is allowed to write to. */
 const IAEVA_ACCOUNT_ALLOWLIST = [
@@ -34,9 +39,12 @@ const IAEVA_ACCOUNT_ALLOWLIST = [
 
 const APPLY = process.argv.includes('--apply');
 
-/** Monthly list prices in USD. Mirrors PLANS in lib/stripe/client.ts. */
-const MONTHLY_USD = { SOLO: 19, TEAM: 39, BUSINESS: 79 } as const;
-const ANNUAL_DISCOUNT = 0.8; // 20% off, per lib/stripe/client.ts
+/** Cuota mensual en USD, del catálogo único. */
+const MONTHLY_USD = {
+  SOLO: PLAN_CATALOG.SOLO.usd,
+  TEAM: PLAN_CATALOG.TEAM.usd,
+  BUSINESS: PLAN_CATALOG.BUSINESS.usd,
+} as const;
 const FOUNDER_DISCOUNT_PCT = 50;
 
 type PlanName = keyof typeof MONTHLY_USD;
@@ -47,9 +55,9 @@ const PLAN_DESCRIPTIONS: Record<PlanName, string> = {
   BUSINESS: 'Recepcionista administrativo con IA — profesionales ilimitados, multi-sede',
 };
 
-/** Annual total in cents: monthly x 12 x 0.80. */
+/** Año completo en céntimos: 10 cuotas. */
 function annualCents(monthlyUsd: number): number {
-  return Math.round(monthlyUsd * 12 * ANNUAL_DISCOUNT * 100);
+  return Math.round(getAnnualPrice(monthlyUsd) * 100);
 }
 
 function monthlyCents(monthlyUsd: number): number {
@@ -140,11 +148,12 @@ async function ensureProduct(stripe: Stripe, plan: PlanName): Promise<string> {
 }
 
 /**
- * Ensures a recurring price exists with the exact amount/interval.
+ * Deja un precio activo con el importe exacto y le pone la `lookup_key` del plan y ciclo.
  *
- * Stripe prices are immutable. If an active price exists for this key with a different
- * amount, it is archived and a new one created, so env vars always point at a price
- * whose amount matches the code.
+ * Reutiliza cualquier precio activo del mismo plan e intervalo con ese importe (por los
+ * metadatos `plan` + `interval`, que llevan todos los precios de IAEVA). Si no hay, lo
+ * crea. Los precios con otro importe no se archivan: siguen sirviendo a suscripciones
+ * vivas, y las altas nuevas van por la `lookup_key`.
  */
 async function ensurePrice(
   stripe: Stripe,
@@ -153,35 +162,40 @@ async function ensurePrice(
   interval: 'month' | 'year',
   unitAmount: number,
 ): Promise<string> {
-  const iaevaKey = `price_${plan.toLowerCase()}_${interval}`;
+  const lookupKey = `iaeva_${plan.toLowerCase()}_${interval}`;
 
   // Same eventual-consistency caveat as findProduct: list is the authority.
-  const candidates: Stripe.Price[] = [];
+  let match: Stripe.Price | undefined;
   for await (const price of stripe.prices.list({ limit: 100, active: true })) {
-    if (price.metadata?.iaeva_key === iaevaKey) candidates.push(price);
+    if (
+      price.metadata?.plan === plan &&
+      price.metadata?.interval === interval &&
+      price.unit_amount === unitAmount &&
+      price.currency === 'usd' &&
+      price.recurring?.interval === interval
+    ) {
+      // Si alguno ya tiene la clave, ese manda.
+      if (!match || price.lookup_key === lookupKey) match = price;
+    }
   }
-  const found = { data: candidates };
 
-  const match = found.data.find(
-    (p) => p.unit_amount === unitAmount && p.currency === 'usd' && p.recurring?.interval === interval,
-  );
   if (match) {
-    console.log(`  price ${plan}/${interval}: reusing ${match.id} ($${unitAmount / 100})`);
+    if (match.lookup_key === lookupKey) {
+      console.log(`  price ${plan}/${interval}: ${match.id} ($${unitAmount / 100}) ya tiene ${lookupKey}`);
+      return match.id;
+    }
+    if (!APPLY) {
+      console.log(`  price ${plan}/${interval}: WOULD MOVE ${lookupKey} to ${match.id} ($${unitAmount / 100})`);
+      return match.id;
+    }
+    await stripe.prices.update(match.id, { lookup_key: lookupKey, transfer_lookup_key: true });
+    console.log(`  price ${plan}/${interval}: ${lookupKey} -> ${match.id} ($${unitAmount / 100})`);
     return match.id;
   }
 
-  const stale = found.data.filter((p) => p.unit_amount !== unitAmount);
   if (!APPLY) {
-    if (stale.length) {
-      console.log(`  price ${plan}/${interval}: WOULD ARCHIVE ${stale.length} stale price(s)`);
-    }
-    console.log(`  price ${plan}/${interval}: WOULD CREATE $${unitAmount / 100} (dry run)`);
+    console.log(`  price ${plan}/${interval}: WOULD CREATE $${unitAmount / 100} with ${lookupKey} (dry run)`);
     return `dry_run_price_${plan}_${interval}`;
-  }
-
-  for (const p of stale) {
-    await stripe.prices.update(p.id, { active: false });
-    console.log(`  price ${plan}/${interval}: archived stale ${p.id}`);
   }
 
   const created = await stripe.prices.create({
@@ -189,9 +203,11 @@ async function ensurePrice(
     currency: 'usd',
     unit_amount: unitAmount,
     recurring: { interval },
-    metadata: { iaeva_key: iaevaKey, plan, interval },
+    lookup_key: lookupKey,
+    transfer_lookup_key: true,
+    metadata: { iaeva_key: `price_${plan.toLowerCase()}_${interval}_${unitAmount}`, plan, interval },
   });
-  console.log(`  price ${plan}/${interval}: created ${created.id} ($${unitAmount / 100})`);
+  console.log(`  price ${plan}/${interval}: created ${created.id} ($${unitAmount / 100}) with ${lookupKey}`);
   return created.id;
 }
 

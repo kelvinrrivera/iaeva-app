@@ -10,9 +10,13 @@ import {
 import PricingPlans from '@/components/ui/PricingPlans';
 import { PLAN_CATALOG, PLAN_IDS, TRIAL_DAYS, formatLimit, planName } from '@/lib/billing/plans';
 import { useToast } from '@/contexts/ToastContext';
+import { hasServiceAccess } from '@/lib/billing/access';
 
 interface UsageData {
   plan: string;
+  subscriptionStatus?: string | null;
+  trialEnd?: string | null;
+  stripeSubscriptionId?: string | null;
 }
 
 const fmt = (n: number) => formatLimit(n).replace(/^./, (c) => c.toUpperCase());
@@ -40,7 +44,11 @@ const PLAN_HEADERS = [
 const FAQ = [
   {
     q: '¿Hay periodo de prueba?',
-    a: `Sí: ${TRIAL_DAYS} días con todas las funciones del plan Clínica, sin tarjeta. Al terminar eliges un plan; si no, el asistente deja de responder hasta que lo hagas.`,
+    a: `Sí: ${TRIAL_DAYS} días con todas las funciones del plan que elijas. Das la tarjeta al empezar y no se cobra nada hasta que termina la prueba; después el cobro es automático. Si cancelas antes, no pagas nada.`,
+  },
+  {
+    q: '¿Mensual o anual?',
+    a: 'Como prefieras. El plan anual son 10 cuotas: te llevas 2 meses gratis. El descuento de fundador se aplica en el pago mensual.',
   },
   {
     q: '¿Puedo cancelar en cualquier momento?',
@@ -52,7 +60,7 @@ const FAQ = [
   },
   {
     q: '¿Los precios incluyen impuestos?',
-    a: 'Los precios son en USD y no incluyen impuestos locales. El pago se procesa con Stripe. Pagando el año completo ahorras un 20 %.',
+    a: 'Los precios son en USD y no incluyen impuestos locales. El pago se procesa con Stripe. Pagando el año completo te llevas 2 meses gratis.',
   },
   {
     q: '¿Qué pasa con mis datos si cancelo?',
@@ -70,11 +78,20 @@ export default function PlansPage() {
   useEffect(() => {
     fetch('/api/billing/usage')
       .then(r => r.json())
-      .then((d: UsageData) => { if (d.plan) setCurrentPlan(d.plan); })
+      .then((d: UsageData) => {
+        if (!d.plan) return;
+        // Sin servicio (sin tarjeta, cancelada…) no hay «plan actual»: todos se pueden elegir.
+        const serviced = hasServiceAccess({
+          subscriptionStatus: d.subscriptionStatus ?? null,
+          trialEnd: d.trialEnd ? new Date(d.trialEnd) : null,
+          stripeSubscriptionId: d.stripeSubscriptionId ?? null,
+        });
+        setCurrentPlan(serviced ? d.plan : 'TRIAL_EXPIRED');
+      })
       .catch(() => {});
 
     if (searchParams.get('checkout') === 'success') {
-      setSuccessMessage('¡Pago exitoso! Tu plan ha sido activado.');
+      setSuccessMessage('Listo: tu plan está activo. Si estás en la prueba, no se cobra nada hasta que termine.');
     }
   }, [searchParams]);
 

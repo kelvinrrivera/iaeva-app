@@ -1,10 +1,11 @@
 import { db } from '@/lib/database';
 import { evaluateHandoffControl } from '@/lib/whatsapp/handoff-control';
 import { notifyOwnerSentimentEscalation } from './owner-notifier';
+import { hasServiceAccess } from '@/lib/billing/access';
 
 export type BotDecision =
     | { allowed: true }
-    | { allowed: false; reason: 'human_control' | 'paused' | 'schedule_disabled' | 'schedule_off_hours' | 'schedule_business_hours' | 'schedule_custom'; courtesyReply?: string | null };
+    | { allowed: false; reason: 'no_subscription' | 'human_control' | 'paused' | 'schedule_disabled' | 'schedule_off_hours' | 'schedule_business_hours' | 'schedule_custom'; courtesyReply?: string | null };
 
 const TAKEOVER_TTL_HOURS = 24;
 
@@ -39,6 +40,7 @@ function inWindow(now: { dayOfWeek: number; hhmm: string }, win: { day: number; 
 /**
  * Decide whether the bot is allowed to respond right now for a given conversation.
  * Priority:
+ *   0. La clínica no tiene servicio (sin tarjeta, cancelada, impagada) → block
  *   1. Human took over and TTL not expired → block
  *   2. Bot schedule says we're in a silent window → block (with optional courtesy reply)
  *   3. Otherwise → allow
@@ -47,6 +49,16 @@ export async function shouldBotRespond(
     shopId: string,
     conversationId: string | null
 ): Promise<BotDecision> {
+    // Sin suscripción válida el asistente no contesta. Sin respuesta de cortesía: el
+    // mensaje queda en la bandeja y lo ve la clínica cuando entra.
+    const billing = await db.shop.findUnique({
+        where: { id: shopId },
+        select: { subscriptionStatus: true, trialEnd: true, stripeSubscriptionId: true },
+    });
+    if (billing && !hasServiceAccess(billing)) {
+        return { allowed: false, reason: 'no_subscription' };
+    }
+
     // DEF-020 / AI-04: el temporizador NO devuelve el control si hay gestión activa.
     //
     // Antes bastaba con que `botResumesAt` venciera para que el bot retomara, aunque una

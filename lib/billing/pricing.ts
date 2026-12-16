@@ -8,22 +8,27 @@
 export type BillingCycle = 'monthly' | 'annual';
 
 /**
- * Annual billing config — 20% discount over monthly × 12 (industry standard).
+ * Plan anual: se pagan 10 meses y se usan 12 («2 meses gratis»). Decisión de K. Rivera,
+ * 2026-12-16. Antes era −20 %; «2 meses gratis» se entiende sin hacer cuentas y es lo que
+ * dice la landing, así que el número sale de aquí y de ningún otro sitio.
  */
-export const ANNUAL_DISCOUNT_PCT = 20;
+export const ANNUAL_FREE_MONTHS = 2;
+export const ANNUAL_PAID_MONTHS = 12 - ANNUAL_FREE_MONTHS;
 
-/**
- * Compute the annual price (full year) given the monthly list price.
- *   monthly × 12 × (1 - 20/100)
- */
+/** Precio del año completo: cuota mensual × 10. */
 export function getAnnualPrice(monthlyPrice: number): number {
-  return Math.round(monthlyPrice * 12 * (1 - ANNUAL_DISCOUNT_PCT / 100) * 100) / 100;
+  return Math.round(monthlyPrice * ANNUAL_PAID_MONTHS * 100) / 100;
+}
+
+/** Lo que se ahorra al año frente a pagar mes a mes: dos cuotas. */
+export function getAnnualSavings(monthlyPrice: number): number {
+  return Math.round(monthlyPrice * ANNUAL_FREE_MONTHS * 100) / 100;
 }
 
 /**
- * Compute the "monthly equivalent" of an annual plan for display
- * ("$31.20/mo, billed annually").
+ * Equivalente mensual del plan anual, para mostrar «32,50 USD/mes, facturado al año».
+ * Redondeado a céntimos; el cobro real es `getAnnualPrice`.
  */
 export function getAnnualMonthlyEquivalent(monthlyPrice: number): number {
-  return Math.round(monthlyPrice * (1 - ANNUAL_DISCOUNT_PCT / 100) * 100) / 100;
+  return Math.round((getAnnualPrice(monthlyPrice) / 12) * 100) / 100;
 }

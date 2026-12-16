@@ -478,3 +478,33 @@ se usa el 106 (SAMU) porque el 911 sigue en pruebas.
 **Monedas:** GTQ, HNL, CRC, PEN, PYG y UYU; El Salvador, Panamá y Ecuador proponen USD.
 
 ---
+
+## D-17 — Prueba de 14 días con tarjeta y plan anual con 2 meses gratis
+
+**Estado:** `decidido` · **Responsable:** propietario · **Fecha:** 2026-12-16
+
+**Autorización del propietario**, textual: *"opcion de pago de plan anual con un swich de
+mensual a anual con 2 meses gratis de ahorro en el anual y pasamos de 7 dias gratis a 14 pero
+con tarjeta de credito y cobro automatico al acabar la prueba"*.
+
+**Qué cambia:**
+
+- `TRIAL_DAYS` pasa de 7 a 14 (`lib/billing/plans.ts`).
+- La prueba empieza al dar la tarjeta en Stripe Checkout (`payment_method_collection:
+  'always'`). Al terminar, Stripe cobra solo. Si falta la tarjeta al terminar, la suscripción
+  se cancela (`trial_settings.end_behavior.missing_payment_method: 'cancel'`).
+- Prueba solo en la primera suscripción: si la clínica ya tiene cliente en Stripe, no hay
+  otra prueba.
+- Una clínica recién dada de alta queda en `pending_payment` hasta completar el pago. Sin
+  servicio, el asistente no responde y la página de reservas no acepta citas
+  (`lib/billing/access.ts`). Antes no se cortaba nada al acabar la prueba.
+- El anual son 10 cuotas: Consulta 390, Clínica 790 y Centro 1.490 USD al año
+  (`lib/billing/pricing.ts`). Antes era −20 %.
+- El cupón de fundador (50 %) sigue aplicándose solo al pago mensual.
+- El cobro busca el precio por `lookup_key` (`iaeva_<plan>_<month|year>`); las variables
+  `STRIPE_PRICE_*` quedan como respaldo. Catálogo de pruebas aplicado con
+  `scripts/stripe-seed-catalog.ts --apply`.
+- Términos (sección 4) actualizados: renovación automática y cobro al terminar la prueba.
+
+**Pendiente:** revisión legal del aviso de renovación automática por país, antes de pasar
+Stripe a modo real.
