@@ -137,8 +137,12 @@ describe('resumen del conjunto', () => {
 });
 
 describe('cobertura de trabajos', () => {
-  it('vigila los nueve cron del repositorio', () => {
-    expect(MONITORED_JOBS).toHaveLength(9);
+  it('vigila los diez cron del repositorio', () => {
+    expect(MONITORED_JOBS).toHaveLength(10);
+  });
+
+  it('vigila el llenado de huecos: si se para, las ofertas caducadas no pasan al siguiente', () => {
+    expect(MONITORED_JOBS.map((j) => j.name)).toContain('gap-fill');
   });
 
   it('vigila los workers de cola y seguimientos (T15/T38)', () => {

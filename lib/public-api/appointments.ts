@@ -17,7 +17,7 @@ import { isSlotOverlapError } from '@/lib/booking/errors';
 import { normalizePhone } from '@/lib/phone';
 import { parseApiDateTime } from '@/lib/time/zoned';
 import { recordOutcome } from '@/lib/outcomes/events';
-import { offerReleasedSlot } from '@/lib/waitlist/slot-release';
+import { releaseSlot } from '@/lib/gapfill/engine';
 import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from '@/lib/integrations/google-calendar';
 import {
   ApiError,
@@ -142,6 +142,9 @@ export async function createAppointment(ctx: ApiContext, body: Record<string, un
   if (body.allow_outside_hours !== undefined && typeof body.allow_outside_hours !== 'boolean') {
     throw invalid('«allow_outside_hours» debe ser true o false.', { field: 'allow_outside_hours' });
   }
+  if (body.advance_opt_in !== undefined && typeof body.advance_opt_in !== 'boolean') {
+    throw invalid('«advance_opt_in» debe ser true o false.', { field: 'advance_opt_in' });
+  }
 
   // Un external_id ya usado devuelve esa cita: reenviar la misma cita es idempotente.
   if (externalId) {
@@ -165,6 +168,7 @@ export async function createAppointment(ctx: ApiContext, body: Record<string, un
       source: 'api',
       idempotencyKey: idempotencyKey ? `api:${idempotencyKey}` : undefined,
       skipBusinessHours: body.allow_outside_hours === true,
+      advanceOptIn: body.advance_opt_in === true,
     });
   } catch (e) {
     if (externalId && isUniqueViolation(e)) throw conflictExternalId();
@@ -242,6 +246,13 @@ export async function updateAppointment(ctx: ApiContext, rawId: string, body: Re
     data.status = newStatus;
   }
 
+  if (body.advance_opt_in !== undefined) {
+    if (typeof body.advance_opt_in !== 'boolean') throw invalid('«advance_opt_in» debe ser true o false.', { field: 'advance_opt_in' });
+    if (body.advance_opt_in !== current.advanceOptIn) {
+      Object.assign(data, { advanceOptIn: body.advance_opt_in, advanceOptInAt: body.advance_opt_in ? new Date() : null });
+    }
+  }
+
   const notes = optionalString(body, 'notes', 2000);
   if (notes !== undefined) data.notes = notes;
   const externalId = optionalString(body, 'external_id', 200);
@@ -260,6 +271,20 @@ export async function updateAppointment(ctx: ApiContext, rawId: string, body: Re
   }
 
   const updated = await loadAppointment(ctx, current.id);
+
+  // Reprogramar deja libre la hora antigua: la ofrece el motor de llenado.
+  if (moves && (updated.startTime.getTime() !== current.startTime.getTime() || updated.professionalId !== current.professionalId)) {
+    await releaseSlot(prisma as never, {
+      shopId: ctx.shop.id,
+      professionalId: current.professionalId,
+      serviceId: current.serviceId,
+      locationId: current.locationId,
+      startTime: current.startTime,
+      endTime: current.endTime,
+      reason: 'reschedule',
+      sourceAppointmentId: current.id,
+    });
+  }
 
   // Mismos efectos que el panel.
   if (newStatus === 'COMPLETED' && current.status !== 'COMPLETED') {
@@ -296,16 +321,17 @@ export async function cancelAppointment(ctx: ApiContext, rawId: string, body: Re
   );
 
   deleteAppointmentFromCalendar(current.id).catch(() => undefined);
-  // El hueco liberado se ofrece a la lista de espera, igual que al cancelar en el panel.
-  if (current.startTime > new Date()) {
-    await offerReleasedSlot(prisma as never, { shopId: ctx.shop.id }, {
-      professionalId: current.professionalId,
-      serviceId: current.serviceId,
-      locationId: current.locationId,
-      startTime: current.startTime,
-      endTime: current.endTime,
-    }, { timezone: ctx.shop.timezone }).catch((err) => console.error('[api/v1] lista de espera:', err?.message));
-  }
+  // El hueco liberado lo ofrece el motor de llenado, igual que al cancelar en el panel.
+  await releaseSlot(prisma as never, {
+    shopId: ctx.shop.id,
+    professionalId: current.professionalId,
+    serviceId: current.serviceId,
+    locationId: current.locationId,
+    startTime: current.startTime,
+    endTime: current.endTime,
+    reason: 'cancellation',
+    sourceAppointmentId: current.id,
+  });
 
   return serializeAppointment(await loadAppointment(ctx, current.id), tz);
 }

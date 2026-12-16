@@ -11,6 +11,7 @@ const KNOWN_CRONS = [
   { name: 'process-inbox', label: 'Recuperar mensajes entrantes', schedule: 'Cada 5 min', path: '/api/cron/process-inbox' },
   { name: 'dispatch-outbox', label: 'Enviar mensajes en cola', schedule: 'Cada 5 min', path: '/api/cron/dispatch-outbox' },
   { name: 'cleanup-logs', label: 'Limpieza de registros', schedule: 'Diario', path: '/api/cron/cleanup-logs' },
+  { name: 'gap-fill', label: 'Llenado de huecos', schedule: 'Cada 5 min', path: '/api/cron/gap-fill' },
   { name: 'owner-digest', label: 'Resumen al dueño', schedule: 'Diario', path: '/api/cron/owner-digest' },
   { name: 'whatsapp-health', label: 'Salud de WhatsApp', schedule: 'Cada hora', path: '/api/cron/whatsapp-health' },
   { name: 'refresh-meta-tokens', label: 'Refresh tokens Meta', schedule: 'Diario', path: '/api/cron/refresh-meta-tokens' },

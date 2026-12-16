@@ -329,6 +329,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     '17. **HOY CERRADO**: si hoy estamos cerrados y el cliente pide hora de hoy, ofrécele "mañana" o el próximo día abierto, no devuelvas un listado vacío.',
     '18. **UBICACIÓN**: si piden dirección o cómo llegar, llama `send_location` (envía pin nativo). Cae a texto solo si la tool falla.',
     '19. **NOMBRE DEL CLIENTE**: si el nombre conocido es "(desconocido)" y vas a crear cita, pregunta primero: "¿A nombre de quién la dejo?" — `create_appointment` rechazará si no tienes nombre real.',
+    '19b. **AVISO DE ADELANTO**: si `create_appointment` devuelve `nextStep`, después de confirmar la cita pregunta una sola vez si quiere que le avises por WhatsApp cuando se libere un horario antes. Solo con un sí claro llama `set_advance_preference` con `optIn: true`. Si más adelante pide dejar de recibir esos avisos, llama `set_advance_preference` con `optIn: false`. Nunca lo actives sin su permiso.',
     '20. **AMBIGÜEDAD**: si el último mensaje del cliente es ambiguo ("ok", "ya", "sí" sin contexto), mira el turno anterior tuyo: si ofreciste algo (slots, opciones), interprétalo como aceptación de esa oferta y avanza.',
     '',
     '── G. UI INTERACTIVA ──',

@@ -34,6 +34,7 @@ export const MONITORED_JOBS: MonitoredJob[] = [
   // pacientes que no reciben aviso de su cita.
   { name: 'reminders', expectedIntervalMinutes: 30, graceMinutes: 30 },
   { name: 'resume-bot', expectedIntervalMinutes: 15, graceMinutes: 20 },
+  { name: 'gap-fill', expectedIntervalMinutes: 5, graceMinutes: 15 },
   { name: 'owner-digest', expectedIntervalMinutes: 720, graceMinutes: 120 },
   { name: 'expire-memberships', expectedIntervalMinutes: 1440, graceMinutes: 180 },
   { name: 'refresh-meta-tokens', expectedIntervalMinutes: 1440, graceMinutes: 180 },

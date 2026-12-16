@@ -35,6 +35,8 @@ export interface BookRequest {
   name: string;
   phone: string;
   notes?: string;
+  /** Quiere que le avisen por WhatsApp si se libera un horario antes (cola de adelanto). */
+  advanceOptIn?: boolean;
   idempotencyKey?: string;
 }
 
@@ -91,7 +93,9 @@ export function parseBookRequest(body: unknown): BookRequest | BookFailure {
   const notes = b.notes === undefined || b.notes === null || b.notes === '' ? undefined : str(b.notes, 1000) ?? undefined;
   const idempotencyKey = str(b.idempotencyKey, 100) ?? undefined;
 
-  return { serviceId, professionalId, date, time, name, phone, notes, idempotencyKey };
+  const advanceOptIn = b.advanceOptIn === true;
+
+  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, idempotencyKey };
 }
 
 export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, req: BookRequest, now = new Date()): Promise<BookOutcome> {
@@ -172,6 +176,7 @@ export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, 
       notes: req.notes ? `Reserva online. ${req.notes}` : 'Reserva online.',
       source: 'web',
       idempotencyKey,
+      advanceOptIn: req.advanceOptIn === true,
     });
     if (result.ok) {
       const pro = shop.professionals.find((p) => p.id === professionalId)!;

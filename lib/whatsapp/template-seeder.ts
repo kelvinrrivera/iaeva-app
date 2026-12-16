@@ -119,6 +119,7 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
   const confirmada = v.serviceFem ? 'confirmada' : 'confirmado';
   const cancelada = v.serviceFem ? 'cancelada' : 'cancelado';
   const asignada = v.serviceFem ? 'asignada' : 'asignado';
+  const lo = v.serviceFem ? 'la' : 'lo';
   const prof = cap(v.professionalWord);
   const ex = { nombre: 'María Pérez', servicio: v.exampleService, fecha: 'martes 14 de enero', hora: '10:30 a. m.', prof: 'Dra. Gómez' };
 
@@ -172,6 +173,19 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       name: `seguimiento_conversacion_${slug}`, category: 'UTILITY', purpose: 'conversation_followup',
       bodyText: `Hola. Te escribimos desde ${safeName} para dar seguimiento a tu consulta. Responde a este mensaje cuando puedas y te atendemos por aquí.`,
       variables: {},
+    },
+    {
+      // Llenado de huecos: propone adelantar una cita futura a un hueco que se acaba de
+      // liberar. Solo se envía a quien pidió el aviso al reservar.
+      name: `adelantar_cita_${slug}`, category: 'UTILITY', purpose: 'slot_advance_offer',
+      bodyText: `Hola, {{1}}. En ${safeName} se ha liberado un horario el {{2}} a las {{3}}. Pediste que te avisáramos para adelantar ${tu} ${v.serviceWord}, que ahora es el {{4}}. Responde SÍ para adelantar${lo} o NO para mantener${lo}. Te lo reservamos {{5}} minutos.`,
+      variables: { '1': ex.nombre, '2': ex.fecha, '3': ex.hora, '4': 'viernes 24 de enero a las 4:00 p. m.', '5': '30' },
+    },
+    {
+      // Llenado de huecos: ofrece el hueco a quien está en la lista de espera.
+      name: `horario_lista_espera_${slug}`, category: 'UTILITY', purpose: 'waitlist_slot_offer',
+      bodyText: `Hola, {{1}}. Estás en la lista de espera de ${safeName} y se ha liberado un horario para {{2}} el {{3}} a las {{4}}. Responde SÍ si lo quieres o NO si no te viene bien. Te lo guardamos {{5}} minutos.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.fecha, '4': ex.hora, '5': '30' },
     },
     {
       name: `aviso_nueva_cita_${slug}`, category: 'UTILITY', purpose: 'owner_new_booking',

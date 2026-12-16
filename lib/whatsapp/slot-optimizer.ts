@@ -11,7 +11,10 @@
  *
  * Scoring (higher score = surfaced first):
  *  - Base: 50
- *  - Hot hours (9-11, 14-17): +10
+ *  - Tramo difícil de llenar: +0..20 según el perfil de demanda de la clínica
+ *    (lib/gapfill/demand.ts). Las horas que se llenan solas no necesitan empuje; las
+ *    flojas se ofrecen primero para que la agenda no quede con huecos. Sin historial,
+ *    +10 a las horas fuera de la franja típica (9–11 y 14–17).
  *  - "Pegado-después" — slot starts right after an existing booking (gap ≤ 60min):
  *    +30 scaled down to 0 as the gap grows. Encourages back-to-back work.
  *  - "Pegado-antes" — slot ends right before the next booking (gap ≤ 60min): same scale.
@@ -24,6 +27,7 @@
 import { areIntervalsOverlapping, addMinutes, isBefore } from 'date-fns';
 import { db } from '@/lib/database';
 import { zonedTimeToInstant, weekdayOf } from '@/lib/time/zoned';
+import { hardToFillBonus, loadDemandProfile } from '@/lib/gapfill/demand';
 
 /** «09:30» a partir de minutos desde medianoche. */
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -62,7 +66,7 @@ export async function getOptimizedSlots(
     const dayStart = at(0);
     const dayEnd = at(24 * 60);
 
-    const [appointments, timeBlocks] = await Promise.all([
+    const [appointments, timeBlocks, demand] = await Promise.all([
       db.appointment.findMany({
         // Solapes con el día, no solo citas que empiezan en él.
         where: { professionalId, startTime: { lt: dayEnd }, endTime: { gt: dayStart }, status: { notIn: ['CANCELLED'] } },
@@ -70,6 +74,7 @@ export async function getOptimizedSlots(
       db.timeBlock.findMany({
         where: { professionalId, startTime: { lt: dayEnd }, endTime: { gt: dayStart } },
       }),
+      loadDemandProfile(db as never, shopId, tz),
     ]);
 
     const occupiedBlocks = [
@@ -105,8 +110,7 @@ export async function getOptimizedSlots(
       if (hasConflict) continue;
 
       let score = 50;
-      const hour = Math.floor(min / 60);
-      if ((hour >= 9 && hour < 11) || (hour >= 14 && hour < 17)) score += 10;
+      score += hardToFillBonus(demand, dayOfWeek, Math.floor(min / 60));
 
       // Find immediate neighbors (closest occupied block before and after this slot)
       const prevBlock = occupiedBlocks

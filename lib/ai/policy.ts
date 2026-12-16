@@ -55,6 +55,7 @@ const ADMIN_TOOLS = [
   'create_appointment',
   'cancel_appointment',
   'reschedule_appointment',
+  'set_advance_preference',
   'lookup_service_by_name',
   'get_shop_info',
 ];

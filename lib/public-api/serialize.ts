@@ -39,6 +39,7 @@ export function serializeAppointment(a: AppointmentRow, tz: string) {
       phone: a.client?.phoneNumber ?? a.clientWhatsApp,
     },
     notes: a.notes,
+    advance_opt_in: a.advanceOptIn,
     source: a.source ?? 'dashboard',
     created_at: a.createdAt.toISOString(),
     updated_at: a.updatedAt.toISOString(),

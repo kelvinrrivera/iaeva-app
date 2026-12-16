@@ -54,6 +54,8 @@ export interface BookingCommand {
    * horas extra). Los solapes y bloqueos se siguen comprobando.
    */
   skipBusinessHours?: boolean;
+  /** Pidió que le avisen si se libera un hueco antes (cola de adelanto, lib/gapfill). */
+  advanceOptIn?: boolean;
 }
 
 export type BookingFailureCode =
@@ -220,6 +222,7 @@ async function attemptBooking(
         idempotencyKey: command.idempotencyKey,
         externalId: command.externalId,
         source: command.source,
+        ...(command.advanceOptIn ? { advanceOptIn: true, advanceOptInAt: new Date() } : {}),
         startTime: startsAt,
         endTime: endsAt,
       },

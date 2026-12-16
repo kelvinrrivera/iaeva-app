@@ -4,7 +4,7 @@ import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-mi
 import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from "@/lib/integrations/google-calendar";
 import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
 import { recordOutcome } from "@/lib/outcomes/events";
-import { offerReleasedSlot } from "@/lib/waitlist/slot-release";
+import { releaseSlot } from "@/lib/gapfill/engine";
 import type { Role, Prisma } from "@prisma/client";
 import { applyWaitingRoomAction, WAITING_ROOM_ACTIONS, type WaitingRoomAction } from "@/lib/waiting-room";
 
@@ -91,6 +91,10 @@ export async function PATCH(
                 }
             }
             if (data.endTime !== undefined)        updateData.endTime        = new Date(data.endTime);
+            if (typeof data.advanceOptIn === 'boolean' && data.advanceOptIn !== existingAppointment.advanceOptIn) {
+                updateData.advanceOptIn = data.advanceOptIn;
+                updateData.advanceOptInAt = data.advanceOptIn ? new Date() : null;
+            }
             if (data.status !== undefined)         updateData.status         = data.status;
 
             // Sala de espera: llegada, llamada a consulta, atendida, no vino.
@@ -232,27 +236,23 @@ export async function PATCH(
                 deleteAppointmentFromCalendar(id).catch((err) =>
                     console.error("Google Calendar delete error:", err)
                 );
-                // ── Hueco liberado: ofrecerlo a la lista de espera (T39) ──────
+                // ── Hueco liberado: el motor de llenado lo ofrece (lib/gapfill) ──
                 //
-                // Es lo que convierte una cancelación en una cita recuperada. Antes el
-                // hueco simplemente quedaba vacío: `createOffer` y `selectForSlot`
-                // existían y estaban probados, pero nada los llamaba desde aquí.
-                //
-                // Solo en CANCELLED, no en NO_SHOW: una ausencia se detecta cuando la
-                // cita ya pasó, así que no hay hueco futuro que ofrecer.
-                //
-                // No bloquea la respuesta: la cita ya está cancelada, y un fallo aquí
-                // deja el hueco sin ofrecer — el estado anterior, no uno peor.
-                if (data.status === 'CANCELLED') {
-                    offerReleasedSlot(db as never, { shopId }, {
-                        professionalId: appointment.professionalId,
-                        serviceId: appointment.serviceId,
-                        locationId: appointment.locationId,
-                        startTime: appointment.startTime,
-                        endTime: appointment.endTime,
-                    }).catch((err) =>
-                        console.error('[waitlist] no se pudo ofrecer el hueco:', err?.message)
-                    );
+                // Primero a la lista de espera y después a quien pidió adelantar su cita.
+                // Solo en CANCELLED, no en NO_SHOW: una ausencia se detecta cuando la cita
+                // ya pasó, así que no hay hueco futuro que ofrecer. Nunca tumba la
+                // respuesta: la cita ya está cancelada.
+                if (data.status === 'CANCELLED' && existingAppointment.status !== 'CANCELLED') {
+                    await releaseSlot(db as never, {
+                        shopId,
+                        professionalId: existingAppointment.professionalId,
+                        serviceId: existingAppointment.serviceId,
+                        locationId: existingAppointment.locationId,
+                        startTime: existingAppointment.startTime,
+                        endTime: existingAppointment.endTime,
+                        reason: 'cancellation',
+                        sourceAppointmentId: id,
+                    });
                 }
 
                 // 🔔 Notify owner of cancellation (fire-and-forget, cancelled only)
@@ -269,6 +269,23 @@ export async function PATCH(
                 pushAppointmentToCalendar(id).catch((err) =>
                     console.error("Google Calendar sync error:", err)
                 );
+                // Reprogramar deja libre la hora antigua: también se ofrece.
+                const movedFrom = existingAppointment.startTime.getTime();
+                if (
+                    existingAppointment.status !== 'CANCELLED'
+                    && (appointment.startTime.getTime() !== movedFrom || appointment.professionalId !== existingAppointment.professionalId)
+                ) {
+                    await releaseSlot(db as never, {
+                        shopId,
+                        professionalId: existingAppointment.professionalId,
+                        serviceId: existingAppointment.serviceId,
+                        locationId: existingAppointment.locationId,
+                        startTime: existingAppointment.startTime,
+                        endTime: existingAppointment.endTime,
+                        reason: 'reschedule',
+                        sourceAppointmentId: id,
+                    });
+                }
             }
 
             // If marked as DEBT (fía), add unpaid balance to client's debt
@@ -343,6 +360,19 @@ export async function DELETE(
             await db.appointment.delete({
                 where: { id }
             });
+
+            // Una cita futura borrada deja el hueco libre: se ofrece como una cancelación.
+            if (existingAppointment.status !== 'CANCELLED') {
+                await releaseSlot(db as never, {
+                    shopId,
+                    professionalId: existingAppointment.professionalId,
+                    serviceId: existingAppointment.serviceId,
+                    locationId: existingAppointment.locationId,
+                    startTime: existingAppointment.startTime,
+                    endTime: existingAppointment.endTime,
+                    reason: 'deletion',
+                });
+            }
 
             return NextResponse.json({ message: "Appointment deleted" });
         } catch (error) {

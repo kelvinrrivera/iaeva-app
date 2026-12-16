@@ -405,7 +405,17 @@ model WaitlistEntry {
 model SlotOffer {
   id              String    @id @default(cuid())
   shopId          String // 🔒 SECURITY: Tenant isolation
-  waitlistEntryId String
+  /// waitlist | advance. Una CHECK exige el destino de cada tipo.
+  kind            String    @default("waitlist")
+  /// Entrada de la lista de espera (kind = waitlist).
+  waitlistEntryId String?
+  /// Cita que se adelantaría (kind = advance).
+  sourceAppointmentId String?
+  /// Hueco liberado al que pertenece la oferta.
+  releaseId       String?
+  /// Cuándo salió el aviso al paciente y cuándo respondió.
+  notifiedAt      DateTime?
+  respondedAt     DateTime?
   clientId        String
   professionalId  String
   serviceId       String
@@ -413,7 +423,7 @@ model SlotOffer {
   /// Hueco ofrecido.
   startTime       DateTime
   endTime         DateTime
-  /// offered | claiming | accepted | expired | cancelled | superseded
+  /// offered | claiming | accepted | declined | expired | cancelled | superseded
   /// `claiming`: oferta reclamada, cita aún no creada. Ver lib/waitlist/offers.ts.
   status          String    @default("offered")
   /// Caducidad. Default de staging: 15 minutos.
@@ -436,6 +446,44 @@ model SlotOffer {
   @@index([shopId, status, expiresAt])
   @@index([shopId, professionalId, startTime, status])
   @@index([shopId, waitlistEntryId])
+  @@index([shopId, releaseId])
+  @@index([shopId, clientId, status])
+}
+
+/// Hueco liberado que el motor de llenado intenta ocupar (lib/gapfill).
+///
+/// Se abre al cancelar, reprogramar o adelantar una cita, y se cierra cuando se llena
+/// (`filled`), cuando no queda nadie a quien ofrecerlo (`exhausted`) o cuando ya es tarde
+/// para ofrecerlo (`expired`). Un índice parcial impide dos abiertos para el mismo hueco.
+model SlotRelease {
+  id                  String    @id @default(cuid())
+  shopId              String
+  professionalId      String
+  serviceId           String
+  locationId          String?
+  startTime           DateTime
+  endTime             DateTime
+  /// open | filled | exhausted | expired | cancelled
+  status              String    @default("open")
+  /// cancellation | reschedule | advance | deletion
+  reason              String
+  sourceAppointmentId String?
+  /// advance | waitlist | other
+  filledVia           String?
+  filledAppointmentId String?
+  /// Valor recuperado (precio del servicio que lo ocupó), en unidades menores.
+  valueMinor          Int?
+  offersSent          Int       @default(0)
+  /// Eslabón de la cascada: 0 = hueco original, 1 = el que dejó libre el primer adelanto…
+  chainDepth          Int       @default(0)
+  closedAt            DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  shop Shop @relation(fields: [shopId], references: [id])
+
+  @@index([status, startTime])
+  @@index([shopId, createdAt])
 }
 
 /// Interruptor de emergencia (T29).
@@ -636,6 +684,16 @@ model Shop {
   /// Hasta cuántos días vista se puede reservar online.
   bookingHorizonDays      Int     @default(60)
 
+  // Llenado de huecos automático (lib/gapfill).
+  /// Ofrecer los huecos liberados a la lista de espera y a la cola de adelanto.
+  gapFillEnabled          Boolean @default(true)
+  /// Minutos que se reserva un hueco a cada persona antes de pasar a la siguiente.
+  gapFillOfferTtlMinutes  Int     @default(30)
+  /// No se ofrece un hueco que empieza antes de este margen.
+  gapFillMinNoticeMinutes Int     @default(120)
+  /// Adelanto mínimo que justifica escribir a un paciente (12 h por defecto).
+  gapFillMinGainMinutes   Int     @default(720)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -671,6 +729,7 @@ model Shop {
   followupEnrollments   FollowupEnrollment[]
   waitlistEntries       WaitlistEntry[]
   slotOffers            SlotOffer[]
+  slotReleases          SlotRelease[]
 
   @@index([shopType])
   @@index([plan])
@@ -799,6 +858,10 @@ model Appointment {
   status         AppointmentStatus @default(SCHEDULED)
   notes          String?
 
+  /// Pidió que le avisen si se libera un hueco antes para adelantar la cita.
+  advanceOptIn   Boolean   @default(false)
+  advanceOptInAt DateTime?
+
   // Sala de espera: cuándo llegó el paciente y cuándo se le llamó a consulta.
   arrivedAt DateTime?
   calledAt  DateTime?
@@ -841,6 +904,7 @@ model Appointment {
   @@index([shopId, updatedAt])
   @@index([shopId, startTime])
   @@index([shopId, status, startTime])
+  @@index([shopId, advanceOptIn, professionalId, startTime])
   @@index([clientId, status])
   @@index([professionalId, startTime])
   @@index([locationId])

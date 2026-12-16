@@ -16,6 +16,8 @@ export interface ApiAppointment {
     paymentMethod?: string | null;
     clientMembershipId?: string | null;
     notes?: string | null;
+    /** Cola de adelanto: el paciente quiere que le avisen si se libera un horario antes. */
+    advanceOptIn?: boolean;
     service?: {
         id: string;
         name: string;

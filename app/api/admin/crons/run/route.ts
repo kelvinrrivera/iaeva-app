@@ -20,6 +20,7 @@ const ALLOWED_CRON_PATHS = new Set<string>([
   '/api/cron/process-inbox',
   '/api/cron/dispatch-outbox',
   '/api/cron/cleanup-logs',
+  '/api/cron/gap-fill',
   '/api/cron/owner-digest',
   '/api/cron/whatsapp-health',
   '/api/cron/refresh-meta-tokens',

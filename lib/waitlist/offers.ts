@@ -184,7 +184,9 @@ export async function acceptOffer(
 
   // Filtrado por clientId: una oferta dirigida a otra persona se comporta como
   // inexistente. Decir «no es tuya» confirmaría que existe y para quién.
-  if (!offer) {
+  // Las ofertas de adelanto mueven una cita existente en lugar de crear otra: las
+  // resuelve el motor de llenado de huecos (acceptGapOffer), nunca este camino.
+  if (!offer || offer.kind === 'advance') {
     return { ok: false, code: 'OFFER_NOT_FOUND', alternatives: [] };
   }
 
@@ -287,7 +289,9 @@ export async function acceptOffer(
     }),
     // La entrada de la lista queda cubierta: no se le vuelve a ofrecer nada.
     prisma.waitlistEntry.updateMany({
-      where: { id: offer.waitlistEntryId, shopId: ctx.shopId, status: 'active' },
+      // Sin entrada (no debería pasar en una oferta de lista de espera) no se toca nada:
+      // `id: undefined` en Prisma quitaría el filtro y cubriría todas las entradas activas.
+      where: { id: offer.waitlistEntryId ?? '__none__', shopId: ctx.shopId, status: 'active' },
       data: { status: 'fulfilled', fulfilledAt: now, revision: { increment: 1 } },
     }),
   ]);

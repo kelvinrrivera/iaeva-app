@@ -44,6 +44,7 @@ const APPOINTMENT_EXAMPLE = {
   professional: { id: 'cm4pro01', external_id: 'DR-04', name: 'Dra. Ana Pérez' },
   patient: { id: 'cm4cli01', external_id: 'PAC-5521', name: 'Pedro Matos', phone: '18095551234' },
   notes: null,
+  advance_opt_in: true,
   source: 'api',
   created_at: '2026-12-13T14:02:11.000Z',
   updated_at: '2026-12-13T14:02:11.000Z',
@@ -167,6 +168,7 @@ export const ENDPOINTS: Endpoint[] = [
       { name: 'external_id', type: 'string', description: 'Tu id de la cita.' },
       { name: 'notes', type: 'string', description: 'Notas internas. No se envían al paciente.' },
       { name: 'allow_outside_hours', type: 'boolean', description: 'Acepta la cita aunque caiga fuera del horario configurado en IAEVA. Los solapes se siguen rechazando.' },
+      { name: 'advance_opt_in', type: 'boolean', description: 'El paciente quiere que le avisen por WhatsApp si se libera un hueco antes para adelantar la cita. Solo con su consentimiento.' },
     ],
     example: {
       status: 201,
@@ -192,6 +194,7 @@ export const ENDPOINTS: Endpoint[] = [
       { name: 'notes', type: 'string | null', description: 'Notas internas.' },
       { name: 'external_id', type: 'string | null', description: 'Tu id de la cita.' },
       { name: 'allow_outside_hours', type: 'boolean', description: 'Como al crear.' },
+      { name: 'advance_opt_in', type: 'boolean', description: 'El paciente quiere que le avisen por WhatsApp si se libera un hueco antes para adelantar la cita. Solo con su consentimiento.' },
     ],
     example: { request: { start: '2026-12-16T16:00:00-04:00' }, response: { ...APPOINTMENT_EXAMPLE, start: '2026-12-16T16:00:00-04:00', end: '2026-12-16T16:30:00-04:00' } },
     errors: ['slot_unavailable', 'outside_business_hours', 'appointment_cancelled'],

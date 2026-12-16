@@ -58,6 +58,9 @@ export const createAppointmentSchema = z.object({
 
   // Status (defaults to CONFIRMED if not provided)
   status: AppointmentStatusEnum.optional(),
+
+  // Avisar si se libera un hueco antes (cola de adelanto)
+  advanceOptIn: z.boolean().optional(),
 }).refine(
   (data) => {
     // Ensure endTime is after startTime

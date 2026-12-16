@@ -249,6 +249,7 @@ export default function CalendarPage() {
         professionalId: "",
         startTime: "",
         status: "CONFIRMED",
+        advanceOptIn: false,
     });
 
     useEffect(() => {
@@ -285,6 +286,7 @@ export default function CalendarPage() {
             professionalId: professionalId ?? (proFilter !== "all" ? proFilter : professionals[0]?.id ?? ""),
             startTime: time,
             status: "CONFIRMED",
+            advanceOptIn: false,
         });
         setIsModalOpen(true);
     };
@@ -302,6 +304,7 @@ export default function CalendarPage() {
             professionalId: apt.professionalId ?? "",
             startTime: format(apt.start, "HH:mm"),
             status: apt.status,
+            advanceOptIn: apt.advanceOptIn === true,
         });
         setIsModalOpen(true);
     };
@@ -809,6 +812,19 @@ export default function CalendarPage() {
                                     </select>
                                 </div>
                             )}
+
+                            <label className="flex items-start gap-3 rounded-xl border border-gray-200 px-3 py-2.5 cursor-pointer has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50/60">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 accent-sky-700"
+                                    checked={formData.advanceOptIn}
+                                    onChange={(e) => setFormData({ ...formData, advanceOptIn: e.target.checked })}
+                                />
+                                <span className="text-sm">
+                                    <span className="block font-semibold text-gray-800">Avisar si se libera un horario antes</span>
+                                    <span className="block text-gray-500">Si alguien cancela, IAEVA le escribe por WhatsApp para proponerle adelantar la cita. Márcalo solo si el paciente lo ha pedido.</span>
+                                </span>
+                            </label>
 
                             {formError && (
                                 <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{formError}</p>

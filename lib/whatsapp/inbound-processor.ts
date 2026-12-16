@@ -23,7 +23,9 @@ export type InboundOutcome =
   | 'silenced'
   | 'no_reply'
   | 'send_failed'
-  | 'sent';
+  | 'sent'
+  /** Respuesta a una oferta de hueco (llenado de huecos): la atiende el motor, no el agente. */
+  | 'gapfill_reply';
 
 /** Mask phone number for logging: +1809****567 */
 function maskPhone(phone: string): string {
@@ -127,6 +129,12 @@ export async function processInboundMessage(
       messageText = describeInteractiveSelection(rawId, title);
       log.info('[Meta] Interactive list selection', { from: maskPhone(from), id: rawId });
     }
+  }
+
+  // Botón de respuesta rápida de una plantilla (fuera de la ventana de 24 h). Meta lo
+  // envía como `type: 'button'` con el texto del botón; se trata como texto escrito.
+  if (!messageText && message.type === 'button' && typeof message.button?.text === 'string') {
+    messageText = message.button.text;
   }
 
   let voiceNeedsConfirmation = false;
@@ -258,6 +266,25 @@ export async function processInboundMessage(
       log.error('[Meta] No se pudo registrar en bandeja', { error: e?.message, shopId: shop.id });
     });
   }
+  // ── Llenado de huecos ─────────────────────────────────────────────────────
+  //
+  // Un «sí»/«no» a una oferta de hueco lo resuelve el motor antes que el agente y antes
+  // de los gates: la oferta caduca en minutos y el paciente ya dio su respuesta, aunque
+  // el bot esté fuera de horario o en pausa. Solo intercepta si hay una oferta suya
+  // reciente; si no, el mensaje sigue su camino normal.
+  try {
+    const { handleOfferReply } = await import('@/lib/gapfill/engine');
+    const handled = await handleOfferReply(db as never, {
+      shopId: shop.id,
+      phone: from,
+      text: messageText,
+      payload: verifiedPayloadId,
+    });
+    if (handled) return 'gapfill_reply';
+  } catch (e: any) {
+    log.error('[Meta] Fallo al procesar respuesta de hueco', { error: e?.message, shopId: shop.id });
+  }
+
   const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);
   if (!decision.allowed) {
     if (decision.courtesyReply && decision.reason !== 'human_control' && decision.reason !== 'paused') {

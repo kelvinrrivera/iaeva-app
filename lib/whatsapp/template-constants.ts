@@ -17,4 +17,6 @@ export const PURPOSE_LABELS: Record<string, string> = {
   cancellation: 'Cancelacion',
   reactivation: 'Reactivacion de cliente',
   conversation_followup: 'Retomar conversación',
+  slot_advance_offer: 'Oferta para adelantar cita',
+  waitlist_slot_offer: 'Horario libre para lista de espera',
 };

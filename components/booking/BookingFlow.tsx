@@ -90,6 +90,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [advanceOptIn, setAdvanceOptIn] = useState(false);
   const [trap, setTrap] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<{ field?: string; message: string } | null>(null);
@@ -205,6 +206,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
           serviceId: service.id,
           professionalId: professionalId === ANY ? null : professionalId,
           date, time, name: name.trim(), phone: phone.trim(), notes: notes.trim() || undefined,
+          advanceOptIn,
           website: trap, idempotencyKey: idemKey.current,
         }),
       });
@@ -241,6 +243,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     setTime(null);
     setDate(null);
     setNotes('');
+    setAdvanceOptIn(false);
     idemKey.current = newKey();
     autoAdvanced.current = false;
     setServiceId(shop.services.length === 1 ? shop.services[0].id : null);
@@ -463,6 +466,13 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     <textarea id="bk-notes" className="bk-input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
                     <p className="bk-hint">No incluyas datos médicos sensibles: la clínica los pedirá en consulta.</p>
                   </div>
+                  <label className="bk-check">
+                    <input type="checkbox" checked={advanceOptIn} onChange={(e) => setAdvanceOptIn(e.target.checked)} />
+                    <span>
+                      <strong>Avísame si se libera un horario antes</strong>
+                      <span className="bk-hint">Si alguien cancela, te escribimos por WhatsApp para proponerte adelantar la cita. Tú decides si la cambias.</span>
+                    </span>
+                  </label>
                   <div className="bk-trap" aria-hidden="true">
                     <label htmlFor="bk-website">No rellenar</label>
                     <input id="bk-website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />

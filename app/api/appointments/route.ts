@@ -190,6 +190,7 @@ export async function POST(request: Request) {
                 startTime: new Date(appointmentData.startTime),
                 notes: appointmentData.notes,
                 source: 'dashboard',
+                advanceOptIn: appointmentData.advanceOptIn === true,
             });
 
             if (!booking.ok) {

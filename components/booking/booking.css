@@ -174,6 +174,11 @@ textarea.bk-input { height: auto; min-height: 88px; padding: 12px 14px; resize: 
 .bk-error { font-size: 13px; color: var(--bk-error); margin: 6px 0 0; }
 .bk-alert { border: 1px solid #F3C7C3; background: #FEF3F2; color: var(--bk-error); border-radius: 9px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
 .bk-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.bk-check { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--bk-line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+.bk-check:has(input:checked) { border-color: var(--bk-accent); background: color-mix(in srgb, var(--bk-accent) 6%, transparent); }
+.bk-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--bk-accent); flex: none; }
+.bk-check strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.bk-check .bk-hint { display: block; margin: 0; }
 .bk-consent { font-size: 12.5px; color: var(--bk-muted); margin: 0; }
 .bk-consent a { color: inherit; text-decoration: underline; }
 
