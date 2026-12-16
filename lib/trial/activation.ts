@@ -35,3 +35,8 @@ export function nextActivationStep(s: ActivationState, now: Date): ActivationSte
   }
   return null;
 }
+
+/** Solo una prueba viva y que no se va a cancelar recibe estos emails (sobre todo «se te cobrará»). */
+export function trialEmailsAllowed(sub: { status: string; cancel_at_period_end: boolean; cancel_at?: number | null }): boolean {
+  return sub.status === 'trialing' && !sub.cancel_at_period_end && !sub.cancel_at;
+}

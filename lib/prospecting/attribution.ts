@@ -45,3 +45,23 @@ export async function attributeShop(db: AttributionDb, shopId: string, ref: stri
   }
   return true;
 }
+
+type ClickDb = {
+  prospectClinic: {
+    updateMany(args: {
+      where: { id: string; status: { in: ['QUEUED', 'IN_SEQUENCE'] } };
+      data: { nextSendAt: null };
+    }): Promise<{ count: number }>;
+  };
+};
+
+/** Clic en el enlace de la prueba: la secuencia se para (spec §3), haya alta o no. */
+export async function stopSequenceOnClick(db: ClickDb, ref: string | null | undefined): Promise<boolean> {
+  const id = parseRef(ref);
+  if (!id) return false;
+  const { count } = await db.prospectClinic.updateMany({
+    where: { id, status: { in: ['QUEUED', 'IN_SEQUENCE'] } },
+    data: { nextSendAt: null },
+  });
+  return count > 0;
+}

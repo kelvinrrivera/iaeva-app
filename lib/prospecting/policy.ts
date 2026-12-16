@@ -85,3 +85,24 @@ export function nextSendAt(step: number, from: Date): Date | null {
 export function budgetExhausted(spentUsd: number, capUsd: number): boolean {
   return spentUsd >= capUsd;
 }
+
+/** Dominios de correo gratuito: no identifican a una clínica (miles comparten gmail.com). */
+const FREE_MAIL = /^(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|proton(mail)?|msn|yandex)\./i;
+
+export function isFreeMailDomain(domain: string): boolean {
+  return FREE_MAIL.test(domain);
+}
+
+/** Buzón al que se escribe: el dominio si es propio (una cadena = un buzón), el email si es gratuito. */
+export function inboxKey(email: string): string {
+  const e = email.toLowerCase();
+  const domain = e.split('@')[1] ?? '';
+  return isFreeMailDomain(domain) ? e : domain;
+}
+
+/** ¿El email es del dominio de la web (o de un subdominio)? */
+export function isOwnDomainEmail(email: string, webDomain: string): boolean {
+  const d = (email.split('@')[1] ?? '').toLowerCase();
+  const w = webDomain.toLowerCase();
+  return d === w || d.endsWith(`.${w}`) || w.endsWith(`.${d}`);
+}

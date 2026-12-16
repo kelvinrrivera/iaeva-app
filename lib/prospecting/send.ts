@@ -20,7 +20,7 @@ export type DueClinic = {
 
 export type Variant = VariantStats & { key: string; angle: string; subjectTemplate: string };
 
-export type OutgoingEmail = { to: string; subject: string; text: string; headers: Record<string, string> };
+export type OutgoingEmail = { clinicId: string; to: string; subject: string; text: string; headers: Record<string, string> };
 
 export type SendDeps = {
   enabledCountries: readonly string[];
@@ -36,13 +36,16 @@ export type SendDeps = {
   reserve: (clinicId: string, step: number, variantId: string) => Promise<string | null>;
   send: (email: OutgoingEmail) => Promise<{ id: string }>;
   markSent: (messageId: string, r: { resendId: string; clinic: DueClinic; step: number; variantId: string; subject: string; text: string; nextSendAt: Date | null; now: Date }) => Promise<void>;
-  markFailed: (messageId: string, error: string) => Promise<void>;
+  /** Deja el mensaje en FAILED y aplaza la clínica a `retryAt` (la implementación limita los intentos). */
+  markFailed: (messageId: string, f: { error: string; clinic: DueClinic; retryAt: Date }) => Promise<void>;
   markSuppressed: (clinic: DueClinic) => Promise<void>;
   llm: (prompt: string) => Promise<string>;
   signupUrl: string;
   unsubscribeUrl: (clinicId: string) => string;
   rand: () => number;
 };
+
+const RETRY_MS = 2 * 3_600_000;
 
 export type SendResult = { sent: number; failed: number; paused?: 'bounces' | 'complaints' | 'budget' };
 
@@ -56,7 +59,10 @@ export async function runSendCycle(now: Date, deps: SendDeps): Promise<SendResul
   if (room <= 0) return { sent: 0, failed: 0 };
 
   const [clinics, suppression, variants] = await Promise.all([deps.due(now, room), deps.suppression(), deps.variants()]);
-  if (variants.length === 0) return { sent: 0, failed: 0 };
+  if (variants.length === 0 || clinics.length === 0) return { sent: 0, failed: 0 };
+  // Un fallo de configuración (secreto de baja ausente) para el ciclo entero y se ve en el cron,
+  // en vez de fallar clínica a clínica sin que nadie se entere.
+  deps.unsubscribeUrl(clinics[0].id);
 
   let sent = 0;
   let failed = 0;
@@ -82,6 +88,7 @@ export async function runSendCycle(now: Date, deps: SendDeps): Promise<SendResul
         deps.llm,
       );
       const { id } = await deps.send({
+        clinicId: clinic.id,
         to: clinic.email,
         subject,
         text,
@@ -90,7 +97,7 @@ export async function runSendCycle(now: Date, deps: SendDeps): Promise<SendResul
       await deps.markSent(messageId, { resendId: id, clinic, step, variantId: variant.id, subject, text, nextSendAt: nextSendAt(step, now), now });
       sent++;
     } catch (err) {
-      await deps.markFailed(messageId, err instanceof Error ? err.message : String(err));
+      await deps.markFailed(messageId, { error: err instanceof Error ? err.message : String(err), clinic, retryAt: new Date(now.getTime() + RETRY_MS) });
       failed++;
     }
   }

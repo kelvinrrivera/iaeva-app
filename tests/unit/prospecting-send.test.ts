@@ -105,6 +105,22 @@ describe('runSendCycle', () => {
     expect(sent).toEqual(['info@b.mx']);
     expect(r.failed).toBe(1);
   });
+
+  it('un fallo aplaza la clínica 2 h para reintentar (no la deja bloqueando la cola)', async () => {
+    const { deps } = store([clinic('a')]);
+    deps.send = async () => { throw new Error('429'); };
+    const calls: Array<{ id: string; clinicId: string; retryAt: Date }> = [];
+    deps.markFailed = async (id, f) => { calls.push({ id, clinicId: f.clinic.id, retryAt: f.retryAt }); };
+    await runSendCycle(now, deps);
+    expect(calls).toEqual([{ id: 'm-a:1', clinicId: 'a', retryAt: new Date(now.getTime() + 2 * 3_600_000) }]);
+  });
+
+  it('si la configuración no permite firmar la baja, no envía nada y lo dice', async () => {
+    const { deps, sent } = store([clinic('a')]);
+    deps.unsubscribeUrl = () => { throw new Error('PROSPECTING_SECRET no está configurado'); };
+    await expect(runSendCycle(now, deps)).rejects.toThrow('PROSPECTING_SECRET');
+    expect(sent).toEqual([]);
+  });
 });
 
 describe('applyResendEvent', () => {

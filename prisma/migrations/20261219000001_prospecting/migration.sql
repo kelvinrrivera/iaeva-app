@@ -1,4 +1,3 @@
-◇ injected env (41) from .env.local // tip: ⌘ suppress logs { quiet: true }
 -- CreateEnum
 CREATE TYPE "ProspectStatus" AS ENUM ('NEW', 'INELIGIBLE', 'QUEUED', 'IN_SEQUENCE', 'REPLIED', 'TRIAL', 'PAYING', 'DONE', 'SUPPRESSED');
 

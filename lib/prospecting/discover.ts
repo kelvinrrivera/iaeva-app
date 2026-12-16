@@ -6,7 +6,7 @@
 import { CATEGORIES, CITIES } from './cities';
 import type { Listing, ListingQuery } from './dataforseo';
 import {
-  budgetExhausted, isColdEmailCountry, isGenericBusinessEmail, isSuppressed, MIN_SCORE, scoreClinic,
+  budgetExhausted, inboxKey, isColdEmailCountry, isGenericBusinessEmail, isOwnDomainEmail, isSuppressed, MIN_SCORE, scoreClinic,
   type SuppressionSets,
 } from './policy';
 import { isDirectoryDomain, painSignalsFromTopics, scanSite, webDomainOf } from './site-scan';
@@ -30,11 +30,29 @@ export type DiscoveryDeps = {
   search: (q: ListingQuery) => Promise<{ items: Listing[]; costUsd: number }>;
   fetchSite: (url: string) => Promise<string | null>;
   existingPlaceIds: (ids: string[]) => Promise<Set<string>>;
+  /** Claves de buzón (`inboxKey`) que ya tiene otra clínica no descartada. */
+  existingInboxes: (keys: string[]) => Promise<Set<string>>;
   suppression: () => Promise<SuppressionSets>;
   insert: (rows: NewProspect[]) => Promise<void>;
 };
 
 const LISTINGS_PER_QUERY = 50;
+/** Webs leídas a la vez: el cron tiene 300 s y cada web puede tardar hasta 8 s por página. */
+const SITE_CONCURRENCY = 8;
+
+/** `Promise.all` con un máximo de tareas a la vez; conserva el orden de entrada. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 
 /** Recorre país × ciudad × categoría en orden estable; cada día avanza `combosPerRun`. */
 export function combosFor(now: Date, enabled: readonly string[], perRun: number) {
@@ -58,6 +76,8 @@ export async function runDiscoveryCycle(
   if (budgetExhausted(spent, deps.budgetUsd)) return { added: 0, eligible: 0, skippedBudget: true };
 
   const suppression = await deps.suppression();
+  // Buzones ya encolados en esta ejecución: dos sucursales con el mismo info@ no reciben dos secuencias.
+  const seenInboxes = new Set<string>();
   let added = 0;
   let eligible = 0;
 
@@ -72,9 +92,22 @@ export async function runDiscoveryCycle(
 
     const known = await deps.existingPlaceIds(items.map((i) => i.placeId));
     const rows: NewProspect[] = [];
-    for (const item of items) {
-      if (known.has(item.placeId)) continue;
-      rows.push(await evaluate(item, now, deps, suppression));
+    const fresh = await mapLimit(
+      items.filter((item) => !known.has(item.placeId)),
+      SITE_CONCURRENCY,
+      (item) => evaluate(item, now, deps, suppression),
+    );
+    const queuedKeys = fresh.filter((r) => r.status === 'QUEUED' && r.email).map((r) => inboxKey(r.email!));
+    const taken = queuedKeys.length ? await deps.existingInboxes([...new Set(queuedKeys)]) : new Set<string>();
+    for (const r of fresh) {
+      if (r.status === 'QUEUED' && r.email) {
+        const key = inboxKey(r.email);
+        if (taken.has(key) || seenInboxes.has(key)) {
+          r.status = 'INELIGIBLE';
+          r.nextSendAt = null;
+        } else seenInboxes.add(key);
+      }
+      rows.push(r);
     }
     if (rows.length) await deps.insert(rows);
     added += rows.length;
@@ -90,9 +123,12 @@ async function evaluate(item: Listing, now: Date, deps: DiscoveryDeps, suppressi
     ? scanSite((await deps.fetchSite(item.website).catch(() => null)) ?? '', item.website)
     : { emails: [], hasWhatsappLink: false, hasOnlineBooking: !!webDomain && /doctoralia|docplanner/.test(webDomain) };
 
-  const candidates = [...(item.emails ?? []), ...scan.emails].filter(isGenericBusinessEmail);
-  // Preferimos un buzón del propio dominio de la clínica.
-  const email = candidates.find((e) => webDomain && e.endsWith(`@${webDomain}`)) ?? candidates[0] ?? null;
+  // De la web solo vale un buzón del propio dominio: el pie suele traer el email de la agencia que
+  // la hizo. Lo que la clínica declara en su ficha sí vale aunque sea de otro dominio.
+  const fromSite = scan.emails.filter((e) => ownSite && isOwnDomainEmail(e, webDomain!));
+  const fromListing = item.emails ?? [];
+  const candidates = [...fromSite, ...fromListing].filter(isGenericBusinessEmail);
+  const email = candidates[0] ?? null;
   const score = scoreClinic({
     hasWhatsappLink: scan.hasWhatsappLink,
     hasOnlineBooking: scan.hasOnlineBooking,

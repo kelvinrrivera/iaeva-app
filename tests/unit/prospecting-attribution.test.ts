@@ -54,3 +54,24 @@ describe('attributeShop', () => {
     expect(f.calls).toEqual([]);
   });
 });
+
+import { stopSequenceOnClick } from '@/lib/prospecting/attribution';
+
+describe('stopSequenceOnClick', () => {
+  it('un clic en el enlace de la prueba para la secuencia de esa clínica', async () => {
+    const calls: unknown[] = [];
+    const db = { prospectClinic: { updateMany: async (a: unknown) => { calls.push(a); return { count: 1 }; } } };
+    expect(await stopSequenceOnClick(db, 'cmuc3wrhf0000y7vdnu0aay65')).toBe(true);
+    expect(calls).toEqual([{
+      where: { id: 'cmuc3wrhf0000y7vdnu0aay65', status: { in: ['QUEUED', 'IN_SEQUENCE'] } },
+      data: { nextSendAt: null },
+    }]);
+  });
+
+  it('un ref inválido no toca la base', async () => {
+    const calls: unknown[] = [];
+    const db = { prospectClinic: { updateMany: async (a: unknown) => { calls.push(a); return { count: 0 }; } } };
+    expect(await stopSequenceOnClick(db, '../x')).toBe(false);
+    expect(calls).toEqual([]);
+  });
+});

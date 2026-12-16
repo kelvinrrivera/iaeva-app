@@ -24,6 +24,12 @@ export default function SignupPage() {
         const ref = parseRef(new URLSearchParams(window.location.search).get("ref"));
         if (ref) {
             document.cookie = `${REF_COOKIE}=${ref}; Max-Age=${REF_COOKIE_MAX_AGE}; Path=/; SameSite=Lax; Secure`;
+            // El clic para la secuencia de emails de esa clínica (no se le vuelve a escribir).
+            fetch("/api/prospect/clicked", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ref }),
+            }).catch(() => {});
         }
     }, []);
 

@@ -17,7 +17,17 @@ const plans = PLAN_IDS.map((id) => {
 
 const countries = COUNTRIES.map((c) => c.name).join(', ');
 
-export const KNOWLEDGE = `QUÉ ES IAEVA
+function founderLine(slotsLeft: number): string {
+  if (slotsLeft <= 0) return 'No hay descuentos: el único que existía (programa de fundadores) ya no tiene plazas.';
+  return `Programa de fundadores: las primeras ${FOUNDER_PROGRAM.totalSlots} clínicas tienen un ${FOUNDER_PROGRAM.discountPct} % de descuento de por vida en el plan mensual; quedan ${slotsLeft} plazas.`;
+}
+
+/** Base de conocimiento con las plazas de fundador que quedan de verdad. */
+export function buildKnowledge(founderSlotsLeft: number): string {
+  return TEMPLATE.replace('{founder}', founderLine(founderSlotsLeft));
+}
+
+const TEMPLATE = `QUÉ ES IAEVA
 Un asistente de WhatsApp para clínicas y consultas de salud y bienestar. Contesta a los pacientes a cualquier hora, da, cambia y cancela citas con la agenda real de la clínica, manda confirmaciones y recordatorios automáticos, ofrece a la lista de espera los horarios que quedan libres y pasa a una persona lo que necesita a una persona. Incluye agenda, sala de espera, pantalla de turnos, fichas de pacientes, reactivación y finanzas.
 
 QUÉ NO HACE
@@ -26,7 +36,7 @@ No hace llamadas de voz ni manda SMS. No da diagnósticos ni consejos médicos. 
 PRECIOS (en USD, impuestos según el país)
 ${plans}
 El plan anual equivale a ${ANNUAL_FREE_MONTHS} meses gratis.
-Programa de fundadores: las primeras ${FOUNDER_PROGRAM.totalSlots} clínicas tienen un ${FOUNDER_PROGRAM.discountPct} % de descuento de por vida en el plan mensual.
+{founder}
 
 PRUEBA
 ${TRIAL_DAYS} días de prueba. Se pide tarjeta al empezar y el cobro es automático al terminar la prueba, salvo que se cancele antes desde el panel. Se puede cancelar en cualquier momento.
@@ -39,3 +49,7 @@ El asistente avisa al paciente de que habla con una IA. Los datos se guardan en 
 
 DATO CON FUENTE
 En 29 estudios, los recordatorios bajaron las ausencias un 34 % de media (Hasvold y Wootton, 2011). Es la única cifra que se puede citar.`;
+
+
+/** Versión con todas las plazas libres (tests y vista previa). */
+export const KNOWLEDGE = buildKnowledge(FOUNDER_PROGRAM.totalSlots);

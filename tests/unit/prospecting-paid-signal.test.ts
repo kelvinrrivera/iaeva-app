@@ -52,3 +52,24 @@ describe('markProspectPaying', () => {
     expect(await markProspectPaying(db, null, 3900)).toBe(false);
   });
 });
+
+import { invoicePaidShopUpdate } from '@/lib/prospecting/paid-signal';
+import { trialEmailsAllowed } from '@/lib/trial/activation';
+
+describe('invoicePaidShopUpdate', () => {
+  it('un cobro real deja la clínica activa y sin periodo de gracia', () => {
+    expect(invoicePaidShopUpdate({ amount_paid: 3900 })).toEqual({ subscriptionStatus: 'active', gracePeriodEndsAt: null });
+  });
+  it('la factura de 0 al empezar la prueba no la saca de «trialing»', () => {
+    expect(invoicePaidShopUpdate({ amount_paid: 0, billing_reason: 'subscription_create' })).toBeNull();
+  });
+});
+
+describe('trialEmailsAllowed', () => {
+  it('solo suscripciones en prueba que no van a cancelarse', () => {
+    expect(trialEmailsAllowed({ status: 'trialing', cancel_at_period_end: false })).toBe(true);
+    expect(trialEmailsAllowed({ status: 'trialing', cancel_at_period_end: true })).toBe(false);
+    expect(trialEmailsAllowed({ status: 'trialing', cancel_at_period_end: false, cancel_at: 1767225600 })).toBe(false);
+    expect(trialEmailsAllowed({ status: 'canceled', cancel_at_period_end: false })).toBe(false);
+  });
+});

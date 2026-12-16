@@ -3,8 +3,7 @@ import { prisma } from '@/lib/db';
 import { sendTrialActivationEmail } from '@/lib/email';
 import { appointmentWord } from '@/lib/prospecting/compose';
 import { stripe } from '@/lib/stripe/client';
-import { PLAN_CATALOG, type PlanId } from '@/lib/billing/plans';
-import { nextActivationStep, type ActivationStep } from './activation';
+import { nextActivationStep, trialEmailsAllowed, type ActivationStep } from './activation';
 
 /**
  * Solo clínicas dadas de alta desde que existen estos emails: las de antes (pruebas internas,
@@ -16,18 +15,36 @@ function formatDate(d: Date, timezone: string): string {
   return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: timezone }).format(d);
 }
 
-async function renewalAmount(shop: { stripeSubscriptionId: string | null; plan: string }): Promise<string> {
-  if (shop.stripeSubscriptionId) {
-    try {
-      const preview = await stripe.invoices.createPreview({ subscription: shop.stripeSubscriptionId });
-      const amount = (preview.amount_due / 100).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return `${amount} ${preview.currency.toUpperCase()}`;
-    } catch (err) {
-      console.error('[trial-activation] invoice preview failed:', err instanceof Error ? err.message : err);
-    }
+/** Importe real del próximo cobro (con descuentos). `null` si Stripe no lo da: entonces no se avisa aún. */
+async function renewalAmount(subscriptionId: string): Promise<string | null> {
+  try {
+    const preview = await stripe.invoices.createPreview({ subscription: subscriptionId });
+    const amount = (preview.amount_due / 100).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${amount} ${preview.currency.toUpperCase()}`;
+  } catch (err) {
+    console.error('[trial-activation] invoice preview failed:', err instanceof Error ? err.message : err);
+    return null;
   }
-  const p = PLAN_CATALOG[shop.plan as PlanId];
-  return p ? `${p.usd} USD` : 'el importe de tu plan';
+}
+
+/** Estado vivo en Stripe: el portal cancela con `cancel_at_period_end` y la app no lo sincroniza. */
+async function trialAlive(subscriptionId: string | null): Promise<boolean> {
+  if (!subscriptionId) return false;
+  try {
+    return trialEmailsAllowed(await stripe.subscriptions.retrieve(subscriptionId));
+  } catch (err) {
+    console.error('[trial-activation] subscription retrieve failed:', err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+function safeTimezone(tz: string): string {
+  try {
+    new Intl.DateTimeFormat('es', { timeZone: tz });
+    return tz;
+  } catch {
+    return 'UTC';
+  }
 }
 
 export async function runTrialActivation(now: Date): Promise<{ checked: number; sent: number; failed: number }> {
@@ -58,6 +75,15 @@ export async function runTrialActivation(now: Date): Promise<{ checked: number; 
       now,
     );
     if (!step) continue;
+    if (!(await trialAlive(shop.stripeSubscriptionId))) continue;
+
+    let renewal: { amount: string; chargeDate: string } | undefined;
+    if (step === 'renewal_notice' && shop.trialEnd) {
+      const amount = await renewalAmount(shop.stripeSubscriptionId!);
+      // Sin importe fiable no se manda: se reintenta en la próxima hora (la ventana dura 24 h).
+      if (!amount) { failed++; continue; }
+      renewal = { amount, chargeDate: formatDate(shop.trialEnd, safeTimezone(shop.timezone)) };
+    }
 
     const owner = await prisma.membership.findFirst({
       where: { shopId: shop.id, role: 'ORG_ADMIN', status: 'ACTIVE' },
@@ -80,10 +106,7 @@ export async function runTrialActivation(now: Date): Promise<{ checked: number; 
       shopName: shop.name,
       step,
       word: appointmentWord(shop.country),
-      renewal:
-        step === 'renewal_notice' && shop.trialEnd
-          ? { amount: await renewalAmount(shop), chargeDate: formatDate(shop.trialEnd, shop.timezone) }
-          : undefined,
+      renewal,
     });
     if (ok) sent++;
     else {

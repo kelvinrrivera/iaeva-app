@@ -1,6 +1,6 @@
 /** Lista de bajas: gana sobre todo lo demás y se aplica por email, dominio del email y web. */
 import { prisma } from '@/lib/db';
-import type { SuppressionSets } from './policy';
+import { isFreeMailDomain, type SuppressionSets } from './policy';
 
 export async function loadSuppression(): Promise<SuppressionSets> {
   const rows = await prisma.prospectSuppression.findMany({ select: { kind: true, value: true } });
@@ -13,14 +13,12 @@ export async function loadSuppression(): Promise<SuppressionSets> {
   return sets;
 }
 
-/** Dominios de correo gratuito: bloquearlos enteros cortaría a miles de clínicas ajenas. */
-const FREE_MAIL = /^(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|proton(mail)?|msn|yandex)\./i;
 
 export type SuppressionKind = 'EMAIL' | 'EMAIL_DOMAIN' | 'WEB_DOMAIN';
 
 export async function suppress(kind: SuppressionKind, value: string, reason: string): Promise<void> {
   const v = value.trim().toLowerCase();
-  if (!v || (kind !== 'EMAIL' && FREE_MAIL.test(v))) return;
+  if (!v || (kind !== 'EMAIL' && isFreeMailDomain(v))) return;
   await prisma.prospectSuppression.upsert({
     where: { kind_value: { kind, value: v } },
     create: { kind, value: v, reason },

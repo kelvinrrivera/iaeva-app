@@ -37,3 +37,14 @@ export async function markProspectPaying(db: PaidDb, acquisitionRef: string | nu
   }
   return true;
 }
+
+/**
+ * Qué escribe `invoice.paid` en la clínica. La factura de 0 que Stripe emite al crear una
+ * suscripción con prueba no es un cobro: si marcara «active», la clínica dejaría de estar en
+ * prueba y no recibiría el aviso de renovación.
+ */
+export function invoicePaidShopUpdate(invoice: { amount_paid?: number | null; billing_reason?: string | null }):
+  { subscriptionStatus: 'active'; gracePeriodEndsAt: null } | null {
+  if (!(Number(invoice.amount_paid ?? 0) > 0)) return null;
+  return { subscriptionStatus: 'active', gracePeriodEndsAt: null };
+}

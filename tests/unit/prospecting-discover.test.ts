@@ -19,6 +19,7 @@ function deps(over: Partial<DiscoveryDeps> = {}) {
     search: async (q) => { searches.push(`${q.country}:${q.city}:${q.category}`); return { items: [listing()], costUsd: 0.02 }; },
     fetchSite: async () => '<a href="mailto:info@sonrisa.mx">x</a><a href="https://wa.me/52155">w</a>',
     existingPlaceIds: async () => new Set(),
+    existingInboxes: async () => new Set(),
     suppression: async () => ({ emails: new Set(), emailDomains: new Set(), webDomains: new Set() }),
     insert: async (rows) => { inserted.push(...rows.map((r) => ({ placeId: r.placeId, status: r.status, email: r.email }))); },
     ...over,
@@ -82,5 +83,53 @@ describe('runDiscoveryCycle', () => {
     const { d, inserted } = deps({ suppression: async () => ({ emails: new Set(), emailDomains: new Set(), webDomains: new Set(['sonrisa.mx']) }) });
     await runDiscoveryCycle(now, d);
     expect(inserted[0].status).toBe('SUPPRESSED');
+  });
+
+  it('dos sucursales con el mismo buzón: solo una entra en la secuencia', async () => {
+    const { d, inserted } = deps({
+      search: async () => ({ items: [listing({ placeId: 'p1' }), listing({ placeId: 'p2', city: 'Puebla' })], costUsd: 0.02 }),
+    });
+    await runDiscoveryCycle(now, d);
+    expect(inserted.map((r) => r.status)).toEqual(['QUEUED', 'INELIGIBLE']);
+  });
+
+  it('un buzón que ya está en otra fila (de otro día) no se vuelve a encolar', async () => {
+    const { d, inserted } = deps({ existingInboxes: async () => new Set(['sonrisa.mx']) });
+    await runDiscoveryCycle(now, d);
+    expect(inserted[0].status).toBe('INELIGIBLE');
+  });
+
+  it('el email de la agencia que hizo la web no es el de la clínica', async () => {
+    const { d, inserted } = deps({ fetchSite: async () => '<footer>Diseñado por <a href="mailto:contacto@agenciaweb.com">Agencia</a></footer>' });
+    await runDiscoveryCycle(now, d);
+    expect(inserted[0]).toMatchObject({ status: 'INELIGIBLE', email: null });
+  });
+
+  it('acepta el email que la clínica declara en su ficha aunque sea de otro dominio', async () => {
+    const { d, inserted } = deps({
+      fetchSite: async () => '<p>sin email</p>',
+      search: async () => ({ items: [listing({ emails: ['contacto@gmail.com'] })], costUsd: 0.02 }),
+    });
+    await runDiscoveryCycle(now, d);
+    expect(inserted[0]).toMatchObject({ status: 'QUEUED', email: 'contacto@gmail.com' });
+  });
+
+  it('lee las webs en paralelo, como mucho 8 a la vez', async () => {
+    let active = 0;
+    let peak = 0;
+    const items = Array.from({ length: 20 }, (_, i) => listing({ placeId: `p${i}`, website: `https://c${i}.mx` }));
+    const { d, inserted } = deps({
+      search: async () => ({ items, costUsd: 0.02 }),
+      fetchSite: async (url) => {
+        active++; peak = Math.max(peak, active);
+        await new Promise((r) => setTimeout(r, 5));
+        active--;
+        return `<a href="mailto:info@${new URL(url).hostname}">x</a>`;
+      },
+    });
+    await runDiscoveryCycle(now, d);
+    expect(inserted).toHaveLength(20);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(8);
   });
 });

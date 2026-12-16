@@ -12,7 +12,7 @@ import { constructWebhookEvent, stripe, getPlanFromPriceId } from '@/lib/stripe/
 import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { sendPaymentFailedEmail } from '@/lib/email';
-import { invoiceSubscriptionId, markProspectPaying } from '@/lib/prospecting/paid-signal';
+import { invoicePaidShopUpdate, invoiceSubscriptionId, markProspectPaying } from '@/lib/prospecting/paid-signal';
 import {
   shouldProcessEvent,
   markEventProcessed,
@@ -217,11 +217,10 @@ export async function POST(request: NextRequest) {
           await markProspectPaying(prisma, shop.acquisitionRef, Number(invoice.amount_paid ?? 0)).catch((err) =>
             console.error('[stripe-webhook] prospect paid signal failed:', err),
           );
-          // Clear any grace period — payment resolved
-          await prisma.shop.update({
-            where: { id: shop.id },
-            data: { subscriptionStatus: 'active', gracePeriodEndsAt: null },
-          });
+          // Cobro real: activa y quita el periodo de gracia. La factura de 0 del inicio de la
+          // prueba no toca el estado (la clínica sigue en «trialing»).
+          const update = invoicePaidShopUpdate(invoice);
+          if (update) await prisma.shop.update({ where: { id: shop.id }, data: update });
           console.log(`Invoice paid for shop ${shop.id} — grace period cleared`);
         }
         break;

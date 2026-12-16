@@ -4,7 +4,7 @@ export function prospectingEnabled(): boolean {
 }
 
 export function enabledCountries(): string[] {
-  return (process.env.PROSPECTING_COUNTRIES ?? 'MX,CO,CL,AR,PE')
+  return (process.env.PROSPECTING_COUNTRIES || 'MX,CO,CL,AR,PE')
     .split(',')
     .map((c) => c.trim().toUpperCase())
     .filter((c) => c && c !== 'ES');

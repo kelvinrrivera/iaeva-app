@@ -9,10 +9,18 @@ import { loadSuppression } from './suppression';
 import { signUnsubscribe } from './unsubscribe-token';
 import { SEED_VARIANTS } from './variants';
 
-const FROM = process.env.PROSPECTING_FROM ?? 'Equipo IAEVA <hola@getiaeva.com>';
-const REPLY_TO = process.env.PROSPECTING_REPLY_TO ?? 'respuestas@getiaeva.com';
+const FROM = process.env.PROSPECTING_FROM || 'Equipo IAEVA <hola@getiaeva.com>';
+const REPLY_TO = process.env.PROSPECTING_REPLY_TO || 'respuestas@getiaeva.com';
+/** Tras tantos fallos de envío seguidos en un paso, la clínica sale del motor. */
+const MAX_SEND_ATTEMPTS = 3;
 const APP_URL = 'https://app.iaeva.com';
 const DAY = 86_400_000;
+
+/** `respuestas+<clinicId>@dominio`: la respuesta llega identificada aunque venga de otra dirección. */
+export function replyToFor(clinicId: string): string {
+  const [local, domain] = REPLY_TO.replace(/^.*<|>.*$/g, '').split('@');
+  return `${local}+${clinicId}@${domain}`;
+}
 
 export async function ensureVariants(): Promise<void> {
   for (const v of SEED_VARIANTS) {
@@ -50,7 +58,12 @@ export async function realSendDeps(): Promise<SendDeps> {
     },
     due: (now, limit) =>
       prisma.prospectClinic.findMany({
-        where: { status: { in: ['QUEUED', 'IN_SEQUENCE'] }, nextSendAt: { lte: now } },
+        // Solo lo que de verdad se puede enviar: así las clínicas sin email o de un país apagado
+        // no ocupan los puestos del cupo diario.
+        where: {
+          status: { in: ['QUEUED', 'IN_SEQUENCE'] }, nextSendAt: { lte: now },
+          email: { not: null }, country: { in: enabledCountries() },
+        },
         orderBy: [{ score: 'desc' }, { discoveredAt: 'asc' }],
         take: limit,
         select: {
@@ -68,13 +81,23 @@ export async function realSendDeps(): Promise<SendDeps> {
         });
         return m.id;
       } catch (err) {
-        if ((err as { code?: string }).code === 'P2002') return null;
-        throw err;
+        if ((err as { code?: string }).code !== 'P2002') throw err;
+        // Un intento anterior de este paso falló: se recupera de forma atómica (solo un ciclo gana).
+        const failed = await prisma.prospectMessage.findFirst({
+          where: { clinicId, direction: 'OUT', step, status: 'FAILED' },
+          select: { id: true },
+        });
+        if (!failed) return null;
+        const { count } = await prisma.prospectMessage.updateMany({
+          where: { id: failed.id, status: 'FAILED' },
+          data: { status: 'RESERVED', variantId },
+        });
+        return count === 1 ? failed.id : null;
       }
     },
     send: async (email) => {
       const { data, error } = await resend.emails.send({
-        from: FROM, replyTo: REPLY_TO, to: email.to, subject: email.subject, text: email.text, headers: email.headers,
+        from: FROM, replyTo: replyToFor(email.clinicId), to: email.to, subject: email.subject, text: email.text, headers: email.headers,
       });
       if (error || !data) throw new Error(error?.message ?? 'Resend sin respuesta');
       return { id: data.id };
@@ -92,8 +115,17 @@ export async function realSendDeps(): Promise<SendDeps> {
         prisma.prospectVariant.update({ where: { id: r.variantId }, data: { sends: { increment: 1 } } }),
       ]);
     },
-    markFailed: async (messageId, error) => {
-      await prisma.prospectMessage.update({ where: { id: messageId }, data: { status: 'FAILED', classification: error.slice(0, 200) } });
+    markFailed: async (messageId, f) => {
+      const prev = await prisma.prospectMessage.findUnique({ where: { id: messageId }, select: { classification: true } });
+      const attempts = Number(/^fail:(\d+)/.exec(prev?.classification ?? '')?.[1] ?? 0) + 1;
+      await prisma.prospectMessage.update({
+        where: { id: messageId },
+        data: { status: 'FAILED', classification: `fail:${attempts}:${f.error}`.slice(0, 200) },
+      });
+      await prisma.prospectClinic.update({
+        where: { id: f.clinic.id },
+        data: attempts >= MAX_SEND_ATTEMPTS ? { status: 'INELIGIBLE', nextSendAt: null } : { nextSendAt: f.retryAt },
+      });
     },
     markSuppressed: async (clinic) => {
       await prisma.prospectClinic.update({ where: { id: clinic.id }, data: { status: 'SUPPRESSED', nextSendAt: null } });

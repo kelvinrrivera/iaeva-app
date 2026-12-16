@@ -11,7 +11,7 @@ export function realDiscoveryDeps(): DiscoveryDeps {
   return {
     enabledCountries: enabledCountries(),
     budgetUsd: budgetUsd(),
-    combosPerRun: 6,
+    combosPerRun: 4,
     monthSpend,
     recordSpend,
     search: searchBusinessListings,
@@ -19,6 +19,18 @@ export function realDiscoveryDeps(): DiscoveryDeps {
     existingPlaceIds: async (ids) => {
       const rows = await prisma.prospectClinic.findMany({ where: { placeId: { in: ids } }, select: { placeId: true } });
       return new Set(rows.map((r) => r.placeId));
+    },
+    existingInboxes: async (keys) => {
+      const rows = await prisma.prospectClinic.findMany({
+        where: { status: { not: 'INELIGIBLE' }, OR: [{ email: { in: keys } }, { emailDomain: { in: keys } }] },
+        select: { email: true, emailDomain: true },
+      });
+      const found = new Set<string>();
+      for (const r of rows) {
+        if (r.email && keys.includes(r.email)) found.add(r.email);
+        if (r.emailDomain && keys.includes(r.emailDomain)) found.add(r.emailDomain);
+      }
+      return found;
     },
     suppression: loadSuppression,
     insert: async (rows) => {

@@ -1,29 +1,23 @@
 /**
  * Webhook de entrada de Resend (`email.received`): respuestas de las clínicas a los emails del
- * motor. Guarda el mensaje, para la secuencia y, según la clase, da de baja o responde en el
- * mismo hilo con el agente.
+ * motor. La lógica está en `lib/prospecting/inbound.ts`; aquí solo firma, E/S y respuesta.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { prisma } from '@/lib/db';
+import { FOUNDER_PROGRAM } from '@/lib/billing/plans';
+import { handleInbound, type InboundClinic } from '@/lib/prospecting/inbound';
 import { prospectLlm } from '@/lib/prospecting/llm';
-import { classifyReply, draftReply } from '@/lib/prospecting/reply-agent';
-import { suppressClinic } from '@/lib/prospecting/suppression';
+import { isFreeMailDomain } from '@/lib/prospecting/policy';
+import { suppress, suppressClinic } from '@/lib/prospecting/suppression';
 import { verifySvix } from '@/lib/prospecting/svix';
+import { replyToFor } from '@/lib/prospecting/send-deps';
 
 export const maxDuration = 60;
 
-const FROM = process.env.PROSPECTING_FROM ?? 'Equipo IAEVA <hola@getiaeva.com>';
-const REPLY_TO = process.env.PROSPECTING_REPLY_TO ?? 'respuestas@getiaeva.com';
-/** Tope de respuestas del agente por clínica: corta bucles con otros bots. */
-const MAX_AGENT_REPLIES = 3;
-const FREE_MAIL = /^(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|proton(mail)?|msn|yandex)\./i;
-
-function senderAddress(from: string): string {
-  const m = from.match(/<([^>]+)>/);
-  return (m ? m[1] : from).trim().toLowerCase();
-}
+const FROM = process.env.PROSPECTING_FROM || 'Equipo IAEVA <hola@getiaeva.com>';
+const CLINIC_SELECT = { id: true, name: true, country: true, city: true, email: true, status: true } as const;
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
@@ -34,67 +28,73 @@ export async function POST(request: NextRequest) {
   );
   if (!ok) return NextResponse.json({ error: 'invalid_signature' }, { status: 401 });
 
-  const event = JSON.parse(body) as { type?: string; data?: { email_id?: string; from?: string } };
+  const event = JSON.parse(body) as { type?: string; data?: { email_id?: string } };
   if (event.type !== 'email.received' || !event.data?.email_id) return NextResponse.json({ ok: true, ignored: true });
 
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { data: email, error } = await resend.emails.receiving.get(event.data.email_id);
   if (error || !email) return NextResponse.json({ ok: false, error: 'fetch_failed' }, { status: 502 });
 
-  const from = senderAddress(email.from);
-  const domain = from.split('@')[1] ?? '';
-  const clinic = await prisma.prospectClinic.findFirst({
-    where: { OR: [{ email: from }, ...(domain && !FREE_MAIL.test(domain) ? [{ emailDomain: domain }, { webDomain: domain }] : [])] },
-    orderBy: { updatedAt: 'desc' },
-  });
-  if (!clinic) return NextResponse.json({ ok: true, ignored: 'unknown_sender' });
-
-  const text = email.text ?? (email.html ?? '').replace(/<[^>]+>/g, ' ');
-  let inboundId: string;
-  try {
-    inboundId = (
-      await prisma.prospectMessage.create({
-        data: { clinicId: clinic.id, direction: 'IN', subject: email.subject ?? '', body: text.slice(0, 20_000), resendId: email.id, status: 'RECEIVED' },
-        select: { id: true },
-      })
-    ).id;
-  } catch (err) {
-    // Reintento de Svix con el mismo email: ya está procesado.
-    if ((err as { code?: string }).code === 'P2002') return NextResponse.json({ ok: true, duplicate: true });
-    throw err;
-  }
-
-  const cls = await classifyReply({ text, subject: email.subject ?? '', headers: email.headers ?? {} }, prospectLlm);
-  await prisma.prospectMessage.update({ where: { id: inboundId }, data: { classification: cls } });
-
-  if (cls === 'unsubscribe') {
-    await suppressClinic(clinic.id, 'respuesta: baja');
-    return NextResponse.json({ ok: true, cls });
-  }
-  if (clinic.status === 'SUPPRESSED') return NextResponse.json({ ok: true, cls, skipped: 'suppressed' });
-
-  // Una clínica que ya está en prueba o pagando no vuelve a la secuencia.
-  if (!['TRIAL', 'PAYING'].includes(clinic.status)) {
-    await prisma.prospectClinic.update({ where: { id: clinic.id }, data: { status: 'REPLIED', nextSendAt: null } });
-  }
-  if (cls === 'auto_reply') return NextResponse.json({ ok: true, cls });
-
-  const agentReplies = await prisma.prospectMessage.count({ where: { clinicId: clinic.id, direction: 'OUT', step: null } });
-  if (agentReplies >= MAX_AGENT_REPLIES) return NextResponse.json({ ok: true, cls, skipped: 'reply_cap' });
-
-  const reply = await draftReply({ cls, text, clinic, signupUrl: `https://app.iaeva.com/signup?ref=${clinic.id}` }, prospectLlm);
-  if (!reply) return NextResponse.json({ ok: true, cls });
-
-  const subject = /^re:/i.test(email.subject ?? '') ? email.subject : `Re: ${email.subject ?? 'IAEVA'}`;
-  const { data: sent, error: sendError } = await resend.emails.send({
-    from: FROM, replyTo: REPLY_TO, to: from, subject, text: reply,
-    headers: { 'In-Reply-To': email.message_id, References: email.message_id },
-  });
-  await prisma.prospectMessage.create({
-    data: {
-      clinicId: clinic.id, direction: 'OUT', subject, body: reply, classification: `agent:${cls}`,
-      resendId: sent?.id ?? null, status: sendError ? 'FAILED' : 'SENT', sentAt: sendError ? null : new Date(),
+  const result = await handleInbound(
+    {
+      id: email.id, from: email.from, to: email.to ?? [], subject: email.subject ?? '',
+      text: email.text ?? (email.html ?? '').replace(/<[^>]+>/g, ' '),
+      headers: email.headers ?? {}, messageId: email.message_id ?? null,
     },
-  });
-  return NextResponse.json({ ok: true, cls, replied: !sendError });
+    {
+      findClinicById: (id) => prisma.prospectClinic.findUnique({ where: { id }, select: CLINIC_SELECT }) as Promise<InboundClinic | null>,
+      findClinicBySender: (address) => {
+        const domain = address.split('@')[1] ?? '';
+        return prisma.prospectClinic.findFirst({
+          where: { OR: [{ email: address }, ...(domain && !isFreeMailDomain(domain) ? [{ emailDomain: domain }, { webDomain: domain }] : [])] },
+          orderBy: { updatedAt: 'desc' },
+          select: CLINIC_SELECT,
+        }) as Promise<InboundClinic | null>;
+      },
+      saveInbound: async (clinicId, e) => {
+        try {
+          const m = await prisma.prospectMessage.create({
+            data: { clinicId, direction: 'IN', subject: e.subject, body: e.text.slice(0, 20_000), resendId: e.id, status: 'RECEIVED' },
+            select: { id: true },
+          });
+          return { id: m.id, alreadyClassified: false };
+        } catch (err) {
+          if ((err as { code?: string }).code !== 'P2002') throw err;
+          const m = await prisma.prospectMessage.findUniqueOrThrow({ where: { resendId: e.id }, select: { id: true, classification: true } });
+          return { id: m.id, alreadyClassified: m.classification !== null, duplicate: true };
+        }
+      },
+      setClassification: async (id, cls) => {
+        await prisma.prospectMessage.update({ where: { id }, data: { classification: cls } });
+      },
+      suppressClinic: async (id) => { await suppressClinic(id, 'respuesta: baja'); },
+      suppressEmail: (e) => suppress('EMAIL', e, 'respuesta'),
+      markReplied: async (id) => {
+        await prisma.prospectClinic.update({ where: { id }, data: { status: 'REPLIED', nextSendAt: null } });
+      },
+      agentReplies: (clinicId) => prisma.prospectMessage.count({ where: { clinicId, direction: 'OUT', step: null } }),
+      llm: prospectLlm,
+      founderSlotsLeft: async () => FOUNDER_PROGRAM.totalSlots - (await prisma.shop.count({ where: { isFounder: true } })),
+      sendReply: async (r) => {
+        const { data, error: sendError } = await resend.emails.send({
+          from: FROM, replyTo: replyToFor(r.clinicId), to: r.to, subject: r.subject, text: r.text,
+          headers: {
+            // RFC 3834: que otros contestadores automáticos no respondan a esta respuesta.
+            'Auto-Submitted': 'auto-replied',
+            ...(r.inReplyTo ? { 'In-Reply-To': r.inReplyTo, References: r.inReplyTo } : {}),
+          },
+        });
+        return { ok: !sendError && !!data, id: data?.id ?? null };
+      },
+      recordReply: async (r) => {
+        await prisma.prospectMessage.create({
+          data: {
+            clinicId: r.clinicId, direction: 'OUT', subject: r.subject, body: r.text, classification: `agent:${r.cls}`,
+            resendId: r.resendId, status: r.ok ? 'SENT' : 'FAILED', sentAt: r.ok ? new Date() : null,
+          },
+        });
+      },
+    },
+  );
+  return NextResponse.json({ ok: true, ...result });
 }
