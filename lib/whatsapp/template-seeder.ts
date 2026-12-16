@@ -203,6 +203,12 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': '+1 809 555 0100' },
     },
     {
+      // Riesgo de ausencia: sustituye al recordatorio de 24 h en las citas con riesgo.
+      name: `confirmar_cita_${slug}`, category: 'UTILITY', purpose: 'appointment_confirm_request',
+      bodyText: `Hola, {{1}}. Mañana tienes ${tu} ${v.serviceWord} de {{2}} en ${safeName} a las {{3}}. ¿Nos confirmas que vienes? Responde SÍ para confirmar, o escríbenos si necesitas cambiar${lo}.`,
+      variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.hora },
+    },
+    {
       // Los lunes: lo que IAEVA consiguió la semana anterior. Es la cifra que retiene.
       name: `resumen_semanal_${slug}`, category: 'UTILITY', purpose: 'owner_weekly_value',
       bodyText: `Tu semana en ${safeName} con IAEVA: {{1}} citas agendadas por valor de {{2}}, {{3}} de ellas fuera de tu horario, y {{4}} horarios cancelados que se volvieron a ocupar. Tienes el detalle en IAEVA.`,

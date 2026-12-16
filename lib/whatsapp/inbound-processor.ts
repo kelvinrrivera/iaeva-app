@@ -25,7 +25,9 @@ export type InboundOutcome =
   | 'send_failed'
   | 'sent'
   /** Respuesta a una oferta de hueco (llenado de huecos): la atiende el motor, no el agente. */
-  | 'gapfill_reply';
+  | 'gapfill_reply'
+  /** «Sí» a la petición de confirmación del día antes. */
+  | 'confirmation_reply';
 
 /** Mask phone number for logging: +1809****567 */
 function maskPhone(phone: string): string {
@@ -283,6 +285,21 @@ export async function processInboundMessage(
     if (handled) return 'gapfill_reply';
   } catch (e: any) {
     log.error('[Meta] Fallo al procesar respuesta de hueco', { error: e?.message, shopId: shop.id });
+  }
+
+  // Confirmación del día antes (riesgo de ausencia): un «sí» confirma la cita sin pasar
+  // por el agente. «Necesito cambiarla» o un «no» siguen hacia el asistente.
+  try {
+    const { handleConfirmationReply } = await import('@/lib/noshow/confirm');
+    const handled = await handleConfirmationReply(db as never, {
+      shopId: shop.id,
+      phone: from,
+      text: messageText,
+      payload: verifiedPayloadId,
+    });
+    if (handled) return 'confirmation_reply';
+  } catch (e: any) {
+    log.error('[Meta] Fallo al procesar confirmación', { error: e?.message, shopId: shop.id });
   }
 
   const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);

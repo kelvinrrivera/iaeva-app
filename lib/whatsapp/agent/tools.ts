@@ -602,7 +602,7 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
           if (appt.status === 'CANCELLED') return { ok: true, alreadyCancelled: true };
-          await db.appointment.update({ where: { id: appointmentId }, data: { status: 'CANCELLED' } });
+          await db.appointment.update({ where: { id: appointmentId }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
           // Llenado de huecos: el hueco liberado se ofrece a la lista de espera y a la
           // cola de adelanto. releaseSlot nunca lanza.
           if (appt.startTime > new Date()) {

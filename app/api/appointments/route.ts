@@ -1,3 +1,4 @@
+import { loadRisks } from "@/lib/noshow/risk";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { startOfDay, endOfDay, parseISO } from "date-fns";
@@ -86,6 +87,15 @@ export async function GET(request: Request) {
                 take: ranged ? 1000 : (queryValidation.data.limit || 50),
                 skip: ranged ? 0 : (queryValidation.data.page ? (queryValidation.data.page - 1) * (queryValidation.data.limit || 50) : 0),
             });
+
+            // Riesgo de ausencia de las citas por venir (lib/noshow/risk.ts). Solo en la vista
+            // de agenda: un fallo aquí deja la agenda igual, sin el aviso.
+            if (ranged) {
+                const now = new Date();
+                const upcoming = appointments.filter((a) => a.startTime > now && (a.status === 'SCHEDULED' || a.status === 'CONFIRMED'));
+                const risks = await loadRisks(db as never, shopId, upcoming, now).catch(() => new Map());
+                return NextResponse.json(appointments.map((a) => (risks.has(a.id) ? { ...a, risk: risks.get(a.id) } : a)));
+            }
 
             return NextResponse.json(appointments);
         } catch (error) {

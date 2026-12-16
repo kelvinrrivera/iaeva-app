@@ -96,6 +96,7 @@ export async function PATCH(
                 updateData.advanceOptInAt = data.advanceOptIn ? new Date() : null;
             }
             if (data.status !== undefined)         updateData.status         = data.status;
+            if (data.status === 'CANCELLED' && existingAppointment.status !== 'CANCELLED') updateData.cancelledAt = new Date();
 
             // Sala de espera: llegada, llamada a consulta, atendida, no vino.
             if (data.waitingRoom !== undefined) {

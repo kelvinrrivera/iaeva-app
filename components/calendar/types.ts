@@ -18,6 +18,9 @@ export interface ApiAppointment {
     notes?: string | null;
     /** Cola de adelanto: el paciente quiere que le avisen si se libera un horario antes. */
     advanceOptIn?: boolean;
+    /** Riesgo de ausencia (solo citas por venir). Ver lib/noshow/risk.ts. */
+    risk?: { score: number; level: "low" | "medium" | "high"; reasons: string[] };
+    patientConfirmedAt?: string | null;
     service?: {
         id: string;
         name: string;

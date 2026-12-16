@@ -90,6 +90,22 @@ export default function AppointmentPanel({ apt, priceLabel, paidLabel, busy, pro
                 </header>
 
                 <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-5">
+                    {apt.risk && apt.risk.level !== "low" && (
+                        <section
+                            aria-label="Riesgo de ausencia"
+                            className={`rounded-xl px-3.5 py-3 text-sm ${apt.risk.level === "high" ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900"}`}
+                        >
+                            <p className="font-semibold">
+                                {apt.risk.level === "high" ? "Riesgo alto de que no venga" : "Riesgo medio de que no venga"}
+                            </p>
+                            <ul className="mt-1 space-y-0.5 text-[13px] opacity-90">
+                                {apt.risk.reasons.map((r) => <li key={r}>{r}</li>)}
+                            </ul>
+                            {!apt.patientConfirmedAt && (
+                                <p className="mt-2 text-[13px] opacity-90">IAEVA le pedirá confirmación el día antes. Si no confirma, conviene llamarle.</p>
+                            )}
+                        </section>
+                    )}
                     <section className="rounded-xl border border-gray-100 divide-y divide-gray-100">
                         <div className="flex items-center gap-3 p-3">
                             <UserRound className="h-4 w-4 text-gray-400 shrink-0" aria-hidden="true" />

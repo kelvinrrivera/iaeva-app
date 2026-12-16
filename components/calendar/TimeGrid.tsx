@@ -159,12 +159,15 @@ export default function TimeGrid({ columns, appointments, hours, byProfessional,
                                                 color: cancelled ? "#6b7280" : a.color.text,
                                                 borderLeft: `3px ${unconfirmed ? "dashed" : "solid"} ${noShow ? "#dc2626" : cancelled ? "#9ca3af" : a.color.bar}`,
                                             }}
-                                            aria-label={`${format(a.start, "HH:mm")} ${a.clientName}, ${a.service?.name ?? ""}, ${a.statusLabel}`}
+                                            aria-label={`${format(a.start, "HH:mm")} ${a.clientName}, ${a.service?.name ?? ""}, ${a.statusLabel}${a.risk?.level === "high" ? ", riesgo alto de ausencia" : ""}`}
                                         >
                                             <div className={`flex items-center gap-1 font-semibold ${cancelled ? "line-through" : ""} ${compact ? "truncate" : ""}`}>
                                                 {done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
                                                 {a.isRecurringClient && <Repeat className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />}
                                                 <span className="truncate">{compact ? `${format(a.start, "HH:mm")} ${a.clientName}` : a.clientName}</span>
+                                                {a.risk?.level === "high" && (
+                                                    <span className="ml-auto shrink-0 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white/70" title="Riesgo alto de ausencia" aria-hidden="true" />
+                                                )}
                                             </div>
                                             {!compact && (
                                                 <div className="truncate opacity-80">

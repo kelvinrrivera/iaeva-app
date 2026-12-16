@@ -31,6 +31,10 @@ export default function DashboardPage() {
         bookings: number; bookingsValueMinor: number; whatsappBookings: number; webBookings: number;
         afterHoursBookings: number; slotsRefilled: number; advanced: number;
     } | null>(null);
+    const [atRisk, setAtRisk] = useState<Array<{
+        id: string; clientName: string; clientWhatsApp: string; startTime: string; service: string | null;
+        professional: string | null; confirmationRequested: boolean; risk: { level: string; reasons: string[] };
+    }>>([]);
     const [upcoming, setUpcoming] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [shopData, setShopData] = useState<any>(null);
@@ -50,6 +54,7 @@ export default function DashboardPage() {
                 setShopData(shop);
                 // Lo que IAEVA consiguió en 30 días. Si falla, la portada sigue sin la tarjeta.
                 fetch("/api/dashboard/value").then((r) => (r.ok ? r.json() : null)).then(setValue).catch(() => null);
+                fetch("/api/dashboard/at-risk").then((r) => (r.ok ? r.json() : [])).then((d) => setAtRisk(Array.isArray(d) ? d : [])).catch(() => null);
             } catch (err) {
                 console.error("Dashboard fetch error:", err);
             } finally {
@@ -272,6 +277,43 @@ export default function DashboardPage() {
             >
                 <Plus className="h-6 w-6" />
             </Link>
+
+            {/* Citas con riesgo de ausencia: la lista de llamadas de recepción */}
+            {atRisk.length > 0 && (
+                <section aria-labelledby="h-risk" className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+                    <h2 id="h-risk" className="text-base font-bold text-charcoal">Citas con riesgo de ausencia</h2>
+                    <p className="text-sm text-gray-500 mt-0.5">Próximas 48 horas, sin confirmar. Una llamada o un mensaje ahora evita el hueco.</p>
+                    <ul className="mt-3 divide-y divide-gray-100">
+                        {atRisk.map((a) => {
+                            const tz = shopData?.timezone ?? "America/Santo_Domingo";
+                            const when = new Intl.DateTimeFormat(`es-${shopData?.country ?? "DO"}`, {
+                                timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit",
+                            }).format(new Date(a.startTime));
+                            return (
+                                <li key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-charcoal">
+                                            {a.clientName} <span className="font-normal text-gray-500">· {when}{a.service ? ` · ${a.service}` : ""}</span>
+                                        </p>
+                                        <p className="text-xs text-gray-500 mt-0.5">
+                                            {a.risk.reasons.slice(0, 2).join(" · ")}
+                                            {a.confirmationRequested ? " · Se le pidió confirmar" : ""}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className={`text-xs font-semibold rounded-full px-2.5 py-1 ${a.risk.level === "high" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
+                                            {a.risk.level === "high" ? "Riesgo alto" : "Riesgo medio"}
+                                        </span>
+                                        <a href={`https://wa.me/${a.clientWhatsApp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg">
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            )}
 
             {/* Main grid */}
             <div className="grid gap-5 lg:grid-cols-7">

@@ -315,6 +315,7 @@ export async function cancelAppointment(ctx: ApiContext, rawId: string, body: Re
       where: { id: current.id },
       data: {
         status: 'CANCELLED',
+        cancelledAt: new Date(),
         ...(reason ? { notes: current.notes ? `${current.notes}\nCancelada: ${reason}` : `Cancelada: ${reason}` } : {}),
       },
     }),

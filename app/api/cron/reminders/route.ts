@@ -16,6 +16,9 @@ import { prisma } from '@/lib/db';
 import { sendWhatsAppMessage, sendTemplateByPurpose, sanitizeUserText } from '@/lib/whatsapp/sender';
 import { isWithinQuietHours, type MessageCategory } from '@/lib/whatsapp/quiet-hours';
 import { startCronRun, finishCronRun } from '@/lib/cron-run';
+import { uses24hClock } from '@/lib/localization/datetime';
+import { loadRisks, type Risk } from '@/lib/noshow/risk';
+import { sendConfirmationRequest } from '@/lib/noshow/confirm';
 
 function verifyCronSecret(request: NextRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
@@ -116,6 +119,7 @@ export async function GET(request: NextRequest) {
             whatsappEnabled: true,
             whatsappPhoneNumber: true,
             timezone: true,
+            country: true,
             reminderConfig: true,
           },
         },
@@ -142,6 +146,18 @@ export async function GET(request: NextRequest) {
       return true;
     });
 
+    // Riesgo de ausencia (solo en el de 24 h): a las citas con riesgo medio o alto se les
+    // pide confirmar en lugar del recordatorio normal. Un fallo aquí deja el recordatorio.
+    const risks = new Map<string, Risk>();
+    if (cycle.key === 'remind24h') {
+      const byShop = new Map<string, typeof eligible>();
+      for (const a of eligible) byShop.set(a.shopId, [...(byShop.get(a.shopId) ?? []), a]);
+      for (const [shopId, list] of byShop) {
+        const r = await loadRisks(prisma as never, shopId, list.filter((a) => !a.patientConfirmedAt), now).catch(() => new Map<string, Risk>());
+        r.forEach((v, k) => risks.set(k, v));
+      }
+    }
+
     // Send in batches of 5 concurrent requests — avoids hammering Meta/Twilio
     // and keeps the cron within serverless time limits even with hundreds of reminders.
     const CONCURRENCY = 5;
@@ -150,13 +166,30 @@ export async function GET(request: NextRequest) {
       const outcomes = await Promise.allSettled(
         chunk.map(async (appt) => {
           const shopTz = appt.shop.timezone || 'America/Santo_Domingo';
-          // 12h AM/PM in shop timezone (e.g. "2:30 PM") — RD does not use 24h.
-          const timeStr = appt.startTime.toLocaleTimeString('en-US', {
+          // Formato de la clínica: 12 h en RD, México o Colombia; 24 h en España, Argentina
+          // o Chile. Antes salía siempre «2:30 PM».
+          const country = appt.shop.country ?? 'DO';
+          const timeStr = new Intl.DateTimeFormat(`es-${country}`, {
             hour: 'numeric',
             minute: '2-digit',
-            hour12: true,
+            hour12: !uses24hClock(country),
             timeZone: shopTz,
-          });
+          }).format(appt.startTime);
+
+          const risk = risks.get(appt.id);
+          if (risk && risk.level !== 'low') {
+            const asked = await sendConfirmationRequest(prisma as never, {
+              shopId: appt.shopId,
+              shopName: appt.shop.name,
+              clock: { timeZone: shopTz, country },
+              appointment: {
+                id: appt.id, clientName: appt.clientName, clientWhatsApp: appt.clientWhatsApp!,
+                serviceName: appt.service?.name ?? 'tu cita', startTime: appt.startTime,
+              },
+              now,
+            });
+            if (asked) return appt.id;
+          }
 
           const clientName = sanitizeUserText(appt.clientName, 80);
           const professional = sanitizeUserText(appt.professional?.name, 80) || 'tu profesional';

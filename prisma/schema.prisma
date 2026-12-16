@@ -862,6 +862,11 @@ model Appointment {
   advanceOptIn   Boolean   @default(false)
   advanceOptInAt DateTime?
 
+  /// Riesgo de ausencia: cuándo se pidió confirmar, cuándo confirmó el paciente y cuándo se canceló.
+  confirmationRequestedAt DateTime?
+  patientConfirmedAt      DateTime?
+  cancelledAt             DateTime?
+
   // Sala de espera: cuándo llegó el paciente y cuándo se le llamó a consulta.
   arrivedAt DateTime?
   calledAt  DateTime?
