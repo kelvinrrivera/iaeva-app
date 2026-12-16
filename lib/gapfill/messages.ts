@@ -18,6 +18,7 @@ import { sendInteractiveButtons, sendTemplateByPurpose, sendWhatsAppMessage, san
 import { isWithinServiceWindow } from '@/lib/whatsapp/session-window';
 import { recordAiReply } from '@/lib/inbox/ingest';
 import { uses24hClock } from '@/lib/localization/datetime';
+import { rememberForAgent } from '@/lib/whatsapp/agent/memory';
 
 export interface ShopClock {
   timeZone: string;
@@ -115,6 +116,7 @@ export async function sendOffer(
       if (r.success && conversation) {
         await recordAiReply(db, { shopId: args.shopId, conversationId: conversation.id, body, providerMessageId: r.messageId ?? null });
       }
+      if (r.success) await rememberForAgent(db, args.shopId, args.phone, body);
       return r.success ? { sent: true, channel: 'buttons' } : { sent: false, error: r.error };
     }
 
@@ -129,6 +131,7 @@ export async function sendOffer(
     if (r.success && conversation) {
       await recordAiReply(db, { shopId: args.shopId, conversationId: conversation.id, body: offerText(args.text, args.clock), providerMessageId: r.messageId ?? null });
     }
+    if (r.success) await rememberForAgent(db, args.shopId, args.phone, offerText(args.text, args.clock));
     return r.success ? { sent: true, channel: 'template' } : { sent: false, error: r.error };
   } catch (e) {
     return { sent: false, error: e instanceof Error ? e.message : String(e) };
@@ -145,4 +148,5 @@ export async function replyToPatient(db: PrismaClient, shopId: string, phone: st
   if (r.success && conversation) {
     await recordAiReply(db, { shopId, conversationId: conversation.id, body, providerMessageId: r.messageId ?? null });
   }
+  if (r.success) await rememberForAgent(db, shopId, phone, body);
 }

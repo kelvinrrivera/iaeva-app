@@ -52,6 +52,8 @@ export interface PublicService {
   durationMinutes: number;
   priceMinor: number;
   prepInstructions: string | null;
+  /** Revisión periódica en días (null = no aplica). */
+  recallDays: number | null;
 }
 
 export interface PublicProfessional {
@@ -108,7 +110,7 @@ export async function loadPublicShop(db: PrismaClient, slug: string): Promise<Pu
       services: {
         where: { isActive: true, isBookable: true, duration: { gt: 0 } },
         orderBy: [{ name: 'asc' }],
-        select: { id: true, name: true, description: true, duration: true, priceMinor: true, prepInstructions: true },
+        select: { id: true, name: true, description: true, duration: true, priceMinor: true, prepInstructions: true, recallDays: true },
       },
       professionals: { orderBy: { createdAt: 'asc' }, select: { id: true, name: true } },
     },
@@ -140,7 +142,7 @@ export async function loadPublicShop(db: PrismaClient, slug: string): Promise<Pu
     horizonDays: Math.min(365, Math.max(1, shop.bookingHorizonDays)),
     services: shop.services.map((s) => ({
       id: s.id, name: s.name, description: s.description, durationMinutes: s.duration,
-      priceMinor: s.priceMinor, prepInstructions: s.prepInstructions,
+      priceMinor: s.priceMinor, prepInstructions: s.prepInstructions, recallDays: s.recallDays,
     })),
     professionals: shop.professionals,
   };

@@ -29,7 +29,9 @@ export type InboundOutcome =
   /** «Sí» a la petición de confirmación del día antes. */
   | 'confirmation_reply'
   /** Mensaje del dueño, atendido por el asistente de gestión. */
-  | 'owner_assistant';
+  | 'owner_assistant'
+  /** «BAJA»: se retiró el permiso de marketing. */
+  | 'opt_out';
 
 /** Mask phone number for logging: +1809****567 */
 function maskPhone(phone: string): string {
@@ -281,6 +283,14 @@ export async function processInboundMessage(
       await runOwnerAssistant(db as never, { shopId: shop.id, phone: from, message: messageText, conversationId: conversation?.id ?? null });
       return 'owner_assistant';
     }
+  }
+
+  // Baja de mensajes comerciales: se respeta siempre, antes que cualquier otra cosa.
+  try {
+    const { handleOptOut } = await import('@/lib/privacy/opt-out');
+    if (await handleOptOut(db as never, { shopId: shop.id, phone: from, text: messageText })) return 'opt_out';
+  } catch (e: any) {
+    log.error('[Meta] Fallo al procesar baja', { error: e?.message, shopId: shop.id });
   }
 
   // ── Llenado de huecos ─────────────────────────────────────────────────────

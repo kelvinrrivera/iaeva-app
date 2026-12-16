@@ -77,6 +77,9 @@ export const createServiceSchema = z.object({
     .max(500, 'Prep instructions must be less than 500 characters')
     .optional(),
 
+  // Revisión periódica: a los cuántos días le toca volver (null = no aplica).
+  recallDays: z.number().int().min(7).max(730).nullable().optional(),
+
   // Service type (required for multi-nicho)
   serviceType: ServiceTypeEnum,
 
@@ -110,6 +113,9 @@ export const updateServiceSchema = z.object({
   prepInstructions: z.string()
     .max(500, 'Prep instructions must be less than 500 characters')
     .optional(),
+
+  // Revisión periódica: a los cuántos días le toca volver (null = no aplica).
+  recallDays: z.number().int().min(7).max(730).nullable().optional(),
 
   // Precio en unidades menores (DEF-002).
   priceMinor: z.number()

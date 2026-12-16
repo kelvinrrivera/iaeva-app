@@ -116,6 +116,8 @@ export async function POST(request: Request) {
                     priceMinor: serviceData.priceMinor,
                     duration: serviceData.duration,
                     bufferTime: serviceData.bufferTime || 0,
+                    prepInstructions: serviceData.prepInstructions || null,
+                    recallDays: serviceData.recallDays ?? null,
                     shopId, // 🔒 SECURITY: Assign to user's shop
                     serviceType: serviceData.serviceType,
                     isActive: serviceData.isActive !== undefined ? serviceData.isActive : true,
@@ -201,6 +203,8 @@ export async function PUT(request: Request) {
                     ...(updateData.priceMinor !== undefined && { priceMinor: updateData.priceMinor }),
                     ...(updateData.duration !== undefined && { duration: updateData.duration }),
                     ...(updateData.bufferTime !== undefined && { bufferTime: updateData.bufferTime }),
+                    ...(updateData.prepInstructions !== undefined && { prepInstructions: updateData.prepInstructions || null }),
+                    ...(updateData.recallDays !== undefined && { recallDays: updateData.recallDays }),
                     ...(updateData.serviceType !== undefined && { serviceType: updateData.serviceType }),
                     ...(updateData.isActive !== undefined && { isActive: updateData.isActive }),
                     ...(updateData.isBookable !== undefined && { isBookable: updateData.isBookable }),

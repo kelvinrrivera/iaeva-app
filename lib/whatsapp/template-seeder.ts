@@ -209,6 +209,12 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': ex.nombre, '2': ex.servicio, '3': ex.hora },
     },
     {
+      // Revisión periódica: solo a pacientes con permiso de marketing (lib/recall).
+      name: `revision_periodica_${slug}`, category: 'MARKETING', purpose: 'recall_due',
+      bodyText: `Hola, {{1}}. Han pasado {{2}} desde tu última visita de {{3}} en ${safeName} y ya te toca la siguiente. ¿Te buscamos un horario? Respóndenos con el día que te venga mejor. Si no quieres más avisos, responde BAJA.`,
+      variables: { '1': ex.nombre, '2': '6 meses', '3': ex.servicio },
+    },
+    {
       // Los lunes: lo que IAEVA consiguió la semana anterior. Es la cifra que retiene.
       name: `resumen_semanal_${slug}`, category: 'UTILITY', purpose: 'owner_weekly_value',
       bodyText: `Tu semana en ${safeName} con IAEVA: {{1}} citas agendadas por valor de {{2}}, {{3}} de ellas fuera de tu horario, y {{4}} horarios cancelados que se volvieron a ocupar. Tienes el detalle en IAEVA.`,

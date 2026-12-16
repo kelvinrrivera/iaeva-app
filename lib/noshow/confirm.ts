@@ -16,6 +16,7 @@ import { isWithinServiceWindow } from '@/lib/whatsapp/session-window';
 import { recordAiReply } from '@/lib/inbox/ingest';
 import { fmtDay, fmtTime, replyToPatient, type ShopClock } from '@/lib/gapfill/messages';
 import { isWeakYes, parseOfferReply } from '@/lib/gapfill/policy';
+import { rememberForAgent } from '@/lib/whatsapp/agent/memory';
 
 const firstName = (name: string) => sanitizeUserText(name, 60).split(/\s+/)[0] || 'qué tal';
 
@@ -75,6 +76,7 @@ export async function sendConfirmationRequest(
     }
     if (!r.success) return false;
     await db.appointment.update({ where: { id: a.id }, data: { confirmationRequestedAt: args.now } });
+    await rememberForAgent(db, args.shopId, a.clientWhatsApp, body);
     if (conversation) {
       await recordAiReply(db, { shopId: args.shopId, conversationId: conversation.id, body, providerMessageId: r.messageId ?? null });
     }

@@ -41,6 +41,7 @@ select cron.schedule('iaeva-dispatch-outbox',          '*/5 * * * *',  $$select 
 select cron.schedule('iaeva-deliver-webhooks',         '* * * * *',    $$select iaeva_cron.call('deliver-webhooks')$$);
 select cron.schedule('iaeva-process-inbox',            '*/5 * * * *',  $$select iaeva_cron.call('process-inbox', 300000)$$);
 select cron.schedule('iaeva-gap-fill',               '*/5 * * * *',  $$select iaeva_cron.call('gap-fill')$$);
+select cron.schedule('iaeva-recall',                 '7 * * * *',    $$select iaeva_cron.call('recall')$$);
 select cron.schedule('iaeva-owner-digest',             '*/15 * * * *', $$select iaeva_cron.call('owner-digest')$$);
 select cron.schedule('iaeva-followups',                '*/30 * * * *', $$select iaeva_cron.call('followups')$$);
 select cron.schedule('iaeva-reminders',                '*/30 * * * *', $$select iaeva_cron.call('reminders')$$);

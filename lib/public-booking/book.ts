@@ -18,10 +18,14 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { createBooking } from '@/lib/booking/service';
+import { recordConsent } from '@/lib/privacy/consent';
 import { normalizePhone, phoneExample, phoneLookupVariants } from '@/lib/phone';
 import { zonedTimeToInstant, toZonedIso } from '@/lib/time/zoned';
 import { loadRangeAvailability } from './availability';
 import type { PublicShop } from './shop';
+
+/** Texto exacto de la casilla de revisión, versionado: el permiso queda ligado a lo que se mostró. */
+export const RECALL_NOTICE_VERSION = 'booking-recall-2026-12';
 
 /** Citas futuras desde la web que puede tener a la vez un mismo teléfono en una clínica. */
 export const MAX_UPCOMING_WEB_BOOKINGS = 3;
@@ -37,6 +41,8 @@ export interface BookRequest {
   notes?: string;
   /** Quiere que le avisen por WhatsApp si se libera un horario antes (cola de adelanto). */
   advanceOptIn?: boolean;
+  /** Permiso para avisarle cuando le toque la próxima revisión (marketing, WhatsApp). */
+  recallOptIn?: boolean;
   idempotencyKey?: string;
 }
 
@@ -94,8 +100,9 @@ export function parseBookRequest(body: unknown): BookRequest | BookFailure {
   const idempotencyKey = str(b.idempotencyKey, 100) ?? undefined;
 
   const advanceOptIn = b.advanceOptIn === true;
+  const recallOptIn = b.recallOptIn === true;
 
-  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, idempotencyKey };
+  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, recallOptIn, idempotencyKey };
 }
 
 export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, req: BookRequest, now = new Date()): Promise<BookOutcome> {
@@ -180,6 +187,16 @@ export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, 
     });
     if (result.ok) {
       const pro = shop.professionals.find((p) => p.id === professionalId)!;
+      // Permiso de revisión periódica: solo si el servicio la tiene y la persona marcó la casilla.
+      if (req.recallOptIn && service.recallDays) {
+        const appt = await db.appointment.findUnique({ where: { id: result.appointmentId }, select: { clientId: true } });
+        if (appt?.clientId) {
+          await recordConsent(db, { shopId: shop.id }, {
+            clientId: appt.clientId, purpose: 'marketing', channel: 'whatsapp', granted: true,
+            noticeVersion: RECALL_NOTICE_VERSION, source: 'booking_page',
+          }).catch(() => null);
+        }
+      }
       return {
         ok: true,
         appointmentId: result.appointmentId,

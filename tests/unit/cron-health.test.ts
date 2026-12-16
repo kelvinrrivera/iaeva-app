@@ -137,8 +137,8 @@ describe('resumen del conjunto', () => {
 });
 
 describe('cobertura de trabajos', () => {
-  it('vigila los diez cron del repositorio', () => {
-    expect(MONITORED_JOBS).toHaveLength(10);
+  it('vigila los once cron del repositorio', () => {
+    expect(MONITORED_JOBS).toHaveLength(11);
   });
 
   it('vigila el llenado de huecos: si se para, las ofertas caducadas no pasan al siguiente', () => {

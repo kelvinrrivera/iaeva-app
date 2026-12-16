@@ -23,7 +23,7 @@ export interface BookingShop {
   accentColor: string | null;
   whatsapp: string | null;
   horizonDays: number;
-  services: { id: string; name: string; description: string | null; durationMinutes: number; priceMinor: number; prepInstructions: string | null }[];
+  services: { id: string; name: string; description: string | null; durationMinutes: number; priceMinor: number; prepInstructions: string | null; recallDays?: number | null }[];
   professionals: { id: string; name: string }[];
 }
 
@@ -91,6 +91,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [advanceOptIn, setAdvanceOptIn] = useState(false);
+  const [recallOptIn, setRecallOptIn] = useState(false);
   const [trap, setTrap] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<{ field?: string; message: string } | null>(null);
@@ -207,6 +208,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
           professionalId: professionalId === ANY ? null : professionalId,
           date, time, name: name.trim(), phone: phone.trim(), notes: notes.trim() || undefined,
           advanceOptIn,
+          recallOptIn: recallOptIn && !!service?.recallDays,
           website: trap, idempotencyKey: idemKey.current,
         }),
       });
@@ -244,6 +246,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     setDate(null);
     setNotes('');
     setAdvanceOptIn(false);
+    setRecallOptIn(false);
     idemKey.current = newKey();
     autoAdvanced.current = false;
     setServiceId(shop.services.length === 1 ? shop.services[0].id : null);
@@ -473,6 +476,15 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                       <span className="bk-hint">Si alguien cancela, te escribimos por WhatsApp para proponerte adelantar la cita. Tú decides si la cambias.</span>
                     </span>
                   </label>
+                  {service.recallDays ? (
+                    <label className="bk-check">
+                      <input type="checkbox" checked={recallOptIn} onChange={(e) => setRecallOptIn(e.target.checked)} />
+                      <span>
+                        <strong>Avísame cuando me toque la próxima revisión</strong>
+                        <span className="bk-hint">{shop.name} te escribirá por WhatsApp cuando toque volver. Puedes pedir que dejen de hacerlo cuando quieras.</span>
+                      </span>
+                    </label>
+                  ) : null}
                   <div className="bk-trap" aria-hidden="true">
                     <label htmlFor="bk-website">No rellenar</label>
                     <input id="bk-website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />

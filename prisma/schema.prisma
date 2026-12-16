@@ -805,6 +805,8 @@ model Service {
   duration         Int // in minutes
   bufferTime       Int         @default(0)
   prepInstructions String? // Health/Aesthetic prep instructions (e.g. "Fast for 8 hours")
+  /// Revisión periódica: a los cuántos días de hacerlo le toca volver. Null = no aplica.
+  recallDays       Int?
   serviceType      ServiceType
   shopId           String
 
@@ -868,6 +870,8 @@ model Appointment {
   confirmationRequestedAt DateTime?
   patientConfirmedAt      DateTime?
   cancelledAt             DateTime?
+  /// Aviso de «te toca volver» enviado tras esta cita (revisión periódica del servicio).
+  recallSentAt            DateTime?
 
   // Sala de espera: cuándo llegó el paciente y cuándo se le llamó a consulta.
   arrivedAt DateTime?
@@ -910,6 +914,7 @@ model Appointment {
   @@unique([shopId, externalId])
   @@index([shopId, updatedAt])
   @@index([shopId, startTime])
+  @@index([shopId, status, recallSentAt])
   @@index([shopId, status, startTime])
   @@index([shopId, advanceOptIn, professionalId, startTime])
   @@index([clientId, status])

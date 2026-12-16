@@ -55,7 +55,8 @@ export type OutcomeSourceType =
   | 'case'
   | 'slot_offer'
   | 'followup'
-  | 'conversation';
+  | 'conversation'
+  | 'recall';      // aviso de revisión periódica
 
 export interface RecordOutcomeInput {
   kind: OutcomeKind;

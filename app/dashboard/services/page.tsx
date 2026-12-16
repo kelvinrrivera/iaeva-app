@@ -48,6 +48,7 @@ interface Service {
     duration: number;
     bufferTime: number;
     prepInstructions: string | null;
+    recallDays?: number | null;
     serviceType: string;
 }
 
@@ -64,7 +65,7 @@ export default function ServicesPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingService, setEditingService] = useState<Service | null>(null);
-    const [formData, setFormData] = useState({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
+    const [formData, setFormData] = useState({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", recallDays: "", serviceType: "CONSULTATION" });
 
     const fetchServices = async () => {
         try {
@@ -117,6 +118,7 @@ export default function ServicesPage() {
                 duration: parseInt(formData.duration, 10),
                 bufferTime: parseInt(formData.bufferTime, 10) || 0,
                 prepInstructions: formData.prepInstructions || undefined,
+                recallDays: formData.recallDays ? parseInt(formData.recallDays, 10) : null,
                 serviceType: formData.serviceType,
             };
             const res = await fetch(url, {
@@ -129,7 +131,7 @@ export default function ServicesPage() {
                 fetchServices();
                 setIsModalOpen(false);
                 setEditingService(null);
-                setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
+                setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", recallDays: "", serviceType: "CONSULTATION" });
             }
         } catch (error) {
             console.error("Save failed:", error);
@@ -158,6 +160,7 @@ export default function ServicesPage() {
             duration: service.duration.toString(),
             bufferTime: (service.bufferTime || 0).toString(),
             prepInstructions: service.prepInstructions || "",
+            recallDays: service.recallDays ? String(service.recallDays) : "",
             serviceType: service.serviceType || "CONSULTATION",
         });
         setIsModalOpen(true);
@@ -173,7 +176,7 @@ export default function ServicesPage() {
                 <button
                     onClick={() => {
                         setEditingService(null);
-                        setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", serviceType: "CONSULTATION" });
+                        setFormData({ name: "", description: "", price: "", duration: "", bufferTime: "0", prepInstructions: "", recallDays: "", serviceType: "CONSULTATION" });
                         setIsModalOpen(true);
                     }}
                     className="btn-accent-luxury flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold"
@@ -352,6 +355,24 @@ export default function ServicesPage() {
                                         value={formData.prepInstructions}
                                         onChange={(e) => setFormData({ ...formData, prepInstructions: e.target.value })}
                                     ></textarea>
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="recall" className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Revisión periódica (opcional)</label>
+                                    <select
+                                        id="recall"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all"
+                                        value={formData.recallDays}
+                                        onChange={(e) => setFormData({ ...formData, recallDays: e.target.value })}
+                                    >
+                                        <option value="">No aplica</option>
+                                        {[["14", "2 semanas"], ["30", "1 mes"], ["60", "2 meses"], ["90", "3 meses"], ["120", "4 meses"], ["180", "6 meses"], ["365", "1 año"]].map(([v, l]) => (
+                                            <option key={v} value={v}>A los {l}</option>
+                                        ))}
+                                        {formData.recallDays && !["14", "30", "60", "90", "120", "180", "365"].includes(formData.recallDays) && (
+                                            <option value={formData.recallDays}>A los {formData.recallDays} días</option>
+                                        )}
+                                    </select>
+                                    <p className="text-[9px] text-gray-400 font-medium ml-1">IAEVA avisa por WhatsApp al paciente cuando le toca volver, si dio su permiso y no tiene ya otra cita.</p>
                                 </div>
                             </div>
                             <div className="flex gap-4 pt-4">

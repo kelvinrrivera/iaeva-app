@@ -21,4 +21,5 @@ export const PURPOSE_LABELS: Record<string, string> = {
   waitlist_slot_offer: 'Horario libre para lista de espera',
   owner_weekly_value: 'Resumen semanal al dueño',
   appointment_confirm_request: 'Petición de confirmación',
+  recall_due: 'Aviso de revisión periódica',
 };
