@@ -206,3 +206,32 @@ export async function sendOwnerEveningDigest(params: {
 
     await logSent(shopId, 'evening_digest');
 }
+
+/**
+ * Resumen semanal de valor (los lunes): lo que IAEVA agendó y recuperó la semana pasada.
+ * Es lo que el dueño recuerda cuando decide si sigue pagando.
+ */
+export async function sendOwnerWeeklyValue(params: {
+    shopId: string;
+    bookings: number;
+    value: string;
+    afterHours: number;
+    refilled: number;
+}): Promise<void> {
+    const { shopId, bookings, value, afterHours, refilled } = params;
+    const phone = await getOwnerPhone(shopId);
+    if (!phone) return;
+    // Una vez por semana: el registro de los últimos seis días basta para no repetirlo.
+    const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    const sent = await db.ownerNotificationLog.count({ where: { shopId, type: 'weekly_value', sentAt: { gte: sixDaysAgo } } });
+    if (sent > 0) return;
+
+    await sendTemplateByPurpose({
+        shopId,
+        to: phone,
+        purpose: 'owner_weekly_value',
+        variables: { '1': String(bookings), '2': value, '3': String(afterHours), '4': String(refilled) },
+        fallbackText: `Tu semana con IAEVA: ${bookings} citas agendadas por valor de ${value}, ${afterHours} de ellas fuera de tu horario, y ${refilled} horarios cancelados que se volvieron a ocupar. Tienes el detalle en IAEVA.`,
+    });
+    await logSent(shopId, 'weekly_value');
+}

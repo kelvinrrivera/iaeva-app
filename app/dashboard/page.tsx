@@ -27,6 +27,10 @@ export default function DashboardPage() {
     const { terminology } = useTerminology();
     const currency = useShopCurrency();
     const [stats, setStats] = useState<any>(null);
+    const [value, setValue] = useState<{
+        bookings: number; bookingsValueMinor: number; whatsappBookings: number; webBookings: number;
+        afterHoursBookings: number; slotsRefilled: number; advanced: number;
+    } | null>(null);
     const [upcoming, setUpcoming] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [shopData, setShopData] = useState<any>(null);
@@ -44,6 +48,8 @@ export default function DashboardPage() {
                 setUpcoming(await upcomingRes.json());
                 const shop = await shopRes.json();
                 setShopData(shop);
+                // Lo que IAEVA consiguió en 30 días. Si falla, la portada sigue sin la tarjeta.
+                fetch("/api/dashboard/value").then((r) => (r.ok ? r.json() : null)).then(setValue).catch(() => null);
             } catch (err) {
                 console.error("Dashboard fetch error:", err);
             } finally {
@@ -196,6 +202,36 @@ export default function DashboardPage() {
                         />
                     </div>
                 </div>
+            )}
+
+            {/* Lo que IAEVA ha conseguido: la cifra que justifica la suscripción */}
+            {value && value.bookings + value.slotsRefilled > 0 && (
+                <section aria-labelledby="h-value" className="bg-charcoal text-white rounded-2xl p-5 sm:p-6">
+                    <h2 id="h-value" className="text-sm font-semibold text-white/70">Lo que IAEVA ha conseguido en los últimos 30 días</h2>
+                    <div className="mt-2 flex flex-wrap items-end gap-x-10 gap-y-4">
+                        <div>
+                            <p className="text-4xl font-black tabular-nums">{formatMinorUnits(value.bookingsValueMinor, currency)}</p>
+                            <p className="text-sm text-white/70 mt-1">en {value.bookings} {value.bookings === 1 ? "cita agendada" : "citas agendadas"} sin que nadie del equipo intervenga</p>
+                        </div>
+                        <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+                            <div>
+                                <dt className="text-white/60">Fuera de tu horario</dt>
+                                <dd className="text-xl font-bold tabular-nums">{value.afterHoursBookings}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-white/60">Por WhatsApp / web</dt>
+                                <dd className="text-xl font-bold tabular-nums">{value.whatsappBookings} / {value.webBookings}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-white/60">Horarios cancelados reocupados</dt>
+                                <dd className="text-xl font-bold tabular-nums">
+                                    <Link href="/dashboard/huecos" className="underline decoration-white/30 underline-offset-4 hover:decoration-white">{value.slotsRefilled}</Link>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <p className="text-xs text-white/50 mt-4">Valor según el precio de cada servicio en tu catálogo, no lo cobrado.</p>
+                </section>
             )}
 
             {/* Stats grid */}

@@ -8,7 +8,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
 import { formatMinorUnits } from '@/lib/localization/money';
-import { sendOwnerMorningDigest, sendOwnerEveningDigest } from '@/lib/whatsapp/owner-notifier';
+import { sendOwnerMorningDigest, sendOwnerEveningDigest, sendOwnerWeeklyValue } from '@/lib/whatsapp/owner-notifier';
+import { zonedDate, zonedTimeToInstant } from '@/lib/time/zoned';
+import { uses24hClock } from '@/lib/localization/datetime';
+import { computeValueReport } from '@/lib/reports/value';
 
 function verifyCronSecret(request: NextRequest): boolean {
     const cronSecret = process.env.CRON_SECRET;
@@ -55,6 +58,7 @@ export async function GET(request: NextRequest) {
         select: {
             id: true,
             timezone: true,
+            country: true,
             currency: true,
             ownerNotificationPhone: true,
             hours: { select: { dayOfWeek: true, startTime: true, endTime: true } },
@@ -75,10 +79,11 @@ export async function GET(request: NextRequest) {
                 const minsToOpen = minutesDiff(slot.startTime, now.hhmm);
                 // Morning: 0–15 minutes before opening
                 if (minsToOpen >= 0 && minsToOpen <= 15) {
-                    const today = new Date();
-                    const tzDate = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(today);
-                    const startOfToday = new Date(`${tzDate}T00:00:00`);
-                    const endOfToday = new Date(`${tzDate}T23:59:59`);
+                    // Día de la clínica: `new Date('…T00:00:00')` es medianoche del servidor (UTC),
+                    // y en Santo Domingo dejaba fuera las citas de después de las 20:00.
+                    const tzDate = zonedDate(new Date(), tz);
+                    const startOfToday = zonedTimeToInstant(tzDate, 0, tz);
+                    const endOfToday = new Date(zonedTimeToInstant(tzDate, 24 * 60, tz).getTime() - 1);
 
                     const appointments = await db.appointment.findMany({
                         where: {
@@ -90,10 +95,27 @@ export async function GET(request: NextRequest) {
                         select: { startTime: true },
                     });
 
+                    // Lunes: el resumen semanal de lo que IAEVA consiguió, aunque hoy no haya citas.
+                    if (now.dayOfWeek === 1) {
+                        const report = await computeValueReport(db as never, {
+                            shopId: shop.id, timeZone: tz,
+                            from: zonedTimeToInstant(tzDate, -7 * 24 * 60, tz), to: startOfToday,
+                        });
+                        if (report.bookings > 0 || report.slotsRefilled > 0) {
+                            await sendOwnerWeeklyValue({
+                                shopId: shop.id,
+                                bookings: report.bookings,
+                                value: formatMinorUnits(report.bookingsValueMinor, shop.currency),
+                                afterHours: report.afterHoursBookings,
+                                refilled: report.slotsRefilled,
+                            });
+                        }
+                    }
+
                     if (appointments.length === 0) return;
 
-                    const fmt = (d: Date) => new Intl.DateTimeFormat('es-DO', {
-                        timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true,
+                    const fmt = (d: Date) => new Intl.DateTimeFormat(`es-${shop.country ?? 'DO'}`, {
+                        timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: !uses24hClock(shop.country ?? 'DO'),
                     }).format(d);
 
                     await sendOwnerMorningDigest({
@@ -108,10 +130,11 @@ export async function GET(request: NextRequest) {
                 const minsSinceClose = minutesDiff(now.hhmm, slot.endTime);
                 // Evening: 0–15 minutes after closing
                 if (minsSinceClose >= 0 && minsSinceClose <= 15) {
-                    const today = new Date();
-                    const tzDate = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(today);
-                    const startOfToday = new Date(`${tzDate}T00:00:00`);
-                    const endOfToday = new Date(`${tzDate}T23:59:59`);
+                    // Día de la clínica: `new Date('…T00:00:00')` es medianoche del servidor (UTC),
+                    // y en Santo Domingo dejaba fuera las citas de después de las 20:00.
+                    const tzDate = zonedDate(new Date(), tz);
+                    const startOfToday = zonedTimeToInstant(tzDate, 0, tz);
+                    const endOfToday = new Date(zonedTimeToInstant(tzDate, 24 * 60, tz).getTime() - 1);
 
                     const [completed, total, noShows, revenue] = await Promise.all([
                         db.appointment.count({

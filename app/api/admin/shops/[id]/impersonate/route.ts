@@ -50,7 +50,7 @@ async function handler(admin: AdminUser, req: NextRequest) {
       type: 'magiclink',
       email: targetEmail,
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://iaevas.do'}/dashboard`,
+        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://app.iaeva.com'}/dashboard`,
       },
     });
 

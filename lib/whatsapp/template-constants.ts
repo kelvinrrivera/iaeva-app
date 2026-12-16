@@ -19,4 +19,5 @@ export const PURPOSE_LABELS: Record<string, string> = {
   conversation_followup: 'Retomar conversación',
   slot_advance_offer: 'Oferta para adelantar cita',
   waitlist_slot_offer: 'Horario libre para lista de espera',
+  owner_weekly_value: 'Resumen semanal al dueño',
 };

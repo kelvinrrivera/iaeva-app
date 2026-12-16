@@ -34,6 +34,7 @@ import TimeGrid, { type GridColumn } from "@/components/calendar/TimeGrid";
 import MonthGrid from "@/components/calendar/MonthGrid";
 import AppointmentPanel from "@/components/calendar/AppointmentPanel";
 import type { ApiAppointment, CalendarAppointment } from "@/components/calendar/types";
+import { toWall, wallToInstant } from "@/components/calendar/wall-time";
 import {
     type CalendarView,
     colorForIndex,
@@ -78,7 +79,7 @@ type Appointment = CalendarAppointment;
 export default function CalendarPage() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
-    const { country: shopCountry } = useShopCountry();
+    const { country: shopCountry, timezone: shopTz } = useShopCountry();
     const toast = useToast();
     const { terminology } = useTerminology();
 
@@ -134,7 +135,7 @@ export default function CalendarPage() {
         const req = ++latestReq.current;
         setLoadError(false);
         try {
-            const qs = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+            const qs = new URLSearchParams({ from: wallToInstant(from, shopTz).toISOString(), to: wallToInstant(to, shopTz).toISOString() });
             const res = await fetch(`/api/appointments?${qs}`, { credentials: "include" });
             const data = await res.json();
             if (req !== latestReq.current) return;
@@ -148,7 +149,7 @@ export default function CalendarPage() {
         } finally {
             if (req === latestReq.current) setLoading(false);
         }
-    }, [from, to]);
+    }, [from, to, shopTz]);
 
     useEffect(() => { fetchAppointments(); }, [fetchAppointments]);
 
@@ -187,8 +188,9 @@ export default function CalendarPage() {
     }, [professionals]);
 
     const appointments: Appointment[] = useMemo(() => raw.map((a) => {
-        const start = new Date(a.startTime);
-        const end = new Date(a.endTime);
+        // Hora de la clínica, no del navegador (ver wall-time.ts).
+        const start = toWall(new Date(a.startTime), shopTz);
+        const end = toWall(new Date(a.endTime), shopTz);
         const proId = a.professionalId ?? a.professional?.id ?? null;
         return {
             ...a,
@@ -200,7 +202,7 @@ export default function CalendarPage() {
             statusLabel: STATUS_LABEL[a.status] ?? a.status,
             isRecurringClient: (a.client?.visitCount ?? 0) > 1,
         };
-    }), [raw, colorByPro, professionals]);
+    }), [raw, colorByPro, professionals, shopTz]);
 
     const visible = useMemo(() => appointments.filter((a) =>
         (proFilter === "all" || a.professionalId === proFilter) &&
@@ -324,8 +326,8 @@ export default function CalendarPage() {
         const payload = {
             ...formData,
             clientWhatsApp: formData.clientWhatsApp.replace(/[^\d+]/g, ""),
-            startTime: start.toISOString(),
-            endTime: end.toISOString(),
+            startTime: wallToInstant(start, shopTz).toISOString(),
+            endTime: wallToInstant(end, shopTz).toISOString(),
             professionalId: formData.professionalId || professionals[0]?.id,
         };
 

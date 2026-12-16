@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     "agendar citas whatsapp",
     "agenda online clinica"
   ],
-  authors: [{ name: "IAEVA", url: "https://iaevas.do" }],
+  authors: [{ name: "IAEVA", url: "https://iaeva.com" }],
   creator: "IAEVA",
   publisher: "IAEVA",
   robots: {
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_DO",
-    url: "https://iaevas.do",
+    url: "https://app.iaeva.com",
     title: "IAEVA - Tu WhatsApp se convierte en tu recepcionista 24/7",
     description: "El chatbot que agenda citas por WhatsApp mientras tú trabajas. Entiende jerga dominicana y lo configuras en 5 minutos. 7 días gratis sin tarjeta.",
     siteName: "IAEVA",
@@ -80,10 +80,9 @@ export const metadata: Metadata = {
     images: ["/twitter-image.jpg"],
     creator: "@iaevard",
   },
-  alternates: {
-    canonical: "https://iaevas.do",
-  },
-  metadataBase: new URL("https://iaevas.do"),
+  // Sin canonical global: uno en el layout raíz haría que todas las páginas declararan
+  // la portada como su versión canónica. Cada página pública declara el suyo.
+  metadataBase: new URL("https://app.iaeva.com"),
   icons: {
     // SVG primero: escala en cualquier tamaño. Los PNG son para quien no lo soporta,
     // y el apple-touch-icon porque iOS ignora el SVG al añadir a pantalla de inicio.

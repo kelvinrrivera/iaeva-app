@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
-import { startOfDay, endOfDay, subDays } from "date-fns";
+import { zonedDate, zonedTimeToInstant } from "@/lib/time/zoned";
 import { buildActivitySeries } from "@/lib/dashboard/activity-series";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 
@@ -16,9 +16,13 @@ export async function GET(request: Request) {
                 );
             }
 
+            // «Hoy» es el día de la clínica, no el del servidor (UTC en producción): en Santo
+            // Domingo, las citas de después de las 20:00 caían en «mañana».
+            const shopTz = (await db.shop.findUnique({ where: { id: shopId }, select: { timezone: true } }))?.timezone ?? "America/Santo_Domingo";
             const now = new Date();
-            const start = startOfDay(now);
-            const end = endOfDay(now);
+            const today = zonedDate(now, shopTz);
+            const start = zonedTimeToInstant(today, 0, shopTz);
+            const end = new Date(zonedTimeToInstant(today, 24 * 60, shopTz).getTime() - 1);
 
             // 1. Appointments Today (solo del shop del usuario)
             const appointmentsToday = await db.appointment.count({
@@ -77,7 +81,7 @@ export async function GET(request: Request) {
 
             // 6. Actividad de los últimos 7 días (hoy incluido): citas por fecha de la
             //    cita y mensajes de pacientes recibidos por WhatsApp.
-            const seriesStart = startOfDay(subDays(now, 6));
+            const seriesStart = zonedTimeToInstant(today, -6 * 24 * 60, shopTz);
             const [aptRows, msgRows] = await Promise.all([
                 db.appointment.findMany({
                     where: { shopId, startTime: { gte: seriesStart, lte: end }, status: { notIn: ["CANCELLED"] } },
@@ -88,7 +92,7 @@ export async function GET(request: Request) {
                     select: { createdAt: true },
                 }),
             ]);
-            const activity = buildActivitySeries(seriesStart, 7, aptRows.map((r) => r.startTime), msgRows.map((r) => r.createdAt));
+            const activity = buildActivitySeries(seriesStart, 7, aptRows.map((r) => r.startTime), msgRows.map((r) => r.createdAt), shopTz);
 
             return NextResponse.json({
                 activity,

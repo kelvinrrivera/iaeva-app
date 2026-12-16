@@ -203,6 +203,12 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': '+1 809 555 0100' },
     },
     {
+      // Los lunes: lo que IAEVA consiguió la semana anterior. Es la cifra que retiene.
+      name: `resumen_semanal_${slug}`, category: 'UTILITY', purpose: 'owner_weekly_value',
+      bodyText: `Tu semana en ${safeName} con IAEVA: {{1}} citas agendadas por valor de {{2}}, {{3}} de ellas fuera de tu horario, y {{4}} horarios cancelados que se volvieron a ocupar. Tienes el detalle en IAEVA.`,
+      variables: { '1': '23', '2': 'RD$ 41,500', '3': '9', '4': '3' },
+    },
+    {
       name: `resumen_manana_${slug}`, category: 'UTILITY', purpose: 'owner_morning_digest',
       bodyText: `Buenos días. Hoy en ${safeName} hay {{1}} citas confirmadas. La primera es a las {{2}} y la última a las {{3}}. Que tengas un buen día.`,
       variables: { '1': '12', '2': '8:00 a. m.', '3': '5:30 p. m.' },
