@@ -24,10 +24,13 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createRouteHandlerClient: vi.fn(() => Promise.resolve({
     auth: {
-      getUser: vi.fn(),
+      getClaims: vi.fn(),
     },
   })),
 }));
+
+// requireAuth lee la cookie de la clínica activa (E2E-H5).
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {} }) }));
 
 import { requireAuth, requireRole, requireShopAccess } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
@@ -58,7 +61,7 @@ describe('requireAuth', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: mockUser.id, email: mockUser.email, user_metadata: mockUser.user_metadata } }, error: null }),
       },
     };
 
@@ -86,7 +89,7 @@ describe('requireAuth', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: null }, error: null }),
       },
     };
 
@@ -121,7 +124,7 @@ describe('requireRole', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: mockUser.id, email: mockUser.email, user_metadata: mockUser.user_metadata } }, error: null }),
       },
     };
 
@@ -157,7 +160,7 @@ describe('requireRole', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: mockUser.id, email: mockUser.email, user_metadata: mockUser.user_metadata } }, error: null }),
       },
     };
 
@@ -196,7 +199,7 @@ describe('requireShopAccess', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: mockUser.id, email: mockUser.email, user_metadata: mockUser.user_metadata } }, error: null }),
       },
     };
 
@@ -240,7 +243,7 @@ describe('requireShopAccess', () => {
 
     const mockSupabase = {
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: mockUser.id, email: mockUser.email, user_metadata: mockUser.user_metadata } }, error: null }),
       },
     };
 
