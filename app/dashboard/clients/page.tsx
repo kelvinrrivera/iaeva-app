@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { fetchAllClients } from "@/lib/clients/fetch-all";
 import Link from "next/link";
 import ClientAvatar from "@/components/ui/ClientAvatar";
 import {
@@ -78,17 +79,10 @@ export default function ClientsPage() {
 
     const fetchClients = async () => {
         try {
-            const res = await fetch("/api/clients", { credentials: "include" });
-            const data = await res.json();
-            if (!res.ok || data.error) { setClients([]); return; }
-            if (data.clients && Array.isArray(data.clients)) {
-                setClients(data.clients);
-                setCadence(data.cadence ?? null);
-            } else if (Array.isArray(data)) {
-                setClients(data);
-            } else {
-                setClients([]);
-            }
+            // E2E-M2: la lista entera, por páginas; antes se cortaba en 50.
+            const data = await fetchAllClients<Client, Cadence>();
+            setClients(data.clients);
+            setCadence(data.cadence);
         } catch { setClients([]); }
         finally { setLoading(false); }
     };

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import LocalTime from '@/components/ui/LocalTime';
 import { Power, Pause, Play, Search, Eye } from 'lucide-react';
 import { prospectingAction } from './api';
 
@@ -60,7 +61,7 @@ export default function ControlPanel({
         <div>
           <h2 className="text-sm font-black text-charcoal">Interruptor del motor</h2>
           <p className="text-xs text-gray-500 mt-1">
-            {modeReason ? `${modeReason} · ` : ''}último cambio {new Date(updatedAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {modeReason ? `${modeReason} · ` : ''}último cambio <LocalTime date={updatedAt} options={{ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }} />
             {updatedBy ? ` por ${updatedBy}` : ''}
           </p>
         </div>

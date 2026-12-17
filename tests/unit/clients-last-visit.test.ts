@@ -10,7 +10,7 @@ vi.mock('@/lib/auth-middleware', () => ({
   withAuthAndRole: async (h: (u: any) => Promise<Response>) => h({ id: 'u', shopId: 's1', role: 'ORG_ADMIN' }),
 }));
 vi.mock('@/lib/database', () => ({ db: {
-  client: { findMany },
+  client: { findMany, count: async () => 0 },
   shop: { findUnique: async () => ({ shopType: 'DENTAL_CLINIC' }) },
   consentEvent: { findMany: async () => [] },
 } }));

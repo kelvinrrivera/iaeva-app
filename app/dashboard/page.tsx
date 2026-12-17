@@ -16,6 +16,7 @@ import {
     ChevronRight,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
+import LocalTime from "@/components/ui/LocalTime";
 import Link from "next/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -141,8 +142,11 @@ export default function DashboardPage() {
         },
     ];
 
-    const today = format(new Date(), "EEEE d 'de' MMMM", { locale: es });
-    const todayCapitalized = today.charAt(0).toUpperCase() + today.slice(1);
+    // E2E-M5: la fecha de hoy se formatea en el navegador (zona local) tras montar.
+    const todayLabel = (d: Date) => {
+        const t = format(d, "EEEE d 'de' MMMM", { locale: es });
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    };
 
     return (
         <div className="space-y-6 max-w-7xl">
@@ -150,7 +154,7 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-black text-charcoal">Resumen del día</h1>
-                    <p className="text-sm text-gray-400 mt-0.5 font-medium">{todayCapitalized}</p>
+                    <p className="text-sm text-gray-400 mt-0.5 font-medium min-h-5"><LocalTime format={todayLabel} /></p>
                 </div>
                 <Link
                     href="/dashboard/calendar"

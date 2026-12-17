@@ -53,7 +53,9 @@ export async function GET(request: Request) {
                 where.isActive = queryValidation.data.isActive;
             }
 
-            const [clients, shop] = await Promise.all([
+            const limit = queryValidation.data.limit || 50;
+            const page = queryValidation.data.page || 1;
+            const [clients, shop, total] = await Promise.all([
                 db.client.findMany({
                     where,
                     include: {
@@ -66,13 +68,20 @@ export async function GET(request: Request) {
                             include: { service: true }
                         }
                     },
-                    orderBy: queryValidation.data.sortBy
-                        ? { [queryValidation.data.sortBy]: queryValidation.data.sortOrder || 'asc' }
-                        : { name: "asc" },
-                    take: queryValidation.data.limit || 50,
-                    skip: queryValidation.data.page ? (queryValidation.data.page - 1) * (queryValidation.data.limit || 50) : 0,
+                    // Desempate por id: sin él, dos pacientes con el mismo nombre pueden
+                    // saltar de página y uno se repite mientras otro desaparece.
+                    orderBy: [
+                        // `lastVisit` se calcula, no es una columna: ordenar por ella rompía la consulta.
+                        queryValidation.data.sortBy && queryValidation.data.sortBy !== 'lastVisit'
+                            ? { [queryValidation.data.sortBy]: queryValidation.data.sortOrder || 'asc' }
+                            : { name: "asc" },
+                        { id: "asc" },
+                    ],
+                    take: limit,
+                    skip: (page - 1) * limit,
                 }),
                 db.shop.findUnique({ where: { id: shopId }, select: { shopType: true } }),
+                db.client.count({ where }),
             ]);
 
             const cadence = reactivationCadence(shop?.shopType);
@@ -115,7 +124,7 @@ export async function GET(request: Request) {
                 };
             });
 
-            return NextResponse.json({ clients: mappedClients, cadence });
+            return NextResponse.json({ clients: mappedClients, cadence, total, page, limit });
         } catch (error) {
             console.error('Error fetching clients:', error);
             return NextResponse.json(

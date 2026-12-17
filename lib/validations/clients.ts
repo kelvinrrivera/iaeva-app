@@ -91,7 +91,8 @@ export const clientQuerySchema = z.object({
 
   // Pagination
   page: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().positive().max(100).optional(),
+  // Hasta 500: la pantalla de pacientes carga la lista entera por páginas (E2E-M2).
+  limit: z.coerce.number().int().positive().max(500).optional(),
 
   // Sort by field
   sortBy: z.enum(['name', 'createdAt', 'lastVisit']).optional(),
