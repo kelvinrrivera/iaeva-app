@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import LocalTime from "@/components/ui/LocalTime";
+import { onboardingChecklist } from "@/lib/dashboard/onboarding";
 import Link from "next/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -74,36 +75,11 @@ export default function DashboardPage() {
         }
     }, []);
 
-    const onboardingSteps = [
-        {
-            label: "Tipo de negocio seleccionado",
-            done: !!shopData?.shopType,
-            href: "/onboarding",
-        },
-        {
-            label: "Agrega tus servicios",
-            done: (stats?.servicesCount ?? 0) > 0,
-            href: "/dashboard/services",
-        },
-        {
-            label: "Configura tu horario",
-            done: (stats?.hoursConfigured ?? false),
-            href: "/dashboard/settings",
-        },
-        {
-            label: "Conecta WhatsApp",
-            done: shopData?.whatsappEnabled === true,
-            href: "/dashboard/settings#whatsapp",
-        },
-        {
-            label: "Prueba el chatbot",
-            done: stats?.chatbotEverUsed === true,
-            href: "/dashboard/chatbot?tab=probar",
-        },
-    ];
-
-    const completedSteps = onboardingSteps.filter(s => s.done).length;
-    const allDone = completedSteps === onboardingSteps.length;
+    // E2E-L2: sin datos no hay lista; antes salía 0/5 durante la carga.
+    const checklist = onboardingChecklist(stats, shopData);
+    const onboardingSteps = checklist?.steps ?? [];
+    const completedSteps = checklist?.completed ?? 0;
+    const allDone = checklist?.allDone ?? false;
 
     const dismissChecklist = () => {
         setShowChecklist(false);
@@ -171,7 +147,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Onboarding Checklist — shows until all steps done or dismissed */}
-            {showChecklist && !allDone && (
+            {showChecklist && checklist && !allDone && (
                 <div className="bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-5">
                     <div className="flex items-start justify-between mb-4">
                         <div>
