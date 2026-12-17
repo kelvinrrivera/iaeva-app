@@ -24,6 +24,19 @@ export async function getCurrentUser() {
     return user;
 }
 
+/**
+ * Membresías que autorizan a usar el panel: ACTIVE y de personal, en orden estable.
+ *
+ * Los llamadores usan `memberships[0]`. Con todas las filas, una membresía revocada (o la
+ * de un paciente) podía quedar primera: un administrador despedido veía el panel y creaba
+ * invitaciones para volver a entrar (E2E-C3). Mismo criterio que `resolveTenant`.
+ */
+const AUTHORIZING_MEMBERSHIPS = {
+    where: { status: 'ACTIVE' as const, role: { not: 'CUSTOMER' as const } },
+    orderBy: { shopId: 'asc' as const },
+    include: { shop: true, team: true },
+};
+
 export async function getProfileWithMembership() {
     const user = await getCurrentUser();
     if (!user) {
@@ -41,12 +54,7 @@ export async function getProfileWithMembership() {
     const profile = await db.user.findUnique({
         where: { id: user.id },
         include: {
-            memberships: {
-                include: {
-                    shop: true,
-                    team: true
-                }
-            }
+            memberships: AUTHORIZING_MEMBERSHIPS
         }
     });
 
@@ -56,12 +64,7 @@ export async function getProfileWithMembership() {
         const profileByEmail = await db.user.findUnique({
             where: { email: user.email },
             include: {
-                memberships: {
-                    include: {
-                        shop: true,
-                        team: true
-                    }
-                }
+                memberships: AUTHORIZING_MEMBERSHIPS
             }
         });
         if (profileByEmail) {

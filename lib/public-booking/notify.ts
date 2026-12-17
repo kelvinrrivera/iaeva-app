@@ -40,6 +40,8 @@ export async function notifyPublicBooking(_db: PrismaClient, shop: PublicShop, b
       to: booked.phone,
       purpose: 'appointment_confirmed',
       variables: { '1': nombre, '2': fecha, '3': hora, '4': servicio },
+      // Sin ventana de 24 h el texto libre lo rechaza Meta: o plantilla o nada (E2E-H4).
+      strictTemplate: true,
       fallbackText: `Hola, ${nombre}. Tu cita queda confirmada para el ${fecha} a las ${hora}: ${servicio}. Si necesitas cambiarla, escríbenos por aquí.`,
     }),
     notifyOwnerNewBooking({

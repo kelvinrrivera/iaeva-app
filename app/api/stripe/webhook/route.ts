@@ -107,7 +107,11 @@ export async function POST(request: NextRequest) {
             if (matched) plan = matched.plan;
           }
         } catch (e) {
+          // Fallo transitorio de Stripe: se propaga para responder con error y que Stripe
+          // reenvíe el evento. Tragarlo dejaba a una clínica que acababa de pagar en
+          // `pending_payment` para siempre (E2E-H3).
           console.error('Failed to retrieve subscription for plan lookup:', (e as Error).message);
+          throw e;
         }
 
         if (!plan) {

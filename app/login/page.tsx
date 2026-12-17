@@ -26,10 +26,10 @@ export default function LoginPage() {
 
             if (error) {
                 if (error.message === "Invalid login credentials") {
-                    throw new Error("Email o contrasena incorrectos");
+                    throw new Error("Email o contraseña incorrectos");
                 }
                 if (error.message === "Email not confirmed") {
-                    throw new Error("Debes confirmar tu email antes de iniciar sesion. Revisa tu bandeja de entrada.");
+                    throw new Error("Debes confirmar tu email antes de iniciar sesión. Revisa tu bandeja de entrada.");
                 }
                 throw error;
             }
@@ -47,7 +47,7 @@ export default function LoginPage() {
             }
             router.refresh();
         } catch (err: any) {
-            setError(err.message || "Error al iniciar sesion");
+            setError(err.message || "Error al iniciar sesión");
         } finally {
             setLoading(false);
         }
@@ -69,33 +69,21 @@ export default function LoginPage() {
                     </div>
                 </div>
 
-                <div className="relative z-10 space-y-6">
-                    <blockquote className="text-white/90 text-2xl font-bold leading-snug">
-                        &ldquo;Desde que uso IAEVA, mis citas se organizan solas. Yo solo llego y trabajo.&rdquo;
-                    </blockquote>
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">C</div>
-                        <div>
-                            <p className="text-white font-semibold text-sm">Carlos Rodriguez</p>
-                            <p className="text-white/50 text-xs">Clínica Dental Sonrisas, Santo Domingo</p>
-                        </div>
-                    </div>
+                <div className="relative z-10 space-y-3">
+                    <p className="text-white/90 text-2xl font-bold leading-snug">
+                        Tu agenda, tus conversaciones de WhatsApp y tus pacientes, en un solo sitio.
+                    </p>
                 </div>
 
                 <div className="relative z-10 flex items-center gap-6">
                     <div className="text-center">
                         <p className="text-white font-black text-2xl">24/7</p>
-                        <p className="text-white/50 text-xs uppercase tracking-wide">Chatbot activo</p>
+                        <p className="text-white/50 text-xs uppercase tracking-wide">Asistente activo</p>
                     </div>
                     <div className="w-px h-8 bg-white/20" />
                     <div className="text-center">
-                        <p className="text-white font-black text-2xl">&lt;5 min</p>
-                        <p className="text-white/50 text-xs uppercase tracking-wide">Configuracion</p>
-                    </div>
-                    <div className="w-px h-8 bg-white/20" />
-                    <div className="text-center">
-                        <p className="text-white font-black text-2xl">$0</p>
-                        <p className="text-white/50 text-xs uppercase tracking-wide">Para empezar</p>
+                        <p className="text-white font-black text-2xl">14 días</p>
+                        <p className="text-white/50 text-xs uppercase tracking-wide">De prueba</p>
                     </div>
                 </div>
             </div>
@@ -112,7 +100,7 @@ export default function LoginPage() {
 
                 <div className="w-full max-w-sm">
                     <div className="mb-8">
-                        <h1 className="text-2xl font-black text-charcoal mb-1">Inicia sesion</h1>
+                        <h1 className="text-2xl font-black text-charcoal mb-1">Inicia sesión</h1>
                         <p className="text-sm text-gray-500">Ingresa a tu cuenta de IAEVA</p>
                     </div>
 
@@ -137,13 +125,13 @@ export default function LoginPage() {
 
                         <div className="space-y-1.5">
                             <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                                Contrasena
+                                Contraseña
                             </label>
                             <input
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Tu contrasena"
+                                placeholder="Tu contraseña"
                                 required
                                 className="w-full bg-white border border-gray-200 rounded-xl py-3 px-4 text-sm text-charcoal placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                             />
@@ -164,7 +152,7 @@ export default function LoginPage() {
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                                 <>
-                                    Iniciar sesion
+                                    Iniciar sesión
                                     <ArrowRight className="h-4 w-4" />
                                 </>
                             )}
@@ -173,12 +161,12 @@ export default function LoginPage() {
 
                     <div className="mt-6 text-center">
                         <a href="/signup" className="text-sm text-primary font-semibold hover:underline">
-                            No tienes cuenta? Registrate
+                            ¿No tienes cuenta? Regístrate
                         </a>
                     </div>
 
                     <div className="mt-10 pt-6 border-t border-gray-200 flex items-center justify-center">
-                        <span className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">Conexion segura SSL</span>
+                        <span className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">Conexión segura</span>
                     </div>
                 </div>
             </div>

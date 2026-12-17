@@ -166,14 +166,16 @@ describe('T20 — solo los mercados abiertos están autorizados (D-13, D-15)', (
 
   it('**ningún otro mercado** está abierto', () => {
     // La comprobación que de verdad protege: abrir unos no puede abrir los demás.
-    for (const market of ['PE', 'BR', 'US', 'UY', 'VE', 'PR']) {
+    // D-16 abrió Perú y Uruguay; siguen cerrados por ley o proveedor CU/VE/PR, por
+    // emergencias NI/BO, y fuera de alcance BR/US.
+    for (const market of ['BR', 'US', 'VE', 'PR', 'CU', 'NI', 'BO']) {
       const r = selectProvider({ market }, 'messaging');
       expect(r.ok, market).toBe(false);
     }
   });
 
-  it('seleccionar un proveedor de mensajería en Perú (cerrado) se rechaza', () => {
-    const r = selectProvider({ market: 'PE' }, 'messaging');
+  it('seleccionar un proveedor de mensajería en Nicaragua (cerrado, D-16) se rechaza', () => {
+    const r = selectProvider({ market: 'NI' }, 'messaging');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toBe('NO_APPROVED_PROVIDERS');
   });
@@ -193,7 +195,7 @@ describe('T20 — solo los mercados abiertos están autorizados (D-13, D-15)', (
 
   it('pedir un proveedor concreto tampoco lo autoriza', () => {
     // El fallback explícito es igual de peligroso que el implícito.
-    const r = selectProvider({ market: 'PE' }, 'asr', { preferredId: 'deepgram' });
+    const r = selectProvider({ market: 'NI' }, 'asr', { preferredId: 'deepgram' });
     expect(r.ok).toBe(false);
   });
 

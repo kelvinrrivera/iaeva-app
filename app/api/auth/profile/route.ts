@@ -4,6 +4,21 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { attributeShop, parseRef, REF_COOKIE } from "@/lib/prospecting/attribution";
+import { getProfileWithMembership } from "@/lib/auth-utils";
+
+/**
+ * GET — quién soy y en qué clínicas trabajo (solo membresías activas de personal).
+ * La bandeja lo usa para suscribirse al tiempo real de su clínica; sin este método
+ * respondía 405 y Conversaciones no se actualizaba sola (E2E-M1).
+ */
+export async function GET() {
+    const profile = await getProfileWithMembership();
+    if (!profile) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+        { id: profile.id, memberships: profile.memberships.map((m) => ({ shopId: m.shopId, role: m.role })) },
+        { headers: { "Cache-Control": "private, no-store" } },
+    );
+}
 
 export async function POST(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {

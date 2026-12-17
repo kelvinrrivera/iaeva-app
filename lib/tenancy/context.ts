@@ -97,7 +97,7 @@ export async function listActiveMemberships(
   if (!userId) return [];
 
   const memberships = await prisma.membership.findMany({
-    where: { userId, status: 'ACTIVE' },
+    where: { userId, status: 'ACTIVE', role: { not: 'CUSTOMER' } },
     select: { shopId: true, role: true, shop: { select: { name: true } } },
     orderBy: { shopId: 'asc' },
   });
@@ -123,9 +123,10 @@ export async function resolveTenant(
   if (!userId) return { ok: false, code: 'NO_MEMBERSHIP' };
 
   // Solo membresías ACTIVE autorizan. SUSPENDED y REVOKED conservan el historial pero
-  // no dan acceso.
+  // no dan acceso. CUSTOMER es un paciente registrado, no personal: no abre el panel ni
+  // sus APIs (E2E-C1: un paciente leía la lista de pacientes de la clínica).
   const memberships = await prisma.membership.findMany({
-    where: { userId, status: 'ACTIVE' },
+    where: { userId, status: 'ACTIVE', role: { not: 'CUSTOMER' } },
     select: { id: true, shopId: true, role: true },
     // Orden estable para que el resultado sea reproducible, aunque con varias membresías
     // se exija elección: un orden indefinido dificulta además depurar incidencias.

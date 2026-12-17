@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkPersonalityText } from '@/lib/ai/disclosure';
 import { db } from "@/lib/database";
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { getDefaultJerga } from "@/lib/whatsapp/jerga-defaults";
 
 /**
@@ -55,7 +55,8 @@ export async function GET(request: Request) {
  * Save chatbot configuration
  */
 export async function POST(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    // Cambia cómo habla el asistente con los pacientes: dueño o líder (E2E-H1).
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const { faqs, personality, jerga, chatbotModelId } = await request.json();
 
@@ -108,5 +109,5 @@ export async function POST(request: Request) {
                 { status: 500 }
             );
         }
-    }, request as any);
+    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER']);
 }

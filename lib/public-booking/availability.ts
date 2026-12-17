@@ -170,6 +170,16 @@ export async function loadRangeAvailability(
     busy.set(b.professionalId, list);
   }
 
+  // Citas por profesional y día local, calculado una vez (antes se recalculaba en cada
+  // comparación del `sort`, con una conversión de zona por cita: E2E-H2).
+  const loadByProDay = new Map<string, number>();
+  for (const [proId, list] of busy) {
+    for (const b of list) {
+      const k = `${proId}:${zonedDate(b.start, args.timeZone)}`;
+      loadByProDay.set(k, (loadByProDay.get(k) ?? 0) + 1);
+    }
+  }
+
   for (const date of bookable) {
     const dow = weekdayOf(date);
     const byTime = new Map<string, string[]>();
@@ -192,8 +202,7 @@ export async function loadRangeAvailability(
       }
     }
     // Con «cualquiera», primero quien tiene menos citas ese día: reparte la carga.
-    const load = (proId: string) =>
-      (busy.get(proId) ?? []).filter((b) => zonedDate(b.start, args.timeZone) === date).length;
+    const load = (proId: string) => loadByProDay.get(`${proId}:${date}`) ?? 0;
     result[date] = [...byTime.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([time, ids]) => ({ time, professionalIds: ids.sort((x, y) => load(x) - load(y)) }));

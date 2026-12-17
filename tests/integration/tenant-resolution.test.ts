@@ -209,3 +209,26 @@ describe('T04 — el contexto no filtra datos de otros tenants', () => {
     expect(JSON.stringify(ctx.context)).not.toContain(shopB);
   });
 });
+
+describe('E2E-C1 — un paciente (CUSTOMER) no es personal de la clínica', () => {
+  it('una membresía CUSTOMER no resuelve tenant de panel', async () => {
+    await prisma.membership.create({ data: { userId, shopId: shopA, role: 'CUSTOMER' } });
+
+    const ctx = await resolveTenant(prisma, { userId });
+
+    expect(ctx.ok).toBe(false);
+    if (ctx.ok) return;
+    expect(ctx.code).toBe('NO_MEMBERSHIP');
+  });
+
+  it('una membresía CUSTOMER no cuenta para la selección de tenant', async () => {
+    await prisma.membership.create({ data: { userId, shopId: shopA, role: 'CUSTOMER' } });
+    await prisma.membership.create({ data: { userId, shopId: shopB, role: 'PROFESSIONAL' } });
+
+    const ctx = await resolveTenant(prisma, { userId });
+
+    expect(ctx.ok).toBe(true);
+    if (!ctx.ok) return;
+    expect(ctx.context.shopId).toBe(shopB);
+  });
+});

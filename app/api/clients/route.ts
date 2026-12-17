@@ -58,7 +58,9 @@ export async function GET(request: Request) {
                     where,
                     include: {
                         appointments: {
-                            where: { shopId },
+                            // Última VISITA: una cita pasada que no se canceló ni se perdió.
+                            // Sin este filtro, una cita futura salía como «hace -14 d» (E2E-M3).
+                            where: { shopId, startTime: { lte: new Date() }, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
                             orderBy: { startTime: "desc" },
                             take: 1,
                             include: { service: true }

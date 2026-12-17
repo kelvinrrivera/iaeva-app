@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { withAuthAndRole, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { db } from '@/lib/database';
 
 const SYSTEM_USER_TOKEN =
@@ -42,7 +42,8 @@ async function unsubscribeAppFromWaba(wabaId: string): Promise<void> {
 }
 
 export async function DELETE(request: NextRequest) {
-  return withAuth(async (authUser: AuthenticatedUser) => {
+  // Solo el dueño: desconectar deja a la clínica sin asistente (E2E-H1).
+  return withAuthAndRole(async (authUser: AuthenticatedUser) => {
     try {
       const shopId = authUser.shopId;
       if (!shopId) {
@@ -89,5 +90,5 @@ export async function DELETE(request: NextRequest) {
         { status: 500 }
       );
     }
-  }, request as any);
+  }, request as any, ['ORG_ADMIN']);
 }
