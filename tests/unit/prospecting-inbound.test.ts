@@ -17,6 +17,7 @@ function deps(over: Partial<InboundDeps> = {}) {
     agentReplies: async () => 0,
     llm: vi.fn().mockResolvedValue('question'),
     founderSlotsLeft: async () => 25,
+    agentEnabled: async () => true,
     sendReply: async (r) => { log.push(`send:${r.to}`); return { ok: true, id: 'r1' }; },
     recordReply: async () => { log.push('record'); },
     ...over,
@@ -74,5 +75,15 @@ describe('handleInbound', () => {
     const { d } = deps();
     const r = await handleInbound(mail({ to: ['respuestas@getiaeva.com'] }), d);
     expect(r).toMatchObject({ skipped: 'unknown_sender' });
+  });
+
+  it('con el motor apagado registra y atiende la baja, pero el agente no contesta', async () => {
+    const { d, log } = deps({ agentEnabled: async () => false });
+    const r = await handleInbound(mail(), d);
+    expect(r).toMatchObject({ cls: 'question', skipped: 'agent_off' });
+    expect(log.some((l) => l.startsWith('send:'))).toBe(false);
+    const off = deps({ agentEnabled: async () => false });
+    await handleInbound(mail({ text: 'baja' }), off.d);
+    expect(off.log).toContain('suppressClinic');
   });
 });

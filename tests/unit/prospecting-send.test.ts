@@ -15,6 +15,8 @@ function store(clinics: DueClinic[]) {
   const deps: SendDeps = {
     enabledCountries: ['MX'],
     budgetUsd: 100,
+    dailyCapMax: 150,
+    onAutoPause: async () => {},
     startedAt: new Date('2026-12-20T00:00:00Z'),
     monthSpend: async () => 0,
     last24h: async () => ({ sent: 0, bounced: 0, complained: 0 }),
@@ -119,6 +121,26 @@ describe('runSendCycle', () => {
     const { deps, sent } = store([clinic('a')]);
     deps.unsubscribeUrl = () => { throw new Error('PROSPECTING_SECRET no está configurado'); };
     await expect(runSendCycle(now, deps)).rejects.toThrow('PROSPECTING_SECRET');
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('control desde el panel', () => {
+  it('el tope diario del panel limita el calentamiento', async () => {
+    const { deps, sent } = store(Array.from({ length: 30 }, (_, i) => clinic(`c${i}`)));
+    deps.dailyCapMax = 5;
+    await runSendCycle(now, deps);
+    expect(sent.length).toBe(5);
+  });
+
+  it('la pausa automática por rebotes avisa con el motivo para dejar el motor en pausa', async () => {
+    const { deps, sent } = store([clinic('a')]);
+    deps.last24h = async () => ({ sent: 100, bounced: 9, complained: 0 });
+    const pauses: unknown[] = [];
+    deps.onAutoPause = async (reason, stats) => { pauses.push({ reason, stats }); };
+    const r = await runSendCycle(now, deps);
+    expect(r.paused).toBe('bounces');
+    expect(pauses).toEqual([{ reason: 'bounces', stats: { sent: 100, bounced: 9, complained: 0 } }]);
     expect(sent).toEqual([]);
   });
 });

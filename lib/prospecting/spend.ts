@@ -21,8 +21,3 @@ export async function monthSpend(now: Date): Promise<number> {
   const rows = await prisma.prospectSpend.findMany({ where: { month: monthKey(now) }, select: { usd: true } });
   return rows.reduce((sum, r) => sum + Number(r.usd), 0);
 }
-
-export function budgetUsd(): number {
-  const v = Number(process.env.PROSPECTING_MONTHLY_BUDGET_USD);
-  return Number.isFinite(v) && v > 0 ? v : 100;
-}

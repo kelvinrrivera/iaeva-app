@@ -1847,3 +1847,34 @@ model ShopActivationEmail {
 
   @@unique([shopId, step])
 }
+
+enum ProspectingMode {
+  ON
+  PAUSED
+  OFF
+}
+
+/// Interruptor y ajustes del motor de prospección (una sola fila, id "global"). Se cambia
+/// desde /admin/prospeccion. Por defecto, apagado.
+model ProspectingControl {
+  id                     String          @id @default("global")
+  mode                   ProspectingMode @default(OFF)
+  modeReason             String?
+  countries              String[]        @default(["MX", "CO", "CL", "AR", "PE"])
+  monthlyBudgetUsd       Int             @default(100)
+  dailyCapMax            Int             @default(150)
+  trialActivationEnabled Boolean         @default(true)
+  updatedBy              String?
+  updatedAt              DateTime        @updatedAt
+}
+
+/// Registro de lo que pasa en el motor: cambios manuales, pausas automáticas, tope de gasto.
+model ProspectEvent {
+  id        String   @id @default(cuid())
+  type      String
+  detail    String?
+  actor     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -25,6 +25,10 @@ export type OutgoingEmail = { clinicId: string; to: string; subject: string; tex
 export type SendDeps = {
   enabledCountries: readonly string[];
   budgetUsd: number;
+  /** Tope diario fijado en el panel; el calentamiento nunca lo supera. */
+  dailyCapMax: number;
+  /** Rebotes o quejas por encima del umbral: el motor pasa a «En pausa» hasta que alguien lo reanude. */
+  onAutoPause: (reason: 'bounces' | 'complaints', stats: { sent: number; bounced: number; complained: number }) => Promise<void>;
   startedAt: Date;
   monthSpend: (now: Date) => Promise<number>;
   last24h: (now: Date) => Promise<{ sent: number; bounced: number; complained: number }>;
@@ -51,11 +55,15 @@ export type SendResult = { sent: number; failed: number; paused?: 'bounces' | 'c
 
 export async function runSendCycle(now: Date, deps: SendDeps): Promise<SendResult> {
   if (budgetExhausted(await deps.monthSpend(now), deps.budgetUsd)) return { sent: 0, failed: 0, paused: 'budget' };
-  const health = shouldAutoPause(await deps.last24h(now));
-  if (health.pause) return { sent: 0, failed: 0, paused: health.reason };
+  const stats = await deps.last24h(now);
+  const health = shouldAutoPause(stats);
+  if (health.pause && health.reason) {
+    await deps.onAutoPause(health.reason, stats);
+    return { sent: 0, failed: 0, paused: health.reason };
+  }
 
   const days = (now.getTime() - deps.startedAt.getTime()) / 86_400_000;
-  const room = dailySendCap(days) - (await deps.sentToday(now));
+  const room = Math.min(dailySendCap(days), deps.dailyCapMax) - (await deps.sentToday(now));
   if (room <= 0) return { sent: 0, failed: 0 };
 
   const [clinics, suppression, variants] = await Promise.all([deps.due(now, room), deps.suppression(), deps.variants()]);

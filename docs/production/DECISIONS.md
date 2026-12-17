@@ -531,16 +531,24 @@ prueba de 14 días; los emails de activación y la señal de pago cierran el emb
   dominio del email y web de la clínica. Una respuesta «baja» hace lo mismo sin IA.
 - Calentamiento de 20 a 150 envíos al día (+5 por día desde el primer envío).
 - Pausa automática con rebotes > 3 % o quejas > 0,1 % en 24 h (mínimo 50 enviados).
-- Tope de gasto mensual (DataForSEO + OpenAI) en `PROSPECTING_MONTHLY_BUDGET_USD`, 100 por defecto.
-- Interruptor general `PROSPECTING_ENABLED` (apagado por defecto).
+- Tope de gasto mensual (DataForSEO + OpenAI), 100 USD por defecto, y tope diario (máx. 150).
+- Interruptor en `/admin/prospeccion` (tabla `ProspectingControl`), apagado por defecto:
+  **Encendido** (busca, envía y contesta), **En pausa** (no envía; sigue buscando y
+  contestando), **Apagado** (nada; solo registra respuestas y atiende bajas). La pausa
+  automática por rebotes o quejas deja el motor «En pausa» hasta que alguien lo reanude.
+  Los emails de activación de la prueba tienen su propio interruptor. Todo cambio queda en
+  `ProspectEvent` con quién lo hizo.
+- Desde el panel también: países, ficha y conversación de cada clínica, baja manual, volver a
+  la cola, lista de bajas, vista previa de emails y búsqueda manual.
 - Ninguna cifra sin fuente: la única es −34 % de ausencias (Hasvold y Wootton, 2011).
 
 **Piezas:** `lib/prospecting/*`, `lib/trial/*`, rutas `/api/cron/prospect-discover`,
 `/api/cron/prospect-send` (`?dryRun=1` compone sin enviar), `/api/cron/trial-activation`,
-`/api/prospect/unsubscribe`, `/api/prospect/resend-events`, `/api/prospect/inbound`; panel
-`/admin/prospeccion`; trabajos de pg_cron en `supabase/cron.sql`; migración
-`20261219000001_prospecting`.
+`/api/prospect/unsubscribe`, `/api/prospect/resend-events`, `/api/prospect/inbound`,
+`/api/prospect/clicked`, `/api/admin/prospecting`; panel `/admin/prospeccion` (resumen y control,
+clínicas, bajas); trabajos de pg_cron en `supabase/cron.sql`; migraciones
+`20261219000001_prospecting` y `20261219000002_prospecting_control`.
 
 **Pendiente (requiere al propietario):** compra del dominio `getiaeva.com` y su DNS (SPF, DKIM,
-DMARC, MX de entrada), webhooks de Resend, variables en Vercel, migración de producción y
-permiso explícito para el primer envío real.
+DMARC, MX de entrada), webhooks de Resend, variables en Vercel, migraciones de producción y
+encender el motor desde el panel (primer envío real).

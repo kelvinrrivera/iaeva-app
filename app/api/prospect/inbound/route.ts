@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { prisma } from '@/lib/db';
 import { FOUNDER_PROGRAM } from '@/lib/billing/plans';
+import { canRun } from '@/lib/prospecting/control';
+import { getControl } from '@/lib/prospecting/control-store';
 import { handleInbound, type InboundClinic } from '@/lib/prospecting/inbound';
 import { prospectLlm } from '@/lib/prospecting/llm';
 import { isFreeMailDomain } from '@/lib/prospecting/policy';
@@ -74,6 +76,7 @@ export async function POST(request: NextRequest) {
       },
       agentReplies: (clinicId) => prisma.prospectMessage.count({ where: { clinicId, direction: 'OUT', step: null } }),
       llm: prospectLlm,
+      agentEnabled: async () => canRun((await getControl()).mode, 'reply'),
       founderSlotsLeft: async () => FOUNDER_PROGRAM.totalSlots - (await prisma.shop.count({ where: { isFounder: true } })),
       sendReply: async (r) => {
         const { data, error: sendError } = await resend.emails.send({

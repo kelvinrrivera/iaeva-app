@@ -1,16 +1,16 @@
 /** Dependencias reales del ciclo de descubrimiento (Prisma, DataForSEO, red). */
 import { prisma } from '@/lib/db';
-import { enabledCountries } from './config';
+import type { ControlState } from './control-store';
 import { searchBusinessListings } from './dataforseo';
 import type { DiscoveryDeps } from './discover';
 import { fetchSite } from './fetch-site';
-import { budgetUsd, monthSpend, recordSpend } from './spend';
+import { monthSpend, recordSpend } from './spend';
 import { loadSuppression } from './suppression';
 
-export function realDiscoveryDeps(): DiscoveryDeps {
+export function realDiscoveryDeps(control: ControlState): DiscoveryDeps {
   return {
-    enabledCountries: enabledCountries(),
-    budgetUsd: budgetUsd(),
+    enabledCountries: control.countries,
+    budgetUsd: control.monthlyBudgetUsd,
     combosPerRun: 4,
     monthSpend,
     recordSpend,

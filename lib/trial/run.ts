@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { sendTrialActivationEmail } from '@/lib/email';
 import { appointmentWord } from '@/lib/prospecting/compose';
 import { stripe } from '@/lib/stripe/client';
+import { getControl } from '@/lib/prospecting/control-store';
 import { nextActivationStep, trialEmailsAllowed, type ActivationStep } from './activation';
 
 /**
@@ -47,7 +48,8 @@ function safeTimezone(tz: string): string {
   }
 }
 
-export async function runTrialActivation(now: Date): Promise<{ checked: number; sent: number; failed: number }> {
+export async function runTrialActivation(now: Date): Promise<{ checked: number; sent: number; failed: number; disabled?: true }> {
+  if (!(await getControl()).trialActivationEnabled) return { checked: 0, sent: 0, failed: 0, disabled: true };
   const shops = await prisma.shop.findMany({
     where: { trialEnd: { gt: now }, createdAt: { gte: ACTIVATION_SINCE }, subscriptionStatus: 'trialing' },
     select: {

@@ -1,16 +1,26 @@
 /** Datos del panel /admin/prospeccion. Solo lectura. */
 import { prisma } from '@/lib/db';
-import { enabledCountries, prospectingEnabled } from './config';
+import { getControl, type ControlState } from './control-store';
 import { buildFunnel, type FunnelLine, type FunnelRow } from './funnel';
 import { dailySendCap, shouldAutoPause } from './policy';
-import { budgetUsd, monthSpend } from './spend';
+import { monthKey, monthSpend } from './spend';
 
 const DAY = 86_400_000;
 const DELIVERED = ['SENT', 'BOUNCED', 'COMPLAINED'] as const;
 
+export type DayPoint = { day: string; sent: number; replies: number; bounced: number };
+
 export type ProspectingDashboard = {
-  enabled: boolean;
-  countries: string[];
+  control: ControlState;
+  statusCounts: Record<string, number>;
+  days: DayPoint[];
+  health7d: { sent: number; bounced: number; complained: number };
+  spendByProvider: Array<{ provider: string; usd: number }>;
+  variants: Array<{ key: string; angle: string; active: boolean; sends: number; trials: number; paid: number }>;
+  events: Array<{ id: string; type: string; detail: string | null; actor: string | null; at: Date }>;
+  crons: Array<{ name: string; startedAt: Date; status: string; itemsSent: number; itemsErrors: number; errorMessage: string | null }>;
+  activation: Array<{ shop: string; step: string; at: Date }>;
+  suppressions: number;
   funnel: FunnelLine[];
   today: { sent: number; cap: number };
   last24h: { sent: number; bounced: number; complained: number; pause: boolean; reason?: string };
@@ -52,6 +62,50 @@ export async function loadProspectingDashboard(now = new Date()): Promise<Prospe
     }),
   ]);
 
+  const since14 = new Date(now.getTime() - 14 * DAY);
+  const since7 = new Date(now.getTime() - 7 * DAY);
+  const [control, statusRows, recentOut, recentIn, spendRows, variants, events, crons, activation, suppressions] = await Promise.all([
+    getControl(),
+    prisma.prospectClinic.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.prospectMessage.findMany({
+      where: { direction: 'OUT', step: { not: null }, sentAt: { gte: since14 } },
+      select: { sentAt: true, status: true },
+    }),
+    prisma.prospectMessage.findMany({ where: { direction: 'IN', createdAt: { gte: since14 } }, select: { createdAt: true } }),
+    prisma.prospectSpend.findMany({ where: { month: monthKey(now) }, select: { provider: true, usd: true } }),
+    prisma.prospectVariant.findMany({ select: { key: true, angle: true, active: true, sends: true, trials: true, paid: true }, orderBy: { key: 'asc' } }),
+    prisma.prospectEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 30 }),
+    prisma.cronRun.findMany({
+      where: { name: { in: ['prospect-discover', 'prospect-send', 'trial-activation'] } },
+      orderBy: { startedAt: 'desc' },
+      take: 15,
+      select: { name: true, startedAt: true, status: true, itemsSent: true, itemsErrors: true, errorMessage: true },
+    }),
+    prisma.shopActivationEmail.findMany({ orderBy: { sentAt: 'desc' }, take: 10, select: { step: true, sentAt: true, shop: { select: { name: true } } } }),
+    prisma.prospectSuppression.count(),
+  ]);
+
+  const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+  const days: DayPoint[] = Array.from({ length: 14 }, (_, i) => ({
+    day: dayKey(new Date(now.getTime() - (13 - i) * DAY)), sent: 0, replies: 0, bounced: 0,
+  }));
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  const health7d = { sent: 0, bounced: 0, complained: 0 };
+  for (const m of recentOut) {
+    if (!m.sentAt || !DELIVERED.includes(m.status as (typeof DELIVERED)[number])) continue;
+    const p = byDay.get(dayKey(m.sentAt));
+    if (p) { p.sent++; if (m.status === 'BOUNCED') p.bounced++; }
+    if (m.sentAt >= since7) {
+      health7d.sent++;
+      if (m.status === 'BOUNCED') health7d.bounced++;
+      if (m.status === 'COMPLAINED') health7d.complained++;
+    }
+  }
+  for (const m of recentIn) {
+    const p = byDay.get(dayKey(m.createdAt));
+    if (p) p.replies++;
+  }
+
   const shopIds = clinics.map((c) => c.shopId).filter((s): s is string => !!s);
   const connected = new Set(
     (shopIds.length
@@ -78,15 +132,23 @@ export async function loadProspectingDashboard(now = new Date()): Promise<Prospe
   const n = (s: string) => last24.find((r) => r.status === s)?._count._all ?? 0;
   const stats = { sent: n('SENT') + n('BOUNCED') + n('COMPLAINED'), bounced: n('BOUNCED'), complained: n('COMPLAINED') };
   const pause = shouldAutoPause(stats);
-  const days = first?.sentAt ? (now.getTime() - first.sentAt.getTime()) / DAY : 0;
+  const warmupDays = first?.sentAt ? (now.getTime() - first.sentAt.getTime()) / DAY : 0;
 
   return {
-    enabled: prospectingEnabled(),
-    countries: enabledCountries(),
+    control,
+    statusCounts: Object.fromEntries(statusRows.map((r) => [r.status, r._count._all])),
+    days,
+    health7d,
+    spendByProvider: spendRows.map((r) => ({ provider: r.provider, usd: Number(r.usd) })),
+    variants,
+    events: events.map((e) => ({ id: e.id, type: e.type, detail: e.detail, actor: e.actor, at: e.createdAt })),
+    crons,
+    activation: activation.map((a) => ({ shop: a.shop.name, step: a.step, at: a.sentAt })),
+    suppressions,
     funnel: buildFunnel(rows),
-    today: { sent: sentToday, cap: dailySendCap(days) },
+    today: { sent: sentToday, cap: Math.min(dailySendCap(warmupDays), control.dailyCapMax) },
     last24h: { ...stats, pause: pause.pause, reason: pause.reason },
-    spend: { month: spent, cap: budgetUsd() },
+    spend: { month: spent, cap: control.monthlyBudgetUsd },
     queued,
     replies: replies.map((r) => ({
       id: r.id, clinic: r.clinic.name, country: r.clinic.country, classification: r.classification, subject: r.subject, at: r.createdAt,

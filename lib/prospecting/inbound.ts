@@ -25,6 +25,8 @@ export type InboundDeps = {
   llm: Llm;
   /** Plazas de fundador que quedan (el agente no ofrece el 50 % si no hay). */
   founderSlotsLeft: () => Promise<number>;
+  /** El agente solo contesta con el motor encendido o en pausa (no apagado). */
+  agentEnabled: () => Promise<boolean>;
   sendReply: (r: { to: string; subject: string; text: string; inReplyTo: string | null; clinicId: string }) => Promise<{ ok: boolean; id: string | null }>;
   recordReply: (r: { clinicId: string; subject: string; text: string; cls: ReplyClass; resendId: string | null; ok: boolean }) => Promise<void>;
 };
@@ -74,6 +76,7 @@ export async function handleInbound(email: InboundEmail, deps: InboundDeps): Pro
   }
   if (cls === 'auto_reply') return { cls };
   if (saved.duplicate) return { cls, skipped: 'duplicate_reply' };
+  if (!(await deps.agentEnabled())) return { cls, skipped: 'agent_off' };
   if ((await deps.agentReplies(clinic.id)) >= MAX_AGENT_REPLIES) return { cls, skipped: 'reply_cap' };
 
   const reply = await draftReply(

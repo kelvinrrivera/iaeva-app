@@ -52,8 +52,8 @@ select cron.schedule('iaeva-cleanup-logs',             '0 4 * * *',    $$select 
 select cron.schedule('iaeva-downgrade-grace-expired',  '0 8 * * *',    $$select iaeva_cron.call('downgrade-grace-expired')$$);
 select cron.schedule('iaeva-meta-tokens',              '0 8 1 * *',    $$select iaeva_cron.call('refresh-meta-tokens')$$);
 
--- Motor de prospección (D-18). Los dos primeros no hacen nada mientras PROSPECTING_ENABLED
--- no sea "true". El envío solo en horario laboral de Latinoamérica (13–23 UTC, lunes a viernes).
+-- Motor de prospección (D-18). Obedecen el interruptor de /admin/prospeccion (apagado por
+-- defecto). El envío solo en horario laboral de Latinoamérica (13–23 UTC, lunes a viernes).
 select cron.schedule('iaeva-prospect-discover',        '15 6 * * *',          $$select iaeva_cron.call('prospect-discover', 300000)$$);
 select cron.schedule('iaeva-prospect-send',            '*/10 13-23 * * 1-5',  $$select iaeva_cron.call('prospect-send', 300000)$$);
 select cron.schedule('iaeva-trial-activation',         '20 * * * *',          $$select iaeva_cron.call('trial-activation')$$);

@@ -1,10 +1,10 @@
 /** Dependencias reales del ciclo de envío (Prisma + Resend + OpenAI). */
 import { Resend } from 'resend';
 import { prisma } from '@/lib/db';
-import { enabledCountries } from './config';
+import { autoPause, type ControlState } from './control-store';
 import { prospectLlm } from './llm';
 import type { SendDeps } from './send';
-import { budgetUsd, monthSpend } from './spend';
+import { monthSpend } from './spend';
 import { loadSuppression } from './suppression';
 import { signUnsubscribe } from './unsubscribe-token';
 import { SEED_VARIANTS } from './variants';
@@ -28,7 +28,7 @@ export async function ensureVariants(): Promise<void> {
   }
 }
 
-export async function realSendDeps(): Promise<SendDeps> {
+export async function realSendDeps(control: ControlState): Promise<SendDeps> {
   await ensureVariants();
   const first = await prisma.prospectMessage.findFirst({
     where: { direction: 'OUT', sentAt: { not: null } },
@@ -38,8 +38,10 @@ export async function realSendDeps(): Promise<SendDeps> {
   const resend = new Resend(process.env.RESEND_API_KEY);
 
   return {
-    enabledCountries: enabledCountries(),
-    budgetUsd: budgetUsd(),
+    enabledCountries: control.countries,
+    budgetUsd: control.monthlyBudgetUsd,
+    dailyCapMax: control.dailyCapMax,
+    onAutoPause: autoPause,
     startedAt: first?.sentAt ?? new Date(),
     monthSpend,
     last24h: async (now) => {
@@ -62,7 +64,7 @@ export async function realSendDeps(): Promise<SendDeps> {
         // no ocupan los puestos del cupo diario.
         where: {
           status: { in: ['QUEUED', 'IN_SEQUENCE'] }, nextSendAt: { lte: now },
-          email: { not: null }, country: { in: enabledCountries() },
+          email: { not: null }, country: { in: control.countries },
         },
         orderBy: [{ score: 'desc' }, { discoveredAt: 'asc' }],
         take: limit,
