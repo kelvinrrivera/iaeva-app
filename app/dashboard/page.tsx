@@ -49,6 +49,11 @@ export default function DashboardPage() {
                     fetch("/api/dashboard/upcoming"),
                     fetch("/api/shop"),
                 ]);
+                // D1: el Resumen (con ingresos) no es del profesional; su portada es la Agenda.
+                if (statsRes.status === 403) {
+                    window.location.replace("/dashboard/calendar");
+                    return;
+                }
                 setStats(await statsRes.json());
                 setUpcoming(await upcomingRes.json());
                 const shop = await shopRes.json();

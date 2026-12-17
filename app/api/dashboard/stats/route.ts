@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { zonedDate, zonedTimeToInstant } from "@/lib/time/zoned";
 import { buildActivitySeries } from "@/lib/dashboard/activity-series";
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 export async function GET(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    // D1: el Resumen (con ingresos) es de dueño y responsable, igual que en el menú.
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const shopId = authUser.shopId;
 
@@ -109,6 +110,6 @@ export async function GET(request: Request) {
             console.error("Dashboard Stats Error:", error);
             return NextResponse.json({ error: "Failed to fetch dashboard stats" }, { status: 500 });
         }
-    }, request as any);
+    }, request as any, ['ORG_ADMIN', 'SUPER_ADMIN', 'TEAM_LEADER']);
 }
 

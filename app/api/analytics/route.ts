@@ -8,6 +8,11 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
 
+    // D1: Analíticas (con ingresos) es de dueño y responsable, igual que en el menú.
+    if (!user.role || !['ORG_ADMIN', 'SUPER_ADMIN', 'TEAM_LEADER'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     if (!user.shopId) {
       return NextResponse.json(
         { error: 'No shop selected' },

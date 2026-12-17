@@ -12,13 +12,14 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { withAuthAndRole, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { db } from '@/lib/database';
 import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, format, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 export async function GET(request: NextRequest) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    // D1: Finanzas es del dueño, igual que en el menú.
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const shopId = authUser.shopId;
             if (!shopId) {
@@ -164,5 +165,5 @@ export async function GET(request: NextRequest) {
             console.error('[Finance Summary]', error);
             return NextResponse.json({ error: "Internal server error" }, { status: 500 });
         }
-    }, request as any);
+    }, request as any, ['ORG_ADMIN', 'SUPER_ADMIN']);
 }
