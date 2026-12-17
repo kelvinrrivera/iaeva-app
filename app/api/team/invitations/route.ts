@@ -1,107 +1,122 @@
+/**
+ * GET  /api/team/invitations — invitaciones sin aceptar de la clínica activa, con su
+ *                              enlace y los canales por los que se pueden enviar.
+ * POST /api/team/invitations — crea una invitación (nombre, rol y teléfono o email).
+ *
+ * Solo el administrador de la clínica. El envío va aparte (…/[id]/send): primero se crea
+ * la invitación y luego la clínica elige el canal entre los disponibles.
+ */
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
 import { z } from "zod";
 import { db } from "@/lib/database";
-import { getProfileWithMembership } from "@/lib/auth-utils";
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
-import { sendInvitationEmail } from "@/lib/email";
+import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { normalizePhone } from "@/lib/phone";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import {
+    generateInvitationCode,
+    loadShopChannelFlags,
+    professionalSeatAvailable,
+} from "@/lib/team/invitation-service";
+import { INVITABLE_ROLES, INVITATION_TTL_HOURS } from "@/lib/team/invitation-shared";
+import { serializeInvitation } from "@/lib/team/invitation-serialize";
+import { appBaseUrl } from "@/lib/team/app-url";
 
-const invitationSchema = z.object({
-    role: z.enum(["PROFESSIONAL", "ORG_ADMIN"]).optional().default("PROFESSIONAL"),
-    email: z.string().email().max(255).optional().nullable(),
+const MANAGERS = ["SUPER_ADMIN", "ORG_ADMIN"] as const;
+
+const createSchema = z.object({
+    name: z.string().trim().min(2, "Escribe el nombre").max(120),
+    role: z.enum(INVITABLE_ROLES).default("PROFESSIONAL"),
+    phone: z.string().trim().max(32).optional().nullable(),
+    email: z.string().trim().toLowerCase().email("Email no válido").max(255).optional().nullable().or(z.literal("")),
 });
 
-const INVITATION_TTL_HOURS = 72;
-
 export async function GET(request: Request) {
-    return withAuth(async (_authUser: AuthenticatedUser) => {
-        try {
-            const profile = await getProfileWithMembership();
-            const membership = profile?.memberships[0];
-
-            if (!membership || !["SUPER_ADMIN", "ORG_ADMIN"].includes(membership.role)) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-            }
-
-            const invitations = await db.invitation.findMany({
-                where: {
-                    shopId: membership.shopId,
-                    isUsed: false,
-                    expiresAt: { gt: new Date() },
-                },
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
+        const shopId = authUser.shopId!;
+        const [rows, flags, shop] = await Promise.all([
+            db.invitation.findMany({
+                where: { shopId, isUsed: false, revokedAt: null },
                 orderBy: { createdAt: "desc" },
-            });
-
-            return NextResponse.json(invitations);
-        } catch (error: any) {
-            console.error("List Invitations Error:", error);
-            return NextResponse.json({ error: "Failed to list invitations" }, { status: 500 });
-        }
-    }, request as any);
+                take: 100,
+            }),
+            loadShopChannelFlags(db, shopId),
+            db.shop.findUnique({ where: { id: shopId }, select: { name: true } }),
+        ]);
+        const base = appBaseUrl(request);
+        return NextResponse.json({
+            shopName: shop?.name ?? "",
+            invitations: rows.map((r) => serializeInvitation(r, base, flags)),
+        });
+    }, request as any, [...MANAGERS]);
 }
 
-/**
- * POST /api/team/invitations — Create a new invitation code.
- * ORG_ADMIN or SUPER_ADMIN only.
- */
 export async function POST(request: Request) {
-    return withAuth(async (_authUser: AuthenticatedUser) => {
-        try {
-            const profile = await getProfileWithMembership();
-            const membership = profile?.memberships[0];
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
+        const shopId = authUser.shopId!;
+        const rl = await checkRateLimit(`team-invite:${shopId}`, "auth");
+        if (!rl.success) return rateLimitResponse();
 
-            if (!membership || !["SUPER_ADMIN", "ORG_ADMIN"].includes(membership.role)) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-            }
+        const body = await request.json().catch(() => null);
+        const parsed = createSchema.safeParse(body ?? {});
+        if (!parsed.success) {
+            const first = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
+            return NextResponse.json({ error: first || "Datos no válidos" }, { status: 400 });
+        }
+        const { name, role } = parsed.data;
+        const email = parsed.data.email || null;
 
-            const body = await request.json().catch(() => ({}));
-            const parsed = invitationSchema.safeParse(body);
+        const shop = await db.shop.findUnique({ where: { id: shopId }, select: { name: true, plan: true, country: true } });
+        if (!shop) return NextResponse.json({ error: "Clínica no encontrada" }, { status: 404 });
 
-            if (!parsed.success) {
+        let phone: string | null = null;
+        if (parsed.data.phone) {
+            phone = normalizePhone(parsed.data.phone, shop.country);
+            if (!phone) return NextResponse.json({ error: "Teléfono no válido" }, { status: 400 });
+        }
+
+        if (role === "PROFESSIONAL" && !(await professionalSeatAvailable(db, shopId, shop.plan))) {
+            return NextResponse.json(
+                { error: "Tu plan no admite más profesionales. Amplíalo en Planes para invitar a más." },
+                { status: 403 },
+            );
+        }
+
+        if (email) {
+            const member = await db.membership.findFirst({ where: { shopId, user: { email } }, select: { id: true } });
+            if (member) return NextResponse.json({ error: "Esa persona ya forma parte del equipo." }, { status: 409 });
+        }
+
+        const contact = [phone ? { phone } : null, email ? { email } : null].filter(Boolean) as object[];
+        if (contact.length) {
+            const dup = await db.invitation.findFirst({
+                where: { shopId, isUsed: false, revokedAt: null, expiresAt: { gt: new Date() }, OR: contact },
+                select: { id: true },
+            });
+            if (dup) {
                 return NextResponse.json(
-                    { error: "Invalid input", details: parsed.error.flatten().fieldErrors },
-                    { status: 400 }
+                    { error: "Ya hay una invitación pendiente para esa persona. Reenvíala desde la lista." },
+                    { status: 409 },
                 );
             }
-
-            const { role, email } = parsed.data;
-
-            const { canAddProfessional } = await import('@/lib/plan-enforcement');
-            const limitCheck = await canAddProfessional(membership.shopId);
-            if (!limitCheck.allowed) {
-                return NextResponse.json({ error: limitCheck.reason }, { status: 403 });
-            }
-
-            const code = "BIA-" + randomBytes(4).toString('hex').toUpperCase();
-            const expiresAt = new Date(Date.now() + INVITATION_TTL_HOURS * 60 * 60 * 1000);
-
-            const invitation = await db.invitation.create({
-                data: {
-                    code,
-                    shopId: membership.shopId,
-                    role,
-                    email: email || null,
-                    expiresAt,
-                }
-            });
-
-            // Fire-and-forget: send invitation email if an address was provided
-            if (invitation.email) {
-                const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://iaeva.com';
-                const inviteLink = `${appUrl}/invitacion?code=${invitation.code}`;
-                const shopName = (membership as any).shop?.name ?? 'tu negocio';
-                sendInvitationEmail({
-                    to: invitation.email,
-                    inviteLink,
-                    shopName,
-                    role: invitation.role,
-                }).catch((err) => console.error('[invitations] Email send error:', err));
-            }
-
-            return NextResponse.json(invitation, { status: 201 });
-        } catch (error: any) {
-            console.error("Create Invitation Error:", error);
-            return NextResponse.json({ error: "Failed to create invitation" }, { status: 500 });
         }
-    }, request as any);
+
+        const invitation = await db.invitation.create({
+            data: {
+                code: generateInvitationCode(),
+                shopId,
+                role,
+                name,
+                phone,
+                email,
+                invitedById: authUser.id,
+                expiresAt: new Date(Date.now() + INVITATION_TTL_HOURS * 3600 * 1000),
+            },
+        });
+
+        const flags = await loadShopChannelFlags(db, shopId);
+        return NextResponse.json(
+            { shopName: shop.name, invitation: serializeInvitation(invitation, appBaseUrl(request), flags) },
+            { status: 201 },
+        );
+    }, request as any, [...MANAGERS]);
 }

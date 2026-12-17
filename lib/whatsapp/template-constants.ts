@@ -22,4 +22,5 @@ export const PURPOSE_LABELS: Record<string, string> = {
   owner_weekly_value: 'Resumen semanal al dueño',
   appointment_confirm_request: 'Petición de confirmación',
   recall_due: 'Aviso de revisión periódica',
+  team_invitation: 'Invitación al equipo',
 };

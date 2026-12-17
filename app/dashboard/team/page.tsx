@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { formatPhoneDisplay, phoneExample } from "@/lib/phone";
+import { formatPhoneDisplay } from "@/lib/phone";
+import InviteMemberModal from "@/components/team/InviteMemberModal";
+import PendingInvitations from "@/components/team/PendingInvitations";
 import { useShopCountry } from "@/hooks/useShopCountry";
 import {
     Users,
@@ -12,9 +14,6 @@ import {
     Trash2,
     Loader2,
     Search,
-    Building,
-    Phone,
-    X
 } from "lucide-react";
 
 type Member = {
@@ -46,11 +45,7 @@ export default function TeamPage() {
     const [planName, setPlanName] = useState<string>("TEAM");
     const [maxProfessionals, setMaxProfessionals] = useState<number>(1);
 
-    // Add member form state
-    const [newName, setNewName] = useState("");
-    const [newPhone, setNewPhone] = useState("");
-    const [newRole, setNewRole] = useState<"PROFESSIONAL" | "TEAM_LEADER">("PROFESSIONAL");
-    const [adding, setAdding] = useState(false);
+    const [invitesKey, setInvitesKey] = useState(0);
     // E2E-M9: el responsable de equipo ve la lista, pero solo el dueño la gestiona.
     const [canManage, setCanManage] = useState(false);
 
@@ -96,44 +91,6 @@ export default function TeamPage() {
     const atProfessionalLimit =
         maxProfessionals !== Infinity && professionalCount >= maxProfessionals;
     const canAdd = !atProfessionalLimit || planName === "BUSINESS";
-
-    const handleAddMember = async () => {
-        if (!newName.trim() || !newPhone.trim()) {
-            setAddError("Nombre y telefono son requeridos");
-            return;
-        }
-
-        const digits = newPhone.replace(/\D/g, "");
-        if (digits.length < 10) {
-            setAddError("Numero de telefono invalido (minimo 10 digitos)");
-            return;
-        }
-
-        setAdding(true);
-        setAddError(null);
-        try {
-            const res = await fetch("/api/team/members", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify({ name: newName.trim(), phone: newPhone.trim(), role: newRole }),
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                setAddError(data.error || "Error al añadir miembro");
-                return;
-            }
-            setShowAddModal(false);
-            setNewName("");
-            setNewPhone("");
-            setNewRole("PROFESSIONAL");
-            await fetchMembers();
-        } catch {
-            setAddError("Error de conexion. Intentalo de nuevo.");
-        } finally {
-            setAdding(false);
-        }
-    };
 
     const updateRole = async (memberId: string, newRoleVal: string) => {
         setUpdatingId(memberId);
@@ -193,7 +150,7 @@ export default function TeamPage() {
                 <div>
                     <h1 className="text-2xl font-black text-charcoal">Gestion de Equipo</h1>
                     <p className="text-gray-500 mt-2 font-medium">
-                        Añade miembros con su numero de telefono. Al iniciar sesion con ese numero, entraran directamente a tu negocio.
+                        Invita a tu equipo con un enlace por WhatsApp o email. Cada persona crea su acceso y entra directamente en tu clínica.
                     </p>
                 </div>
                 {canManage && <div className="flex flex-col items-end gap-2">
@@ -212,7 +169,7 @@ export default function TeamPage() {
                         }}
                         className="flex items-center gap-2 bg-charcoal hover:bg-black text-white px-6 py-3 rounded-xl font-black text-sm transition-all shadow-lg active:scale-95"
                     >
-                        <UserPlus className="h-4 w-4" /> Añadir Miembro
+                        <UserPlus className="h-4 w-4" /> Invitar al equipo
                     </button>
                     {!canAdd && planName !== "SOLO" && (
                         <p className="text-xs text-gray-400 font-medium">
@@ -302,7 +259,7 @@ export default function TeamPage() {
                                                     <div>
                                                         <span className="block font-bold text-charcoal">{member.user.name || "Sin nombre"}</span>
                                                         {member.user.id.startsWith("pending_") && (
-                                                            <span className="text-[10px] font-bold text-amber-500 uppercase">Pendiente de inicio de sesion</span>
+                                                            <span className="text-[10px] font-bold text-amber-500 uppercase">Sin acceso: invítalo de nuevo</span>
                                                         )}
                                                     </div>
                                                 </div>
@@ -350,88 +307,16 @@ export default function TeamPage() {
                 </div>
             </div>
 
-            {/* Add Member Modal */}
+            {canManage && <PendingInvitations refreshKey={invitesKey} />}
+
             {showAddModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-charcoal/40 backdrop-blur-sm">
-                    <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl border border-gray-100">
-                        <div className="flex items-center justify-between mb-6">
-                            <h2 className="text-xl font-black text-charcoal">Añadir Miembro</h2>
-                            <button
-                                onClick={() => { setShowAddModal(false); setAddError(null); }}
-                                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-all"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        <p className="text-sm text-gray-500 mb-6">
-                            Registra al miembro con su numero de telefono. Cuando inicie sesion con ese numero, entrara directamente a tu negocio.
-                        </p>
-
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nombre *</label>
-                                <input
-                                    type="text"
-                                    value={newName}
-                                    onChange={(e) => setNewName(e.target.value)}
-                                    placeholder="Ej: Carlos Rodriguez"
-                                    className="w-full mt-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal transition-all"
-                                    autoFocus
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Telefono *</label>
-                                <div className="relative mt-1">
-                                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                    <input
-                                        type="tel"
-                                        value={newPhone}
-                                        onChange={(e) => setNewPhone(e.target.value)}
-                                        placeholder={phoneExample(shopCountry)}
-                                        className="w-full px-4 py-3 pl-10 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal transition-all"
-                                    />
-                                </div>
-                                <p className="mt-1 text-[11px] text-gray-400">
-                                    El numero con el que esta persona iniciara sesion
-                                </p>
-                            </div>
-
-                            <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Rol</label>
-                                <select
-                                    value={newRole}
-                                    onChange={(e) => setNewRole(e.target.value as any)}
-                                    className="w-full mt-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal transition-all"
-                                >
-                                    <option value="PROFESSIONAL">Profesional (dentista, terapeuta...)</option>
-                                    <option value="TEAM_LEADER">Lider de Equipo</option>
-                                </select>
-                            </div>
-
-                            {addError && (
-                                <div className="p-3 bg-red-50 border border-red-200 rounded-xl">
-                                    <p className="text-sm font-semibold text-red-600">{addError}</p>
-                                </div>
-                            )}
-
-                            <button
-                                onClick={handleAddMember}
-                                disabled={adding}
-                                className="w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-black text-white py-3 rounded-xl font-black text-sm transition-all disabled:opacity-50 mt-2"
-                            >
-                                {adding ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                    <>
-                                        <UserPlus className="h-4 w-4" /> Añadir al Equipo
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <InviteMemberModal
+                    shopCountry={shopCountry}
+                    onClose={(changed) => {
+                        setShowAddModal(false);
+                        if (changed) setInvitesKey((k) => k + 1);
+                    }}
+                />
             )}
         </div>
     );

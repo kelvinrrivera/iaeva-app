@@ -6,7 +6,7 @@
 import { Resend } from 'resend';
 import { redactEmail } from '@/lib/privacy/redaction';
 
-const FROM = 'IAEVA <no-reply@iaeva.com>';
+const FROM = process.env.TRANSACTIONAL_EMAIL_FROM?.trim() || 'IAEVA <no-reply@iaeva.com>';
 
 function getResend(): Resend | null {
   const apiKey = process.env.RESEND_API_KEY;
@@ -22,14 +22,16 @@ export async function sendInvitationEmail(params: {
   inviteLink: string;
   shopName: string;
   role: string;
-}): Promise<void> {
+}): Promise<{ ok: boolean; error?: string }> {
   const resend = getResend();
-  if (!resend) return;
+  if (!resend) return { ok: false, error: 'email_not_configured' };
 
-  const { to, inviteLink, shopName, role } = params;
+  const { to, inviteLink } = params;
+  const shopName = escapeHtml(params.shopName);
+  const role = params.role;
 
   const roleLabel =
-    role === 'ORG_ADMIN' ? 'Administrador' : 'Profesional';
+    role === 'ORG_ADMIN' ? 'Administrador' : role === 'TEAM_LEADER' ? 'Líder de equipo' : 'Profesional';
 
   const html = `
 <!DOCTYPE html>
@@ -51,7 +53,7 @@ export async function sendInvitationEmail(params: {
               Hola, te han invitado a unirte a <strong>${shopName}</strong> en IAEVA como <strong>${roleLabel}</strong>.
             </p>
             <p style="color:#555;font-size:15px;line-height:1.6;margin:0 0 24px;">
-              Haz clic en el botón de abajo para aceptar la invitación. El enlace expira en 72 horas.
+              Pulsa el botón para crear tu acceso. El enlace caduca en 72 horas.
             </p>
             <a href="${inviteLink}"
                style="display:inline-block;background:#0D9488;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:15px;font-weight:bold;">
@@ -75,15 +77,21 @@ export async function sendInvitationEmail(params: {
   `.trim();
 
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: FROM,
       to,
-      subject: `Invitación para unirte a ${shopName} en IAEVA`,
+      subject: `Invitación para unirte a ${params.shopName} en IAEVA`,
       html,
     });
+    if (error) {
+      console.error('[email] Invitation email rejected:', error.message);
+      return { ok: false, error: error.message };
+    }
     console.log(`[email] Invitation email sent to ${redactEmail(to)}`);
-  } catch (err) {
+    return { ok: true };
+  } catch (err: any) {
     console.error('[email] Failed to send invitation email:', err);
+    return { ok: false, error: err?.message ?? 'send_failed' };
   }
 }
 

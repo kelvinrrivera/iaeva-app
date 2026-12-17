@@ -221,6 +221,12 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': '23', '2': 'RD$ 41,500', '3': '9', '4': '3' },
     },
     {
+      // Alta de un miembro del equipo: la manda la clínica a su propio personal.
+      name: `invitacion_equipo_${slug}`, category: 'UTILITY', purpose: 'team_invitation',
+      bodyText: `Hola, {{1}}. Te invitaron a unirte al equipo de ${safeName} en IAEVA. Abre este enlace para crear tu acceso: {{2}} El enlace caduca en 72 horas.`,
+      variables: { '1': 'Carlos', '2': 'https://app.iaeva.com/invitacion/Xb7kQ2mN9pLr4tVw' },
+    },
+    {
       name: `resumen_manana_${slug}`, category: 'UTILITY', purpose: 'owner_morning_digest',
       bodyText: `Buenos días. Hoy en ${safeName} hay {{1}} citas confirmadas. La primera es a las {{2}} y la última a las {{3}}. Que tengas un buen día.`,
       variables: { '1': '12', '2': '8:00 a. m.', '3': '5:30 p. m.' },

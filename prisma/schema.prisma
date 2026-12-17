@@ -761,7 +761,20 @@ model Invitation {
   isUsed    Boolean   @default(false)
   expiresAt DateTime?
 
+  /// Nombre y teléfono del invitado: con ellos se ofrece el envío por WhatsApp.
+  name             String?
+  phone            String?
+  invitedById      String?
+  /// Último canal por el que se envió: link, whatsapp_manual, whatsapp_auto o email.
+  lastChannel      String?
+  lastSentAt       DateTime?
+  revokedAt        DateTime?
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+
   shop Shop @relation(fields: [shopId], references: [id])
+
+  @@index([shopId, isUsed])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
