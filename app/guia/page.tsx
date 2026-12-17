@@ -696,7 +696,7 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Quién paga los mensajes de WhatsApp?</h3>
-                  <p>Meta los factura directamente a tu cuenta de WhatsApp Business, según su tarifa de cada país; IAEVA no añade ningún recargo. Cada plan fija cuántos mensajes puede enviar IAEVA al mes: {PLAN_IDS.map(id => `${PLAN_CATALOG[id].maxWhatsAppMessages.toLocaleString('es-ES')} en ${PLAN_CATALOG[id].name}`).join(', ')}. Si necesitas más, escríbenos.</p>
+                  <p>Meta los factura directamente a tu cuenta de WhatsApp Business, según su tarifa de cada país; IAEVA no añade ningún recargo. Cada plan fija cuántos mensajes puede enviar IAEVA al mes: {PLAN_IDS.map(id => `${String(PLAN_CATALOG[id].maxWhatsAppMessages).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} en ${PLAN_CATALOG[id].name}`).join(', ')}. Si necesitas más, escríbenos.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Qué pasa si Meta rechaza una plantilla?</h3>
