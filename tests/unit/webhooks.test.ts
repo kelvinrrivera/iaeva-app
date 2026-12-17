@@ -245,11 +245,13 @@ describe('Meta WhatsApp Webhook', () => {
 
       vi.mocked(checkRateLimit).mockResolvedValueOnce({ success: false, remaining: 0 });
 
-      const body = { object: 'whatsapp_business_account' };
+      // E2E-M11: una petición firmada se limita por número de WhatsApp.
+      const body = { object: 'whatsapp_business_account', entry: [{ id: 'W1', changes: [{ value: { metadata: { phone_number_id: 'P1' } } }] }] };
       const request = createSignedRequest(body);
 
       const response = await POST(request);
       expect(response.status).toBe(429);
+      expect(checkRateLimit).toHaveBeenCalledWith('P1', 'webhookNumber');
     });
   });
 });

@@ -11,7 +11,7 @@
  * Meta Documentation: https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
 import { processInboundMessage, type InboundOutcome } from '@/lib/whatsapp/inbound-processor';
@@ -80,19 +80,26 @@ export const maxDuration = 60;
  */
 export async function POST(request: NextRequest) {
   try {
-    const ip = extractIP(request);
-    const { success } = await checkRateLimit(ip, 'webhook');
-    if (!success) return rateLimitResponse();
-
     const rawBody = await request.text();
 
+    // E2E-M11: el límite por IP frenaba a Meta, que envía desde pocas IPs. Las peticiones
+    // sin firma válida se limitan por IP (frena el ruido); las firmadas, por número.
     const signature = request.headers.get('x-hub-signature-256');
     if (!verifyWebhookSignature(rawBody, signature)) {
+      const { success } = await checkRateLimit(extractIP(request), 'webhook');
+      if (!success) return rateLimitResponse();
       log.warn('[Meta] Invalid webhook signature');
       return new NextResponse('Unauthorized', { status: 401 });
     }
 
     const body = JSON.parse(rawBody);
+
+    const numberKey: string | undefined =
+      body?.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id ?? body?.entry?.[0]?.id;
+    if (numberKey) {
+      const { success } = await checkRateLimit(String(numberKey), 'webhookNumber');
+      if (!success) return rateLimitResponse();
+    }
 
     if (body.object !== 'whatsapp_business_account') {
       return NextResponse.json({ error: 'Not a WhatsApp event' }, { status: 404 });
@@ -375,32 +382,35 @@ async function handleIncoming(value: any): Promise<NextResponse> {
     eventId = recorded.id;
   }
 
-  // T15: el procesamiento se cierra siempre sobre el evento.
-  //
-  // Éxito → `processed` (y se borra el contenido). Excepción → vuelve a `pending` y lo
-  // reintenta el cron. Si la función muere aquí dentro, el lease caduca y el cron también
-  // lo recupera. Antes el evento se quedaba `pending` para siempre y, si la función moría,
-  // el mensaje se perdía: el reintento de Meta se descartaba por duplicado.
+  // E2E-M6: el evento ya está guardado y reclamado por esta función (lease de 2 min), así
+  // que se responde 200 a Meta al momento y el agente trabaja después con `after()`.
+  // Antes la respuesta esperaba al modelo: la latencia era la del LLM y, al saturarse,
+  // Meta reintentaba. Si la función muere a medias, el lease caduca y el cron lo recupera.
+  after(() => processRecordedEvent(value, shopForDedup.id, eventId));
+  return NextResponse.json({ success: true, queued: true });
+}
+
+/**
+ * T15: el procesamiento se cierra siempre sobre el evento.
+ *
+ * Éxito → `processed` (y se borra el contenido). Excepción → vuelve a `pending` y lo
+ * reintenta el cron. Si la función muere aquí dentro, el lease caduca y el cron también
+ * lo recupera.
+ */
+async function processRecordedEvent(value: any, shopId: string, eventId: string): Promise<void> {
   const { completeInboundEvent, failInboundEvent } = await import('@/lib/messaging/inbox');
-  let outcome: InboundOutcome;
   try {
-    outcome = await processInboundMessage(value, shopForDedup.id);
+    await processInboundMessage(value, shopId);
   } catch (error: any) {
-    log.error('[Meta] Fallo al procesar — queda para reintento', {
-      error: error?.message, shopId: shopForDedup.id,
-    });
+    log.error('[Meta] Fallo al procesar — queda para reintento', { error: error?.message, shopId });
     await failInboundEvent(db, eventId, error?.message ?? String(error)).catch((e) =>
       log.error('[Meta] No se pudo marcar el fallo del evento', { error: e?.message }),
     );
-    // 200: el evento está guardado y el cron lo reintentará. Un 500 solo provocaría un
-    // reintento de Meta que se descartaría por duplicado.
-    return NextResponse.json({ success: false, retrying: true });
+    return;
   }
-
   await completeInboundEvent(db, eventId).catch((e) =>
     log.error('[Meta] No se pudo cerrar el evento', { error: e?.message }),
   );
-  return outcomeResponse(outcome);
 }
 
 function outcomeResponse(outcome: InboundOutcome): NextResponse {

@@ -92,7 +92,8 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
 
 /** Rate limit presets (requests per minute) */
 export const RATE_LIMITS = {
-  webhook: 120,    // WhatsApp/Twilio webhooks — high volume
+  webhook: 120,    // WhatsApp/Twilio webhooks — high volume (por IP, solo sin firma válida en Meta)
+  webhookNumber: 600, // Meta con firma válida, por número de WhatsApp (E2E-M11)
   api: 30,         // General API routes
   auth: 10,        // Login/signup — strict
   appointment: 15, // Booking endpoints

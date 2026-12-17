@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+// E2E-M6: el webhook responde y procesa con after(); aquí se ejecuta y se espera.
+const deferred: Promise<unknown>[] = [];
+vi.mock('next/server', async (orig) => ({ ...(await orig() as any), after: (cb: () => unknown) => { deferred.push(Promise.resolve().then(cb)); } }));
+const flushAfter = async () => { while (deferred.length) await deferred.shift(); };
+
 vi.mock('@/lib/database', () => ({
   db: {
     shop: { findFirst: vi.fn(), findUniqueOrThrow: vi.fn() },
@@ -99,6 +104,7 @@ describe('webhook POST', () => {
       }],
     };
     const res = await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
     expect(chatbot.handleMessage).toHaveBeenCalled();
     expect(botControl.markHumanTakeover).not.toHaveBeenCalled();
@@ -118,6 +124,7 @@ describe('webhook POST', () => {
       } }] }],
     };
     const res = await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
     expect(db.whatsAppConversation.upsert).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ conversationId: 'conv-nueva', body: 'Hola' }));
@@ -142,6 +149,7 @@ describe('webhook POST', () => {
       }],
     };
     const res = await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
     expect(chatbot.handleMessage).not.toHaveBeenCalled();
     expect(botControl.markHumanTakeover).toHaveBeenCalledWith('S1', '18099990000', 'manual_reply');
@@ -164,6 +172,7 @@ describe('webhook POST', () => {
       }],
     };
     await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(botControl.markHumanTakeover).toHaveBeenCalledTimes(2);
     expect(botControl.markHumanTakeover).toHaveBeenNthCalledWith(1, 'S1', '18099990001', 'manual_reply');
     expect(botControl.markHumanTakeover).toHaveBeenNthCalledWith(2, 'S1', '18099990002', 'manual_reply');
@@ -183,6 +192,7 @@ describe('webhook POST', () => {
       }],
     };
     const res = await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
     expect(chatbot.handleMessage).not.toHaveBeenCalled();
     expect(botControl.markHumanTakeover).not.toHaveBeenCalled();
@@ -196,6 +206,7 @@ describe('webhook POST', () => {
       body: raw,
     });
     const res = await POST(req as any);
+    await flushAfter();
     expect(res.status).toBe(401);
   });
 
@@ -215,6 +226,7 @@ describe('webhook POST', () => {
       }],
     };
     const res = await POST(signedRequest(payload) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
     expect(chatbot.handleMessage).not.toHaveBeenCalled();
   });
@@ -238,6 +250,7 @@ describe('webhook POST', () => {
 
   it('registra el evento reclamado por el webhook y con su contenido', async () => {
     await POST(signedRequest(textPayload()) as any);
+    await flushAfter();
     const data = vi.mocked(db.inboundEvent.create).mock.calls[0][0].data as any;
     expect(data.status).toBe('leased');
     expect(data.leaseOwner).toBe('webhook');
@@ -246,6 +259,7 @@ describe('webhook POST', () => {
 
   it('al responder, marca el evento como procesado y borra su contenido', async () => {
     await POST(signedRequest(textPayload()) as any);
+    await flushAfter();
     const update = vi.mocked(db.inboundEvent.update).mock.calls.at(-1)![0] as any;
     expect(update.where).toEqual({ id: 'evt_1' });
     expect(update.data.status).toBe('processed');
@@ -258,6 +272,7 @@ describe('webhook POST', () => {
     vi.mocked(db.shop.findUniqueOrThrow).mockRejectedValueOnce(new Error('base caída'));
 
     const res = await POST(signedRequest(textPayload()) as any);
+    await flushAfter();
     expect(res.status).toBe(200);
 
     const update = vi.mocked(db.inboundEvent.update).mock.calls.at(-1)![0] as any;
@@ -271,6 +286,7 @@ describe('webhook POST', () => {
       .mockResolvedValueOnce({ id: 'evt_1', status: 'processed' } as any);
 
     await POST(signedRequest(textPayload()) as any);
+    await flushAfter();
     expect(chatbot.handleMessage).not.toHaveBeenCalled();
     expect(db.inboundEvent.update).not.toHaveBeenCalled();
   });
