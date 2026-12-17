@@ -171,7 +171,43 @@ export async function POST(request: NextRequest) {
           subscription.metadata?.shopId
         );
 
-        if (shopId && subscription.cancel_at_period_end) {
+        if (!shopId) {
+          console.warn(`customer.subscription.updated: no shop for sub ${subscription.id}`);
+          break;
+        }
+
+        // Antes solo se registraba en el log: un cambio de plan desde el portal, el paso de
+        // prueba a activa o una suscripción `unpaid` no llegaban a la clínica.
+        // Un evento anterior al estado vigente no lo revierte (T13).
+        const order = await shouldProcessEvent(prisma, event, shopId);
+        if (!order.process) {
+          console.log(`[stripe] subscription.updated omitido (${order.reason}): ${order.detail}`);
+          break;
+        }
+
+        const status = String(subscription.status ?? '');
+        const internal = mapSubscriptionStatus(status);
+        if (internal === 'unknown') {
+          // Un estado que Stripe añada en el futuro no se interpreta (mismo criterio que
+          // `assessSubscription`).
+          console.warn(`[stripe] subscription.updated con estado no reconocido: ${status}`);
+          break;
+        }
+
+        const price = subscription.items?.data?.[0]?.price;
+        const matched = price?.id ? getPlanFromPriceId(price.id, price.metadata) : null;
+
+        await prisma.shop.update({
+          where: { id: shopId },
+          data: {
+            subscriptionStatus: internal,
+            ...(matched ? { plan: matched.plan as Plan } : {}),
+            trialEnd: subscription.trial_end ? new Date(subscription.trial_end * 1000) : null,
+            subscriptionSyncedAt: new Date(event.created * 1000),
+          },
+        });
+
+        if (subscription.cancel_at_period_end) {
           console.log(`Shop ${shopId} subscription will be cancelled at period end`);
         }
         break;
