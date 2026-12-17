@@ -195,6 +195,27 @@ async function ensureProduct(stripe: Stripe, plan: PlanName): Promise<string> {
 }
 
 /**
+ * Euros para España (2026-12-17): cada precio lleva también su importe en EUR con la
+ * misma cifra (39 USD y 39 €). Es el mismo Price con varias monedas, así que la
+ * `lookup_key`, el plan que lee el webhook y el cupón de fundador (porcentaje) no cambian;
+ * el Checkout de una clínica española pide `currency: 'eur'`.
+ */
+async function ensureEurOption(stripe: Stripe, priceId: string, unitAmount: number, label: string): Promise<void> {
+  const price = await stripe.prices.retrieve(priceId, { expand: ['currency_options'] });
+  const current = price.currency_options?.eur?.unit_amount;
+  if (current === unitAmount) {
+    console.log(`  price ${label}: EUR ${unitAmount / 100} ya configurado`);
+    return;
+  }
+  if (!APPLY) {
+    console.log(`  price ${label}: WOULD SET EUR ${unitAmount / 100} (ahora: ${current ?? 'sin EUR'})`);
+    return;
+  }
+  await stripe.prices.update(priceId, { currency_options: { eur: { unit_amount: unitAmount } } });
+  console.log(`  price ${label}: EUR ${unitAmount / 100} añadido`);
+}
+
+/**
  * Deja un precio activo con el importe exacto y le pone la `lookup_key` del plan y ciclo.
  *
  * Reutiliza cualquier precio activo del mismo plan e intervalo con ese importe (por los
@@ -229,14 +250,13 @@ async function ensurePrice(
   if (match) {
     if (match.lookup_key === lookupKey) {
       console.log(`  price ${plan}/${interval}: ${match.id} ($${unitAmount / 100}) ya tiene ${lookupKey}`);
-      return match.id;
-    }
-    if (!APPLY) {
+    } else if (!APPLY) {
       console.log(`  price ${plan}/${interval}: WOULD MOVE ${lookupKey} to ${match.id} ($${unitAmount / 100})`);
-      return match.id;
+    } else {
+      await stripe.prices.update(match.id, { lookup_key: lookupKey, transfer_lookup_key: true });
+      console.log(`  price ${plan}/${interval}: ${lookupKey} -> ${match.id} ($${unitAmount / 100})`);
     }
-    await stripe.prices.update(match.id, { lookup_key: lookupKey, transfer_lookup_key: true });
-    console.log(`  price ${plan}/${interval}: ${lookupKey} -> ${match.id} ($${unitAmount / 100})`);
+    await ensureEurOption(stripe, match.id, unitAmount, `${plan}/${interval}`);
     return match.id;
   }
 
@@ -249,6 +269,7 @@ async function ensurePrice(
     product: productId,
     currency: 'usd',
     unit_amount: unitAmount,
+    currency_options: { eur: { unit_amount: unitAmount } },
     recurring: { interval },
     lookup_key: lookupKey,
     transfer_lookup_key: true,

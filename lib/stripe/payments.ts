@@ -35,6 +35,11 @@ export interface CreateCheckoutSessionParams {
  * `managed_payments` existe en la API pero aún no en los tipos del SDK; tipado como `{}`
  * para poder pasarlo sin desactivar la comprobación del resto de parámetros.
  */
+/** Moneda de cobro: `eur` si la clínica trabaja en euros; si no, la del precio (USD). */
+export function billingCurrencyFor(shopCurrency: string | null | undefined): 'eur' | undefined {
+  return shopCurrency?.toUpperCase() === 'EUR' ? 'eur' : undefined;
+}
+
 const MANAGED_PAYMENTS_OFF = { managed_payments: { enabled: false } } as Record<never, never>;
 
 export async function createCheckoutSession(params: CreateCheckoutSessionParams): Promise<{
@@ -52,8 +57,14 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
   // a client-provided flag — we read straight from the DB.
   const shop = await prisma.shop.findUnique({
     where: { id: shopId },
-    select: { isFounder: true, founderDiscountPct: true, stripeCustomerId: true, stripeSubscriptionId: true },
+    select: { currency: true, isFounder: true, founderDiscountPct: true, stripeCustomerId: true, stripeSubscriptionId: true },
   });
+
+  // Los precios llevan también su importe en euros (misma cifra). Una clínica que trabaja
+  // en euros (España) paga en EUR; el resto, en la moneda por defecto del precio (USD).
+  // Se decide por la moneda de la clínica, la misma que usa la página de planes para
+  // mostrar el precio, para que lo mostrado y lo cobrado coincidan.
+  const currency = billingCurrencyFor(shop?.currency);
 
   // El cupón de fundador solo va en mensual. El anual ya regala 2 meses; sumar el 50 %
   // dejaría el año a 5 cuotas, y el 50 % mensual de fundador ya es mejor trato.
@@ -81,6 +92,7 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
       },
     ],
     mode: 'subscription',
+    ...(currency && { currency }),
     // La tarjeta se pide siempre, también con prueba: el cobro al terminarla es automático.
     payment_method_collection: 'always',
     success_url: successUrl,

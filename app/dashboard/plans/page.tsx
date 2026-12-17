@@ -60,7 +60,7 @@ const FAQ = [
   },
   {
     q: '¿Los precios incluyen impuestos?',
-    a: 'Los precios son en USD y no incluyen impuestos locales. El pago se procesa con Stripe. Pagando el año completo te llevas 2 meses gratis.',
+    a: 'Los precios son en USD (en euros si tu clínica está en España) y no incluyen impuestos locales. El pago se procesa con Stripe. Pagando el año completo te llevas 2 meses gratis.',
   },
   {
     q: '¿Qué pasa con mis datos si cancelo?',

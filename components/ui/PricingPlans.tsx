@@ -110,7 +110,12 @@ export default function PricingPlans({
   initialBillingCycle = 'monthly',
 }: PricingPlansProps) {
   const localCurrency = useShopCurrency();
-  const dopRate = useLocalRate(showDop, localCurrency, externalDopRate);
+  // Una clínica que trabaja en euros (España) paga en euros, con la misma cifra
+  // (lib/stripe/payments.ts: billingCurrencyFor). Sin equivalencia: el precio ya es suyo.
+  const payInEur = localCurrency === 'EUR';
+  const price = (n: number) => (payInEur ? `${usd(n)} €` : `$${usd(n)}`);
+  const unit = payInEur ? '' : ' USD';
+  const dopRate = useLocalRate(showDop && !payInEur, localCurrency, externalDopRate);
   const [billingCycle, setBillingCycleState] = useState<BillingCycle>(initialBillingCycle);
   const setBillingCycle = (c: BillingCycle) => {
     setBillingCycleState(c);
@@ -215,18 +220,18 @@ export default function PricingPlans({
                   <>
                     <div className="flex items-end gap-1 mb-0.5">
                       <span className={`text-3xl font-black ${darkCard ? 'text-white' : 'text-charcoal'}`}>
-                        ${usd(displayMonthly)}
+                        {price(displayMonthly)}
                       </span>
                       <span className={`text-sm mb-1 ${darkCard ? 'text-white/60' : 'text-gray-400'}`}>
-                        USD/mes
+                        {payInEur ? '/mes' : 'USD/mes'}
                       </span>
                     </div>
                     {isAnnual ? (
                       <p className={`text-[11px] -mt-0.5 mb-1 font-bold ${darkCard ? 'text-emerald-200' : 'text-emerald-600'}`}>
-                        ${usd(annualTotal)} USD al año: ahorras ${usd(getAnnualSavings(plan.usd))}
+                        {price(annualTotal)}{unit} al año: ahorras {price(getAnnualSavings(plan.usd))}
                       </p>
                     ) : (
-                      dopRate && (
+                      dopRate && !payInEur && (
                         <p className={`text-[11px] -mt-0.5 mb-1 ${darkCard ? 'text-white/50' : 'text-gray-400'}`}>
                           ≈ {formatMoney(Math.round(plan.usd * dopRate), localCurrency).replace(/[.,]00$/, '')}/mes
                         </p>
@@ -308,7 +313,7 @@ export default function PricingPlans({
       </div>
 
       {/* Nota de la equivalencia */}
-      {showDop && dopRate && (
+      {showDop && dopRate && !payInEur && (
         <p className="text-center text-[11px] text-gray-400 mt-4">
           * Equivalencia aproximada en {localCurrency}. Cobramos en USD; tu banco aplica su propio cambio. Tasa actual: 1 USD = {formatMoney(dopRate, localCurrency)}.
         </p>

@@ -84,7 +84,8 @@ export default function TerminosPage() {
               el límite, contáctanos para ampliarlo.
             </p>
             <p className="text-slate-600 leading-relaxed mt-3">
-              Todos los precios están en dólares estadounidenses (USD). Los pagos se procesan de forma segura a través
+              Los precios están en dólares estadounidenses (USD); las clínicas de España pagan en euros, con la
+              misma cifra (39 €, 79 € o 149 € al mes). Los pagos se procesan de forma segura a través
               de <strong>Stripe, Inc.</strong> Puedes pagar cada mes o el año completo; el pago anual equivale a
               10 cuotas mensuales (2 meses gratis). La suscripción se renueva automáticamente al final de cada periodo,
               mensual o anual. Puedes cancelar en cualquier momento desde tu panel de administración; el acceso

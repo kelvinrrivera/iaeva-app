@@ -632,7 +632,7 @@ export default function GuiaPage() {
 
             <FeatureSection id="planes" title="Planes y Facturación" icon={Zap}>
               <p>
-                Tres planes en USD, con pago mensual o anual (el anual lleva <strong>2 meses gratis</strong>). Todos
+                Tres planes en USD (en euros para España), con pago mensual o anual (el anual lleva <strong>2 meses gratis</strong>). Todos
                 arrancan con <strong>{TRIAL_DAYS} días de prueba gratis</strong>: das tu tarjeta al empezar y no se
                 cobra nada hasta que termina. Sin permanencia: cancela cuando quieras.
               </p>
