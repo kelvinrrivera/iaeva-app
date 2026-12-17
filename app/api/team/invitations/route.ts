@@ -53,7 +53,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const shopId = authUser.shopId!;
-        const rl = await checkRateLimit(`team-invite:${shopId}`, "auth");
+        const rl = await checkRateLimit(`team-invite:${shopId}`, "api");
         if (!rl.success) return rateLimitResponse();
 
         const body = await request.json().catch(() => null);

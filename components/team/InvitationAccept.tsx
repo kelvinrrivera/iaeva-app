@@ -25,8 +25,10 @@ const buttonCls =
     "w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-black text-white py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-50";
 
 async function finishAndEnter() {
-    await fetch("/api/auth/profile", { method: "POST", credentials: "include" }).catch(() => {});
-    window.location.assign("/dashboard");
+    const profile = await fetch("/api/auth/profile", { method: "POST", credentials: "include" })
+        .then((r) => r.json())
+        .catch(() => null);
+    window.location.assign(typeof profile?.home === "string" ? profile.home : "/dashboard");
 }
 
 async function acceptWithSession(code: string): Promise<string | null> {

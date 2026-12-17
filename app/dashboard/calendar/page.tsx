@@ -8,8 +8,9 @@ import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useShopCountry } from "@/hooks/useShopCountry";
 import { phoneExample } from "@/lib/phone";
 import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { format, isSameDay, isSameMonth, addDays } from "date-fns";
+import CalendarLoading from "./loading";
 import { es } from "date-fns/locale";
 import {
     ChevronLeft,
@@ -76,7 +77,7 @@ function rangeTitleRaw(view: CalendarView, from: Date, to: Date, anchor: Date) {
 
 type Appointment = CalendarAppointment;
 
-export default function CalendarPage() {
+function CalendarScreen() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
     const { country: shopCountry, timezone: shopTz } = useShopCountry();
@@ -847,4 +848,16 @@ export default function CalendarPage() {
             )}
         </div>
     );
+}
+
+/**
+ * La agenda depende de «hoy» y de la hora local. Pintada en el servidor (UTC en Vercel)
+ * no coincide con el navegador de la clínica: por la noche en América el servidor ya está
+ * en el día siguiente y React da un error de hidratación. Se pinta solo en el navegador.
+ */
+const noopSubscribe = () => () => {};
+
+export default function CalendarPage() {
+    const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+    return mounted ? <CalendarScreen /> : <CalendarLoading />;
 }

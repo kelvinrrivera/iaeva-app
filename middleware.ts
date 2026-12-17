@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { verifiedSessionUser } from '@/lib/auth/session-user';
 
 export async function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
@@ -54,13 +55,9 @@ export async function middleware(req: NextRequest) {
 
         // E2E-M12: `getClaims` verifica el JWT en local (y refresca la sesión si caducó);
         // `getUser` hacía una llamada de red a Supabase Auth en cada petición.
-        let hasSession = false;
-        try {
-            const { data, error } = await supabase.auth.getClaims();
-            hasSession = !error && !!data?.claims?.sub;
-        } catch {
-            hasSession = false;
-        }
+        // Mismo criterio que las rutas (lib/auth/session-user): un fallo de red reintentable
+        // se reintenta una vez antes de mandar al login a alguien con sesión válida.
+        const hasSession = Boolean(await verifiedSessionUser(supabase as never));
 
         // Redirect to login if no session for protected pages
         if (!hasSession && isProtectedPage(pathname)) {

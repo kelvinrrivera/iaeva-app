@@ -204,7 +204,7 @@ export async function POST(request: Request) {
                 ...dbUser,
                 needsOnboarding: dbUser.memberships.length === 0,
                 // E2E-M10: el owner del SaaS va a /admin, no al alta de clínica.
-                home: homePathAfterLogin({ isOwner: isOwnerEmail(email), membershipCount: dbUser.memberships.length }),
+                home: homePathAfterLogin({ isOwner: isOwnerEmail(email), membershipCount: dbUser.memberships.length, roles: dbUser.memberships.map((m) => m.role) }),
             });
         } catch (error: any) {
             console.error("Profile Sync Error:", error);

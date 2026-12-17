@@ -30,7 +30,12 @@ export function sessionUserFromClaims(claims: Claims): SessionUser | null {
 /** Lee y verifica la sesión con `getClaims`. `null` si no hay sesión válida. */
 export async function verifiedSessionUser(supabase: { auth: { getClaims: () => Promise<{ data: { claims?: unknown } | null; error: unknown }> } }): Promise<SessionUser | null> {
   try {
-    const { data, error } = await supabase.auth.getClaims();
+    let { data, error } = await supabase.auth.getClaims();
+    // Sin verificación local (o al descargar las claves), getClaims consulta a Supabase Auth.
+    // Un fallo de red transitorio (504) no debe expulsar a alguien con sesión válida.
+    if (error && (error as { name?: string }).name === 'AuthRetryableFetchError') {
+      ({ data, error } = await supabase.auth.getClaims());
+    }
     if (error || !data) return null;
     return sessionUserFromClaims(data.claims as Claims);
   } catch {

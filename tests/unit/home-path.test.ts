@@ -17,4 +17,12 @@ describe('homePathAfterLogin', () => {
     expect(homePathAfterLogin({ isOwner: false, membershipCount: 1 })).toBe('/dashboard');
     expect(homePathAfterLogin({ isOwner: false, membershipCount: 3 })).toBe('/dashboard');
   });
+  it('quien solo es profesional entra directo en la Agenda (no tiene acceso a la portada)', () => {
+    expect(homePathAfterLogin({ isOwner: false, membershipCount: 1, roles: ['PROFESSIONAL'] })).toBe('/dashboard/calendar');
+    expect(homePathAfterLogin({ isOwner: false, membershipCount: 2, roles: ['PROFESSIONAL', 'PROFESSIONAL'] })).toBe('/dashboard/calendar');
+  });
+  it('si en alguna clínica gestiona, va al panel', () => {
+    expect(homePathAfterLogin({ isOwner: false, membershipCount: 2, roles: ['PROFESSIONAL', 'TEAM_LEADER'] })).toBe('/dashboard');
+    expect(homePathAfterLogin({ isOwner: false, membershipCount: 1, roles: ['ORG_ADMIN'] })).toBe('/dashboard');
+  });
 });
