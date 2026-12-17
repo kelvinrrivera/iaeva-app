@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     "automatizar centro de estetica",
     "sistema de reservas whatsapp",
     "bot citas medicas",
-    "chatbot dominicano",
+    "chatbot whatsapp clinicas",
     "agendar citas whatsapp",
     "agenda online clinica"
   ],

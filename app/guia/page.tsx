@@ -129,7 +129,7 @@ export default function GuiaPage() {
             <FeatureSection id="inicio" title="Primeros Pasos" icon={Store}>
               <p>
                 Bienvenido a <strong>IAEVA</strong>, el sistema de gestión de citas por WhatsApp pensado para
-                clínicas dentales, centros de estética, centros de terapia y negocios de salud en República Dominicana.
+                clínicas dentales, centros de estética, centros de terapia y negocios de salud de España y Latinoamérica.
               </p>
               <p>
                 En menos de 5 minutos tendrás tu negocio configurado, tu WhatsApp Business conectado y el chatbot
@@ -182,7 +182,7 @@ export default function GuiaPage() {
                 <li>Pulsa <strong>"Vincular con Facebook"</strong> y se abrirá el registro oficial de Meta.</li>
                 <li>Inicia sesión con tu cuenta de Facebook (la del responsable del negocio).</li>
                 <li>Selecciona o crea un <strong>Portfolio comercial</strong> (Business Portfolio).</li>
-                <li>Selecciona o crea una <strong>Cuenta de WhatsApp Business (WABA)</strong>.</li>
+                <li>Selecciona o crea una <strong>cuenta de WhatsApp Business</strong>.</li>
                 <li>Verifica tu número con el código que llega por SMS o llamada.</li>
                 <li>Listo — la ventana se cierra y IAEVA guarda la conexión.</li>
               </ol>
@@ -267,7 +267,7 @@ export default function GuiaPage() {
             <FeatureSection id="chatbot" title="Chatbot IA" icon={Sparkles}>
               <p>
                 El chatbot de IAEVA es la función estrella: tus pacientes reservan, cancelan o consultan precios
-                directamente desde WhatsApp y la conversación es <strong>natural en español dominicano</strong>.
+                directamente desde WhatsApp y la conversación es <strong>natural, en el español de tus pacientes</strong>: entiende las expresiones de cada país, de «vale» a «ahorita».
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Qué entiende el chatbot</h3>
@@ -275,10 +275,10 @@ export default function GuiaPage() {
                 El bot se adapta a tu nicho. Estos son ejemplos según el tipo de negocio:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li><strong>Clínica dental:</strong> "Tienen espacio mañana pa una limpieza dental?" / "Cuánto cobran por un blanqueamiento?"</li>
-                <li><strong>Centro de estética:</strong> "Tienen hueco pa un facial el viernes?" / "Cuánto sale una depilación láser?"</li>
-                <li><strong>Centro de terapia:</strong> "Quiero cita pa mañana en la tarde" / "Necesito una sesión de terapia física"</li>
-                <li>"Pa cuándo tienen?" → propone los próximos huecos reales de tu agenda</li>
+                <li><strong>Clínica dental:</strong> "¿Tenéis algo mañana para una limpieza?" / "¿Cuánto cuesta un blanqueamiento?"</li>
+                <li><strong>Centro de estética:</strong> "¿Hay hora para un facial el viernes?" / "¿Cuánto sale la depilación láser?"</li>
+                <li><strong>Fisioterapia o terapia:</strong> "Quiero cita para mañana por la tarde" / "Necesito una sesión de fisio"</li>
+                <li>"¿Para cuándo tienen?" → propone los próximos horarios libres reales de tu agenda</li>
                 <li>"Quiero cancelar mi cita" → busca la cita activa y la cancela</li>
                 <li>"Quiero reagendar para el sábado" → propone slots del sábado</li>
                 <li>"Quiero con Pedro" → busca al profesional por nombre y lo pre-selecciona</li>
@@ -383,7 +383,7 @@ export default function GuiaPage() {
                 las notas de voz a texto y las procesa con el chatbot — el paciente recibe respuesta como si hubiera escrito.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
-                <li>Soporta español dominicano con vocabulario y acento local.</li>
+                <li>Entiende los acentos y el vocabulario de cada país, de España a Latinoamérica.</li>
                 <li>Funciona con mensajes de hasta 5 minutos de duración.</li>
                 <li>El paciente recibe respuesta del bot exactamente igual que si hubiera escrito el texto.</li>
                 <li>Disponible en todos los planes sin coste adicional.</li>
@@ -554,8 +554,8 @@ export default function GuiaPage() {
                 <li><strong>Asignación al reservar:</strong> el paciente puede pedir un profesional por nombre o dejarlo en automático.</li>
               </ul>
               <p className="mt-3 text-sm text-gray-500">
-                <strong>Límites:</strong> TEAM permite hasta 5 profesionales. BUSINESS es ilimitado y soporta
-                múltiples sucursales con equipos independientes.
+                <strong>Límites:</strong> {PLAN_CATALOG.TEAM.name} permite hasta {PLAN_CATALOG.TEAM.maxProfessionals} profesionales. {PLAN_CATALOG.BUSINESS.name} no tiene límite y admite
+                varias sedes con equipos independientes.
               </p>
             </FeatureSection>
 
@@ -588,7 +588,7 @@ export default function GuiaPage() {
               <p>
                 Vende <strong>packs prepagados</strong> a tus pacientes para asegurar visitas y mejorar el flujo de caja.
                 El paciente paga por adelantado, tú facturas hoy y aseguras que vuelva. Sin comisiones — el dinero va
-                directo a ti. Disponible desde TEAM.
+                directo a ti. Disponible desde el plan {PLAN_CATALOG.TEAM.name}.
               </p>
 
               <h3 className="font-semibold text-charcoal mt-4">Cómo funciona</h3>
@@ -645,7 +645,7 @@ export default function GuiaPage() {
               </div>
               <div className="grid sm:grid-cols-3 gap-4 mt-4">
                 {[
-                ...PLAN_IDS.map(id => ({ name: PLAN_CATALOG[id].name, price: `US$${PLAN_CATALOG[id].usd}/mes`, features: PLAN_CATALOG[id].features })),
+                ...PLAN_IDS.map(id => ({ name: PLAN_CATALOG[id].name, price: `${PLAN_CATALOG[id].usd} USD/mes (${PLAN_CATALOG[id].usd} € en España)`, features: PLAN_CATALOG[id].features })),
                 ].map(plan => (
                   <div key={plan.name} className="bg-white border border-gray-100 rounded-xl p-4">
                     <h3 className="font-bold text-charcoal">{plan.name}</h3>
@@ -696,7 +696,7 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Quién paga los mensajes de WhatsApp?</h3>
-                  <p>Los primeros 1.000 mensajes/mes están incluidos en tu plan de IAEVA. Si superas ese volumen, el coste adicional lo cobra Meta directamente a tu cuenta de WhatsApp Business — IAEVA no añade ningún recargo.</p>
+                  <p>Meta los factura directamente a tu cuenta de WhatsApp Business, según su tarifa de cada país; IAEVA no añade ningún recargo. Cada plan fija cuántos mensajes puede enviar IAEVA al mes: {PLAN_IDS.map(id => `${PLAN_CATALOG[id].maxWhatsAppMessages.toLocaleString('es-ES')} en ${PLAN_CATALOG[id].name}`).join(', ')}. Si necesitas más, escríbenos.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Qué pasa si Meta rechaza una plantilla?</h3>
@@ -712,7 +712,7 @@ export default function GuiaPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Qué pasa si cancelo mi plan?</h3>
-                  <p>Mantienes acceso completo hasta el final del período pagado. Después pasas automáticamente a FREE — tus citas, pacientes y servicios se conservan, solo se desactivan las funciones premium.</p>
+                  <p>Mantienes acceso completo hasta el final del período pagado. Después la cuenta queda en pausa: el asistente deja de responder por WhatsApp, pero tus citas, pacientes y servicios se conservan y vuelves a tenerlo todo en cuanto reactives un plan.</p>
                 </div>
                 <div>
                   <h3 className="font-semibold text-charcoal mb-1">¿Funciona si tengo varias sucursales?</h3>
