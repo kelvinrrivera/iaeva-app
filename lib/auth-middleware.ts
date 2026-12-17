@@ -260,3 +260,21 @@ export async function withAuthAndRole(
     );
   }
 }
+
+/**
+ * Respuesta para un error de autenticación o permisos lanzado por `requireAuth`,
+ * `requireRole` o `requireShopAccess`; `null` si el error es de otro tipo.
+ *
+ * Las rutas que llaman a esos helpers dentro de su propio try/catch respondían 500 a una
+ * petición sin sesión (E2E-M8): el catch genérico se tragaba el «Unauthorized».
+ */
+export function authErrorResponse(error: unknown): Response | null {
+  const message = error instanceof Error ? error.message : null;
+  if (message === 'Unauthorized') {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (message === 'Forbidden') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  return null;
+}

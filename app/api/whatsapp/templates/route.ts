@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { z } from 'zod';
 
 export const maxDuration = 60;
@@ -42,6 +42,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ templates });
   } catch (error: unknown) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -113,6 +115,8 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ template }, { status: 201 });
   } catch (error: unknown) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

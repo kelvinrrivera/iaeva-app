@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 
@@ -46,6 +46,8 @@ export async function GET(request: NextRequest) {
       allowUrgentInQuiet: config?.allowUrgentInQuiet ?? false,
     });
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -78,6 +80,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, config });
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Invalid data', details: error.issues }, { status: 400 });
     }

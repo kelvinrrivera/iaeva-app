@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { createCheckoutSession } from '@/lib/stripe/payments';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
@@ -76,6 +76,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('[Stripe Checkout] Error:', error?.message || error);
 
     if (error.message === 'Unauthorized') {

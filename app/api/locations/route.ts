@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { ALL_TIMEZONES } from '@/lib/localization/countries';
@@ -41,6 +41,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(locations);
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching locations:', error);
     return NextResponse.json(
       { error: 'Failed to fetch locations' },
@@ -88,6 +90,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(location, { status: 201 });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error creating location:', error);
     return NextResponse.json(
       { error: 'Failed to create location' },

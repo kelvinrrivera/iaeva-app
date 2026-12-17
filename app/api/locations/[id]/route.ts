@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALL_TIMEZONES } from '@/lib/localization/countries';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { requireShopAccess } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 
@@ -41,6 +41,8 @@ export async function GET(
 
     return NextResponse.json(location);
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching location:', error);
     return NextResponse.json(
       { error: 'Failed to fetch location' },
@@ -93,6 +95,8 @@ export async function PUT(
 
     return NextResponse.json(updated);
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error updating location:', error);
     return NextResponse.json(
       { error: 'Failed to update location' },
@@ -132,6 +136,8 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error deleting location:', error);
     return NextResponse.json(
       { error: 'Failed to delete location' },

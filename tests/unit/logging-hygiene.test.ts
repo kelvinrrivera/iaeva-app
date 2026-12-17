@@ -91,3 +91,15 @@ describe('el middleware de autenticación no registra identidad', () => {
     expect(source).not.toMatch(/console\.\w+\([^()]*\bemail\b/);
   });
 });
+
+describe('E2E-M7 — sin correos ni teléfonos interpolados en logs', () => {
+  const files = ['lib/email.ts', 'lib/whatsapp/sender.ts', 'lib/auth-utils.ts'];
+  for (const f of files) {
+    it(`${f} no interpola destinatarios en console.*`, () => {
+      expect(read(f)).not.toMatch(/console\.\w+\(.*\$\{(to|email|phone|phoneNumber|user\.email)\}/);
+    });
+  }
+  it('auth-utils no registra user.email', () => {
+    expect(read('lib/auth-utils.ts')).not.toMatch(/console\.\w+\([^;]*email:\s*\w+\.email/);
+  });
+});

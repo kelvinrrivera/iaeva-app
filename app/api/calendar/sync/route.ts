@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { syncAllAppointments, getCalendarList } from '@/lib/integrations/google-calendar';
 
 /**
@@ -23,6 +23,8 @@ export async function POST(request: NextRequest) {
       results,
     });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error syncing calendar:', error);
     return NextResponse.json(
       { error: 'Failed to sync calendar' },
@@ -49,6 +51,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ calendars });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching calendars:', error);
     return NextResponse.json(
       { error: 'Failed to fetch calendars' },

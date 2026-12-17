@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
@@ -45,10 +46,25 @@ export async function GET(request: Request) {
     }, request as any);
 }
 
+/** E2E-M8: antes `{}` o una fecha inválida daban 500. */
+const blockSchema = z.object({
+    professionalId: z.string().min(1),
+    name: z.string().max(120).optional(),
+    reason: z.string().max(120).optional(),
+    type: z.string().optional().transform((t) => (t || 'BREAK').toUpperCase())
+        .pipe(z.enum(['BREAK', 'VACATION', 'ABSENCE', 'BLOCK', 'EXTERNAL'])),
+    startTime: z.coerce.date(),
+    endTime: z.coerce.date(),
+}).refine((b) => b.endTime > b.startTime, { message: 'El fin debe ser posterior al inicio.', path: ['endTime'] });
+
 export async function POST(request: Request) {
     return withAuth(async (authUser: AuthenticatedUser) => {
         try {
-            const data = await request.json();
+            const parsed = blockSchema.safeParse(await request.json().catch(() => null));
+            if (!parsed.success) {
+                return NextResponse.json({ error: "Bloqueo no válido", details: parsed.error.flatten() }, { status: 400 });
+            }
+            const data = parsed.data;
 
             const shopId = authUser.shopId;
 
@@ -74,9 +90,9 @@ export async function POST(request: Request) {
             const block = await db.timeBlock.create({
                 data: {
                     name: data.name || data.reason || "Bloqueo Administrativo",
-                    type: (data.type || "BREAK").toUpperCase(),
-                    startTime: new Date(data.startTime),
-                    endTime: new Date(data.endTime),
+                    type: data.type,
+                    startTime: data.startTime,
+                    endTime: data.endTime,
                     professionalId: data.professionalId
                 }
             });

@@ -7,6 +7,7 @@
  * Meta Documentation: https://developers.facebook.com/docs/whatsapp/cloud-api/messages/send
  */
 import { db } from '@/lib/database';
+import { redactPhone } from '@/lib/privacy/redaction';
 import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { resolveSendCredentials } from '@/lib/whatsapp/credentials';
 import twilio from 'twilio';
@@ -245,7 +246,7 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
     const messageId = data.messages?.[0]?.id;
 
     // Log success
-    console.log(`WhatsApp message sent successfully to ${to}:`, {
+    console.log(`WhatsApp message sent successfully to ${redactPhone(to)}:`, {
       messageId,
       type: payload.type,
     });

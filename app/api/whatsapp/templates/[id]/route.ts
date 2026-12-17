@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import {
   getTemplate,
@@ -39,6 +39,8 @@ export async function GET(
 
     return NextResponse.json({ template });
   } catch (error: unknown) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -80,6 +82,8 @@ export async function POST(
 
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (error: unknown) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -102,6 +106,8 @@ export async function DELETE(
     await deleteTemplate(user.shopId, id);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { getAuthUrl } from '@/lib/integrations/google-calendar';
 import { prisma } from '@/lib/db';
 import crypto from 'crypto';
@@ -36,6 +36,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ authUrl });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error initiating calendar connect:', error);
     return NextResponse.json(
       { error: 'Failed to initiate calendar connection' },

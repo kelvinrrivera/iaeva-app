@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { getShopUsage } from '@/lib/plan-enforcement';
 
 export async function GET(request: NextRequest) {
@@ -35,6 +35,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(usage);
 
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching billing usage:', error);
 
     return NextResponse.json(

@@ -4,6 +4,7 @@
  */
 
 import { Resend } from 'resend';
+import { redactEmail } from '@/lib/privacy/redaction';
 
 const FROM = 'IAEVA <no-reply@iaeva.com>';
 
@@ -80,7 +81,7 @@ export async function sendInvitationEmail(params: {
       subject: `Invitación para unirte a ${shopName} en IAEVA`,
       html,
     });
-    console.log(`[email] Invitation email sent to ${to}`);
+    console.log(`[email] Invitation email sent to ${redactEmail(to)}`);
   } catch (err) {
     console.error('[email] Failed to send invitation email:', err);
   }
@@ -150,7 +151,7 @@ export async function sendPaymentFailedEmail(params: {
       subject: `Problema con el pago de tu suscripción en IAEVA`,
       html,
     });
-    console.log(`[email] Payment failed email sent to ${to}`);
+    console.log(`[email] Payment failed email sent to ${redactEmail(to)}`);
   } catch (err) {
     console.error('[email] Failed to send payment failed email:', err);
   }

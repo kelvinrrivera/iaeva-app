@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
 
 // Magic byte signatures for allowed image types
@@ -47,7 +47,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No shop associated' }, { status: 403 });
     }
 
-    const formData = await request.formData();
+    // E2E-M8: un cuerpo que no es multipart hacía lanzar a formData() y daba 500.
+    const formData = await request.formData().catch(() => null);
+    if (!formData) {
+      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
     const file = formData.get('file') as File | null;
 
     if (!file) {
@@ -82,6 +86,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('[Upload API] Error:', error);
     if (error instanceof Error && error.message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveShopLocale } from '@/lib/localization/countries';
 import { toMinorUnits } from '@/lib/localization/money';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
@@ -293,6 +293,8 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error completing onboarding:', error);
 
     if (error instanceof z.ZodError) {

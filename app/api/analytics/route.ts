@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { getAnalyticsData } from '@/lib/analytics/metrics';
 import { canUseFeature } from '@/lib/plan-enforcement';
 import { prisma } from '@/lib/db';
@@ -42,6 +42,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(analyticsData);
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching analytics:', error);
     return NextResponse.json(
       { error: 'Failed to fetch analytics' },

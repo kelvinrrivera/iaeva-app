@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { cancelSubscription } from '@/lib/stripe/payments';
 import { prisma } from '@/lib/db';
 
@@ -57,6 +57,8 @@ export async function DELETE(request: NextRequest) {
     });
 
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error canceling subscription:', error);
 
     return NextResponse.json(

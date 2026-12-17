@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { createHmac } from 'crypto';
 
 const META_APP_ID = process.env.NEXT_PUBLIC_APP_ID;
@@ -59,6 +59,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ url: authUrl.toString(), callbackUrl });
   } catch (error: any) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('[WhatsApp Connect] Error:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to initiate connection' },

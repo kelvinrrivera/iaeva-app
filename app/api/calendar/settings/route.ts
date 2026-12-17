@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import {
   pushAppointmentToCalendar,
@@ -41,6 +41,8 @@ export async function GET(request: NextRequest) {
       icsFeedUrl: shop?.icsToken ? `${baseUrl}/api/calendar/feed/${shop.icsToken}` : null,
     });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error fetching calendar settings:', error);
     return NextResponse.json(
       { error: 'Failed to fetch calendar settings' },
@@ -77,6 +79,8 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error updating calendar settings:', error);
     return NextResponse.json(
       { error: 'Failed to update calendar settings' },
@@ -111,6 +115,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     console.error('Error disconnecting calendar:', error);
     return NextResponse.json(
       { error: 'Failed to disconnect calendar' },
