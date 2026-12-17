@@ -8,7 +8,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/server';
 import type { Role } from '@prisma/client';
+import { cookies } from 'next/headers';
 import { resolveTenant } from '@/lib/tenancy/context';
+import { verifiedSessionUser } from '@/lib/auth/session-user';
+import { ACTIVE_SHOP_COOKIE, pickRequestedShopId } from '@/lib/tenancy/active-shop-server';
 
 /**
  * Authenticated user with shop info
@@ -32,27 +35,25 @@ export interface AuthenticatedUser {
 export async function requireAuth(request: NextRequest): Promise<AuthenticatedUser> {
   const supabase = await createRouteHandlerClient();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // E2E-M12: claims verificados en local en lugar de `getUser` por red en cada petición.
+  const user = await verifiedSessionUser(supabase as never);
 
-  if (error || !user) {
-    console.log('[requireAuth] No user found:', { error: error?.message, hasUser: !!user });
+  if (!user) {
     throw new Error('Unauthorized');
   }
-
-  // DEF-006: el correo identifica a la persona y no aporta nada para diagnosticar; el
-  // id de sesión basta para correlacionar.
-  console.log('[requireAuth] Sesión verificada', { userId: user.id });
 
   const { prisma } = await import('@/lib/db');
 
   // El tenant se resuelve en `resolveAuthenticatedTenant`, que delega en
-  // `lib/tenancy/context.ts`. Ver allí por qué la resolución anterior era insegura.
-  // `request.headers` puede no existir si el llamador pasa un objeto parcial; leerlo a
-  // ciegas convertiría eso en un 500 en vez de una respuesta de autorización.
-  const requestedShopId = request?.headers?.get?.(ACTIVE_SHOP_HEADER) ?? undefined;
+  // `lib/tenancy/context.ts`. La clínica pedida llega por cabecera explícita o, si no, por
+  // la cookie del selector (E2E-H5). Ninguna de las dos es credencial: se contrasta con
+  // una membresía activa. `request.headers` puede no existir si el llamador pasa un
+  // objeto parcial; leerlo a ciegas convertiría eso en un 500.
+  const cookieStore = await cookies();
+  const requestedShopId = pickRequestedShopId({
+    header: request?.headers?.get?.(ACTIVE_SHOP_HEADER),
+    cookie: cookieStore.get(ACTIVE_SHOP_COOKIE)?.value,
+  });
 
   const { shopId, role } = await resolveAuthenticatedTenant(prisma, {
     userId: user.id,
@@ -67,9 +68,9 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
 
   return {
     id: user.id,
-    email: user.email || '',
-    phone: user.phone || '',
-    name: user.user_metadata?.name || null,
+    email: user.email,
+    phone: user.phone,
+    name: user.name,
     shopId,
     role,
   };

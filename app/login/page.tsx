@@ -40,11 +40,7 @@ export default function LoginPage() {
             });
             const profile = await profileRes.json();
 
-            if (profile.needsOnboarding) {
-                router.push("/onboarding");
-            } else {
-                router.push("/dashboard");
-            }
+            router.push(typeof profile.home === "string" ? profile.home : profile.needsOnboarding ? "/onboarding" : "/dashboard");
             router.refresh();
         } catch (err: any) {
             setError(err.message || "Error al iniciar sesión");

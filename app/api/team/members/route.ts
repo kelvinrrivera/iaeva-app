@@ -4,20 +4,22 @@ import { getProfileWithMembership } from "@/lib/auth-utils";
 import { z } from "zod";
 import { normalizeLoginPhone, phoneExample } from "@/lib/phone";
 
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 
+/**
+ * GET — lista del equipo de la clínica activa. También para el responsable de equipo,
+ * que tiene la pantalla en el menú (E2E-M9). Usa la clínica resuelta por `requireAuth`,
+ * no `memberships[0]`.
+ */
 export async function GET(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
-            const profile = await getProfileWithMembership();
-            const membership = profile?.memberships[0];
-
-            if (!membership || !["SUPER_ADMIN", "ORG_ADMIN"].includes(membership.role)) {
-                return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+            if (!authUser.shopId) {
+                return NextResponse.json({ error: "Sin clínica activa" }, { status: 403 });
             }
 
             const members = await db.membership.findMany({
-                where: { shopId: membership.shopId },
+                where: { shopId: authUser.shopId },
                 include: {
                     user: true,
                     team: true
@@ -32,7 +34,7 @@ export async function GET(request: Request) {
             console.error("Fetch Team Error:", error);
             return NextResponse.json({ error: "Internal server error" }, { status: 500 });
         }
-    }, request as any);
+    }, request as any, ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"]);
 }
 
 const addMemberSchema = z.object({

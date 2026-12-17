@@ -13,6 +13,7 @@ interface MobileSidebarProps {
     shopName?: string;
     shopTypeBadge?: string;
     planLabel?: string;
+    canSwitchShop?: boolean;
 }
 
 export default function MobileSidebar({
@@ -20,6 +21,7 @@ export default function MobileSidebar({
     shopName,
     shopTypeBadge,
     planLabel,
+    canSwitchShop,
 }: MobileSidebarProps) {
     const [open, setOpen] = useState(false);
 
@@ -105,6 +107,11 @@ export default function MobileSidebar({
                         <p className="text-xs font-bold text-charcoal truncate">{shopName}</p>
                         {planLabel && (
                             <p className="text-[11px] text-gray-400 mt-0.5">Plan {planName(planLabel)}</p>
+                        )}
+                        {canSwitchShop && (
+                            <a href="/seleccionar-clinica" className="text-[11px] font-semibold text-primary hover:underline mt-1 inline-block">
+                                Cambiar de clínica
+                            </a>
                         )}
                     </div>
                 )}

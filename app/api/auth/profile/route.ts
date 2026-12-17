@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { attributeShop, parseRef, REF_COOKIE } from "@/lib/prospecting/attribution";
 import { getProfileWithMembership } from "@/lib/auth-utils";
+import { homePathAfterLogin } from "@/lib/auth/home-path";
+import { isOwnerEmail } from "@/lib/admin-auth";
 
 /**
  * GET — quién soy y en qué clínicas trabajo (solo membresías activas de personal).
@@ -200,7 +202,9 @@ export async function POST(request: Request) {
 
             return NextResponse.json({
                 ...dbUser,
-                needsOnboarding: dbUser.memberships.length === 0
+                needsOnboarding: dbUser.memberships.length === 0,
+                // E2E-M10: el owner del SaaS va a /admin, no al alta de clínica.
+                home: homePathAfterLogin({ isOwner: isOwnerEmail(email), membershipCount: dbUser.memberships.length }),
             });
         } catch (error: any) {
             console.error("Profile Sync Error:", error);

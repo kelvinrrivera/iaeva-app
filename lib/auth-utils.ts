@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { db } from "./database";
+import { verifiedSessionUser } from "./auth/session-user";
+import { ACTIVE_SHOP_COOKIE, orderByActiveShop } from "./tenancy/active-shop-server";
 
+/**
+ * Usuario de la sesión, verificado con `getClaims` (E2E-M12: sin llamada de red a
+ * Supabase Auth en cada render cuando el JWT se puede verificar en local).
+ */
 export async function getCurrentUser() {
     const cookieStore = await cookies();
     const supabase = createServerClient(
@@ -13,15 +19,18 @@ export async function getCurrentUser() {
                     return cookieStore.getAll().map(({ name, value }) => ({ name, value }));
                 },
                 setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) =>
-                        cookieStore.set(name, value, options)
-                    );
+                    // En un Server Component no se pueden escribir cookies; el refresco
+                    // de sesión lo hace el proxy. Ignorar evita romper el render.
+                    try {
+                        cookiesToSet.forEach(({ name, value, options }) =>
+                            cookieStore.set(name, value, options)
+                        );
+                    } catch {}
                 },
             },
         }
     );
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
+    return verifiedSessionUser(supabase as never);
 }
 
 /**
@@ -39,55 +48,28 @@ const AUTHORIZING_MEMBERSHIPS = {
 
 export async function getProfileWithMembership() {
     const user = await getCurrentUser();
-    if (!user) {
-        console.log("[Auth-Utils] No user found in Supabase auth");
-        return null;
-    }
+    if (!user) return null;
 
-    console.log("[Auth-Utils] Current Supabase user:", { id: user.id, email: user.email });
-
-    if (!db.user) {
-        console.error("[Auth-Utils] DB 'user' model is missing at runtime. Keys:", Object.keys(db));
-        throw new Error("Base de datos no disponible. Por favor, reinicia el servidor de desarrollo.");
-    }
-
-    const profile = await db.user.findUnique({
+    // E2E-M7: sin correos en los logs; el id basta para correlacionar.
+    let profile = await db.user.findUnique({
         where: { id: user.id },
-        include: {
-            memberships: AUTHORIZING_MEMBERSHIPS
-        }
+        include: { memberships: AUTHORIZING_MEMBERSHIPS },
     });
 
-    if (!profile) {
-        console.log("[Auth-Utils] User not found in DB by ID, trying email lookup for:", user.email);
-        // Try to find by email instead
-        const profileByEmail = await db.user.findUnique({
+    if (!profile && user.email) {
+        profile = await db.user.findUnique({
             where: { email: user.email },
-            include: {
-                memberships: AUTHORIZING_MEMBERSHIPS
-            }
+            include: { memberships: AUTHORIZING_MEMBERSHIPS },
         });
-        if (profileByEmail) {
-            console.warn("[Auth-Utils] ID mismatch — found user via email fallback");
-            console.log("[Auth-Utils] Found user:", {
-                id: profileByEmail.id,
-                email: profileByEmail.email,
-                membershipsCount: profileByEmail.memberships?.length,
-                memberships: profileByEmail.memberships?.map(m => ({ role: m.role, shopId: m.shopId, shopPlan: m.shop?.plan }))
-            });
-        } else {
-            console.error("[Auth-Utils] User NOT found by email either:", user.email);
-        }
-        return profileByEmail;
+        if (profile) console.warn("[Auth-Utils] Usuario encontrado por email con otro id", { userId: user.id });
+        else console.error("[Auth-Utils] Sesión sin usuario en la base de datos", { userId: user.id });
     }
+    if (!profile) return null;
 
-    console.log("[Auth-Utils] Found user by ID:", {
-        id: profile.id,
-        email: profile.email,
-        membershipsCount: profile.memberships?.length
-    });
-
-    return profile;
+    // E2E-H5: la clínica elegida en el selector va primera; los llamadores usan `[0]`.
+    const cookieStore = await cookies();
+    const active = cookieStore.get(ACTIVE_SHOP_COOKIE)?.value;
+    return { ...profile, memberships: orderByActiveShop(profile.memberships, active) };
 }
 
 export async function getActiveRole(shopId?: string) {

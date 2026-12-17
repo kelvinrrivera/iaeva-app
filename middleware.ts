@@ -27,6 +27,56 @@ export async function middleware(req: NextRequest) {
         },
     });
 
+    // 🔐 SUPABASE AUTH — refresh session for dashboard, API, and onboarding
+    if (isProtectedPage(pathname) || pathname.startsWith('/api/')) {
+        const supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+                cookies: {
+                    getAll() {
+                        return req.cookies.getAll().map(({ name, value }) => ({ name, value }));
+                    },
+                    setAll(cookiesToSet) {
+                        cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value));
+                        res = NextResponse.next({
+                            request: {
+                                headers: req.headers,
+                            },
+                        });
+                        cookiesToSet.forEach(({ name, value, options }) =>
+                            res.cookies.set(name, value, options)
+                        );
+                    },
+                },
+            }
+        );
+
+        // E2E-M12: `getClaims` verifica el JWT en local (y refresca la sesión si caducó);
+        // `getUser` hacía una llamada de red a Supabase Auth en cada petición.
+        let hasSession = false;
+        try {
+            const { data, error } = await supabase.auth.getClaims();
+            hasSession = !error && !!data?.claims?.sub;
+        } catch {
+            hasSession = false;
+        }
+
+        // Redirect to login if no session for protected pages
+        if (!hasSession && isProtectedPage(pathname)) {
+            return NextResponse.redirect(new URL('/login', req.url));
+        }
+    }
+
+    // Las cabeceras se aplican al final: refrescar la sesión crea una respuesta nueva y
+    // antes se perdían en ella.
+    return withSecurityHeaders(res, pathname);
+}
+
+const isProtectedPage = (p: string) =>
+    p.startsWith('/dashboard') || p.startsWith('/onboarding') || p.startsWith('/seleccionar-clinica');
+
+function withSecurityHeaders(res: NextResponse, pathname: string): NextResponse {
     // 🔒 SECURITY HEADERS
     res.headers.set('X-DNS-Prefetch-Control', 'on');
     res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
@@ -54,41 +104,6 @@ export async function middleware(req: NextRequest) {
     const embeddable = pathname.startsWith('/c/');
     if (embeddable) res.headers.delete('X-Frame-Options');
     res.headers.set('Content-Security-Policy', embeddable ? `${csp}; frame-ancestors *` : csp);
-
-    // 🔐 SUPABASE AUTH — refresh session for dashboard, API, and onboarding
-    if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/') || pathname.startsWith('/onboarding')) {
-        const supabase = createServerClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-            {
-                cookies: {
-                    getAll() {
-                        return req.cookies.getAll().map(({ name, value }) => ({ name, value }));
-                    },
-                    setAll(cookiesToSet) {
-                        cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value));
-                        res = NextResponse.next({
-                            request: {
-                                headers: req.headers,
-                            },
-                        });
-                        cookiesToSet.forEach(({ name, value, options }) =>
-                            res.cookies.set(name, value, options)
-                        );
-                    },
-                },
-            }
-        );
-
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
-
-        // Redirect to login if no session for protected pages
-        if (!user && (pathname.startsWith('/dashboard') || pathname.startsWith('/onboarding'))) {
-            return NextResponse.redirect(new URL('/login', req.url));
-        }
-    }
 
     return res;
 }

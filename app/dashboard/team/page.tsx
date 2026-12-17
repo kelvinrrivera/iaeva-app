@@ -51,6 +51,8 @@ export default function TeamPage() {
     const [newPhone, setNewPhone] = useState("");
     const [newRole, setNewRole] = useState<"PROFESSIONAL" | "TEAM_LEADER">("PROFESSIONAL");
     const [adding, setAdding] = useState(false);
+    // E2E-M9: el responsable de equipo ve la lista, pero solo el dueño la gestiona.
+    const [canManage, setCanManage] = useState(false);
 
     const fetchMembers = async () => {
         try {
@@ -82,6 +84,10 @@ export default function TeamPage() {
     useEffect(() => {
         fetchMembers();
         fetchPlan();
+        fetch("/api/auth/profile")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((p) => setCanManage(["ORG_ADMIN", "SUPER_ADMIN"].includes(p?.memberships?.[0]?.role)))
+            .catch(() => setCanManage(false));
     }, []);
 
     const professionalCount = members.filter(
@@ -190,7 +196,7 @@ export default function TeamPage() {
                         Añade miembros con su numero de telefono. Al iniciar sesion con ese numero, entraran directamente a tu negocio.
                     </p>
                 </div>
-                <div className="flex flex-col items-end gap-2">
+                {canManage && <div className="flex flex-col items-end gap-2">
                     <button
                         onClick={() => {
                             if (planName === "SOLO") {
@@ -214,7 +220,7 @@ export default function TeamPage() {
                             <a href="/dashboard/plans" className="text-primary underline">Actualizar</a>
                         </p>
                     )}
-                </div>
+                </div>}
             </div>
 
             {/* Error banner */}
@@ -310,7 +316,7 @@ export default function TeamPage() {
                                                 <select
                                                     value={member.role}
                                                     onChange={(e) => updateRole(member.id, e.target.value)}
-                                                    disabled={updatingId === member.id || member.role === "SUPER_ADMIN"}
+                                                    disabled={!canManage || updatingId === member.id || member.role === "SUPER_ADMIN"}
                                                     className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full border-none focus:ring-0 ${roleInfo.color} cursor-pointer hover:brightness-95 transition-all`}
                                                 >
                                                     <option value="ORG_ADMIN">Dueño</option>
@@ -320,7 +326,7 @@ export default function TeamPage() {
                                                 </select>
                                             </td>
                                             <td className="px-8 py-6 text-right">
-                                                <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                {canManage && <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => removeMember(member.id)}
                                                         disabled={member.role === "ORG_ADMIN" || member.role === "SUPER_ADMIN"}
@@ -333,7 +339,7 @@ export default function TeamPage() {
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
-                                                </div>
+                                                </div>}
                                             </td>
                                         </tr>
                                     );

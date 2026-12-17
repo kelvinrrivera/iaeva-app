@@ -3,6 +3,8 @@ import { hasServiceAccess } from '@/lib/billing/access';
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { ACTIVE_SHOP_COOKIE, needsShopSelection } from "@/lib/tenancy/active-shop-server";
 import {
     Stethoscope as DentalIcon,
     Sparkles as AestheticIcon,
@@ -43,6 +45,13 @@ export default async function DashboardLayout({
     children: React.ReactNode;
 }) {
     const profile = await getProfileWithMembership();
+
+    // E2E-H5: con varias clínicas hay que elegir una; la elegida va primera.
+    const cookieStore = await cookies();
+    if (profile && needsShopSelection(profile.memberships, cookieStore.get(ACTIVE_SHOP_COOKIE)?.value)) {
+        redirect('/seleccionar-clinica');
+    }
+    const hasSeveralShops = (profile?.memberships.length ?? 0) > 1;
 
     const membership = profile?.memberships[0];
     const role = membership?.role || "PROFESSIONAL";
@@ -155,6 +164,11 @@ export default async function DashboardLayout({
                         <div className="px-5 py-3 border-b border-gray-100">
                             <p className="text-xs font-bold text-charcoal truncate">{shop.name}</p>
                             <p className="text-[11px] text-gray-400 mt-0.5">Plan {planName(shop.plan)}</p>
+                            {hasSeveralShops && (
+                                <Link href="/seleccionar-clinica" className="text-[11px] font-semibold text-primary hover:underline mt-1 inline-block">
+                                    Cambiar de clínica
+                                </Link>
+                            )}
                         </div>
                     )}
 
@@ -198,6 +212,7 @@ export default async function DashboardLayout({
                                 shopName={shop?.name}
                                 shopTypeBadge={getShopTypeBadge(shopType)}
                                 planLabel={shop?.plan}
+                                canSwitchShop={hasSeveralShops}
                             />
                             <DashboardHeaderTitle groups={navGroups} shopName={shop?.name} />
                         </div>
