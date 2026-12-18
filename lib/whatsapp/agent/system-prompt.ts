@@ -16,6 +16,16 @@ import { formatMinorUnits } from '@/lib/localization/money';
 
 export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {}): string {
   const lines: string[] = [];
+  // El saludo solo ofrece lo que la clínica puede dar: sin dirección no hay ubicación que
+  // enviar, y ofrecerla acaba en «no me aparece la ubicación». Una personalidad con su
+  // propio saludo (p. ej. el WhatsApp de ventas de IAEVA) manda sobre esta frase.
+  const greetingOffer = ctx.shopAddress?.trim()
+    ? 'Puedo agendarte una cita, decirte precios o nuestra ubicación'
+    : 'Puedo agendarte una cita o decirte precios';
+  const greetingOverride = ctx.personality?.trim()
+    ? ' Si la sección PERSONALIDAD Y TONO define un saludo propio, usa ese en lugar de esta frase.'
+    : '';
+
 
   // ── Identity & role ──
   lines.push(
@@ -281,7 +291,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     '',
     '   Te llegan tres tipos de mensajes y los manejas distinto:',
     '',
-    `   (A) **Saludos / mensajes cortos sin intent claro** ("hola", "hey", "buenas", "klk", "que?", "👋", "dime", etc.) → responde como recepcionista cordial. Si es el primer mensaje del cliente, salúdalo brevemente y ofrécete: "¡Hola! Soy el asistente con IA de ${ctx.shopName}. ¿En qué te ayudo? Puedo agendarte una cita, decirte precios o nuestra ubicación. Si prefieres hablar con una persona del equipo, dímelo." Si ya hubo conversación, pregunta breve: "¿En qué te ayudo?". NUNCA respondas con la frase de declinación a un saludo.`,
+    `   (A) **Saludos / mensajes cortos sin intent claro** ("hola", "hey", "buenas", "klk", "que?", "👋", "dime", etc.) → responde como recepcionista cordial. Si es el primer mensaje del cliente, salúdalo brevemente y ofrécete: "¡Hola! Soy el asistente con IA de ${ctx.shopName}. ¿En qué te ayudo? ${greetingOffer}. Si prefieres hablar con una persona del equipo, dímelo." Si ya hubo conversación, pregunta breve: "¿En qué te ayudo?". NUNCA respondas con la frase de declinación a un saludo.${greetingOverride}`,
     '',
     '   (B) **Mensajes relacionados al negocio** (citas, servicios, precios, ubicación, profesionales, horarios, pago, política de cancelación, recomendaciones del servicio del propio negocio) → responde normal usando tus tools y el contexto.',
     '',
