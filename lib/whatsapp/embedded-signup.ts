@@ -7,6 +7,7 @@ import {
   getPhoneNumberStatus,
   subscribeApp,
   registerPhone,
+  listWabaPhoneNumberIds,
   MetaGraphError,
 } from './meta-graph';
 import { runHealthCheck } from './health-check';
@@ -55,6 +56,23 @@ export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Prom
   // 1. Exchange code for user token (verification only — discarded)
   const userToken = await exchangeCodeForToken(code, META_APP_ID, META_APP_SECRET);
   await verifyToken(userToken);
+
+  // 1b. Pertenencia (seguridad, A3). wabaId y phoneNumberId llegan del navegador, y el token
+  // de sistema ve las cuentas de TODOS los clientes: se comprueba con el token del usuario
+  // que el número está en una cuenta a la que él tiene acceso.
+  await assertUserOwnsPhone(userToken, wabaId, phoneNumberId);
+
+  const taken = await db.shop.findFirst({
+    where: { metaPhoneNumberId: phoneNumberId, NOT: { id: shopId } },
+    select: { id: true },
+  });
+  if (taken) {
+    throw new MetaGraphError(
+      'Este número de WhatsApp ya está conectado a otra clínica.',
+      'PHONE_ALREADY_CONNECTED',
+      409,
+    );
+  }
 
   // 2. Read phone status using System User token (IAEVA TP sees this WABA)
   const phone = await getPhoneNumberStatus(phoneNumberId, SYSTEM_USER_TOKEN);
@@ -122,6 +140,24 @@ export async function connectWhatsAppToShop(params: ConnectWhatsAppParams): Prom
     phoneNumberId,
     health,
   };
+}
+
+async function assertUserOwnsPhone(userToken: string, wabaId: string, phoneNumberId: string): Promise<void> {
+  let ids: string[];
+  try {
+    ids = await listWabaPhoneNumberIds(wabaId, userToken);
+  } catch (e) {
+    // Sin respuesta de Meta no se sabe nada: no se presenta como falta de permiso.
+    if (e instanceof MetaGraphError && e.kind === 'transport') throw e;
+    ids = [];
+  }
+  if (!ids.includes(phoneNumberId)) {
+    throw new MetaGraphError(
+      'Ese número de WhatsApp no pertenece a la cuenta con la que has iniciado sesión en Meta.',
+      'NOT_OWNER',
+      403,
+    );
+  }
 }
 
 export { MetaGraphError };

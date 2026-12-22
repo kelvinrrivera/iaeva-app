@@ -97,8 +97,8 @@ Columna **Control** = guard detectado en el fichero y verificado contra
 | 89 | `whatsapp/register-phone` | POST | session |
 | 90 | `whatsapp/templates/[id]` | DELETE GET POST | session |
 | 91 | `whatsapp/templates` | GET POST | session |
-| 92 | `whatsapp/verify/check` | POST | público (revisado) |
-| 93 | `whatsapp/verify/send` | POST | público (revisado) |
+| 92 | `whatsapp/verify/check` | POST | eliminada 2026-12-22 (seguridad A2) |
+| 93 | `whatsapp/verify/send` | POST | eliminada 2026-12-22 (seguridad A2) |
 | 94 | `whatsapp/webhook` | GET POST | webhook-sig |
 
 ---

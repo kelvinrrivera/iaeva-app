@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('@/lib/database', () => ({
-  db: { shop: { update: vi.fn() } },
+  db: { shop: { update: vi.fn(), findFirst: vi.fn() } },
 }));
 vi.mock('@/lib/whatsapp/meta-graph', () => ({
   exchangeCodeForToken: vi.fn(),
@@ -9,7 +9,13 @@ vi.mock('@/lib/whatsapp/meta-graph', () => ({
   getPhoneNumberStatus: vi.fn(),
   subscribeApp: vi.fn(),
   registerPhone: vi.fn(),
-  MetaGraphError: class extends Error { code = 'X'; },
+  listWabaPhoneNumberIds: vi.fn(),
+  MetaGraphError: class extends Error {
+    code: string; httpStatus: number; kind: string;
+    constructor(m: string, code = 'X', httpStatus = 0, _meta?: unknown, kind = 'request') {
+      super(m); this.code = code; this.httpStatus = httpStatus; this.kind = kind;
+    }
+  },
 }));
 vi.mock('@/lib/whatsapp/template-seeder', () => ({
   seedDefaultTemplates: vi.fn().mockResolvedValue(undefined),
@@ -33,6 +39,8 @@ import * as graph from '@/lib/whatsapp/meta-graph';
 describe('connectWhatsAppToShop', () => {
   beforeEach(() => {
     vi.mocked(db.shop.update).mockReset().mockResolvedValue({} as any);
+    vi.mocked(db.shop.findFirst).mockReset().mockResolvedValue(null);
+    vi.mocked(graph.listWabaPhoneNumberIds).mockReset().mockResolvedValue(['P1']);
     vi.mocked(graph.exchangeCodeForToken).mockReset().mockResolvedValue('USER_TOKEN');
     vi.mocked(graph.verifyToken).mockReset().mockResolvedValue({ id: 'me' });
     vi.mocked(graph.getPhoneNumberStatus).mockReset().mockResolvedValue({
@@ -97,5 +105,48 @@ describe('connectWhatsAppToShop', () => {
       shopId: 'S1', code: 'CODE', wabaId: 'WABA1', phoneNumberId: 'P1',
       featureType: 'cloud_api',
     })).rejects.toMatchObject({ code: 'PHONE_IN_USE' });
+  });
+
+  // Revisión de seguridad 2026-12-22, A3: wabaId y phoneNumberId llegan del navegador y el
+  // token de sistema ve las cuentas de todos los clientes. La pertenencia se comprueba con
+  // el token del usuario que acaba de iniciar sesión en Meta.
+  describe('pertenencia del número', () => {
+    const params = { shopId: 'S1', code: 'CODE', wabaId: 'WABA1', phoneNumberId: 'P1', featureType: 'cloud_api' as const };
+
+    it('comprueba la cuenta con el token del usuario, no con el de sistema', async () => {
+      await connectWhatsAppToShop(params);
+      expect(graph.listWabaPhoneNumberIds).toHaveBeenCalledWith('WABA1', 'USER_TOKEN');
+    });
+
+    it('rechaza un número que no está en la cuenta del usuario', async () => {
+      vi.mocked(graph.listWabaPhoneNumberIds).mockResolvedValue(['OTRO']);
+      await expect(connectWhatsAppToShop(params)).rejects.toMatchObject({ code: 'NOT_OWNER' });
+      expect(graph.subscribeApp).not.toHaveBeenCalled();
+      expect(graph.registerPhone).not.toHaveBeenCalled();
+      expect(db.shop.update).not.toHaveBeenCalled();
+    });
+
+    it('rechaza una cuenta a la que el usuario no tiene acceso', async () => {
+      vi.mocked(graph.listWabaPhoneNumberIds).mockRejectedValue(
+        new (graph.MetaGraphError as any)('Unsupported get request', 'META_API_ERROR', 400),
+      );
+      await expect(connectWhatsAppToShop(params)).rejects.toMatchObject({ code: 'NOT_OWNER' });
+      expect(db.shop.update).not.toHaveBeenCalled();
+    });
+
+    it('si Meta no responde, no lo confunde con falta de permiso', async () => {
+      const caida = new (graph.MetaGraphError as any)('sin red', 'TRANSPORT_FAILED', 0, undefined, 'transport');
+      vi.mocked(graph.listWabaPhoneNumberIds).mockRejectedValue(caida);
+      await expect(connectWhatsAppToShop(params)).rejects.toBe(caida);
+    });
+
+    it('rechaza un número ya conectado a otra clínica', async () => {
+      vi.mocked(db.shop.findFirst).mockResolvedValue({ id: 'OTRA' } as any);
+      await expect(connectWhatsAppToShop(params)).rejects.toMatchObject({ code: 'PHONE_ALREADY_CONNECTED' });
+      expect(vi.mocked(db.shop.findFirst).mock.calls[0][0]).toMatchObject({
+        where: { metaPhoneNumberId: 'P1', NOT: { id: 'S1' } },
+      });
+      expect(db.shop.update).not.toHaveBeenCalled();
+    });
   });
 });

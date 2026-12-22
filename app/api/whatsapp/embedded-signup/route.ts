@@ -44,6 +44,8 @@ export async function POST(request: Request) {
             console.error('[Embedded Signup API] Error:', error);
             const status =
                 error?.code === 'PHONE_IN_USE' ? 409 :
+                error?.code === 'PHONE_ALREADY_CONNECTED' ? 409 :
+                error?.code === 'NOT_OWNER' ? 403 :
                 error?.code === 'TOKEN_EXCHANGE_FAILED' ? 401 :
                 500;
             return NextResponse.json(

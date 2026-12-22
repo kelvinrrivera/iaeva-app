@@ -371,7 +371,6 @@ export default function SettingsPage() {
                     phoneNumber: shopData.phoneNumber,
                     whatsappNumber: shopData.whatsappNumber,
                     whatsappEnabled,
-                    whatsappPhoneNumber: whatsappPhone,
                     logoUrl: shopData.logoUrl,
                     ownerNotificationPhone: shopData.ownerNotificationPhone || null,
                     ownerAssistantEnabled: shopData.ownerAssistantEnabled === true,

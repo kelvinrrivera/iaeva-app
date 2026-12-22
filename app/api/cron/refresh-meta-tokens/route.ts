@@ -14,15 +14,13 @@ import { encryptSecret } from '@/lib/security/secret-box';
 import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { prisma } from '@/lib/db';
 import { exchangeForLongLivedToken, shouldRefreshToken } from '@/lib/whatsapp/meta-token';
+import { verifyCronSecret } from '@/lib/prospecting/cron-auth';
 
 export const dynamic = 'force-dynamic';
 
-const CRON_SECRET = process.env.CRON_SECRET;
-
 export async function GET(request: Request) {
-  // Verify cron secret to prevent unauthorized calls
-  const auth = request.headers.get('authorization');
-  if (CRON_SECRET && auth !== `Bearer ${CRON_SECRET}`) {
+  // Falla cerrado: sin CRON_SECRET configurado no se ejecuta (seguridad, M6).
+  if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

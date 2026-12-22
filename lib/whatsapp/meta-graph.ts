@@ -190,6 +190,21 @@ export async function getPhoneNumberStatus(phoneNumberId: string, token: string)
   );
 }
 
+/**
+ * GET /{waba-id}/phone_numbers — ids de los números de una cuenta.
+ *
+ * Con el token del usuario sirve para comprobar pertenencia: Meta solo responde si ese
+ * usuario tiene acceso a la cuenta (revisión de seguridad 2026-12-22, A3).
+ */
+export async function listWabaPhoneNumberIds(wabaId: string, token: string): Promise<string[]> {
+  const res = await metaFetch<{ data?: { id: string }[] }>(
+    `/${encodeURIComponent(wabaId)}/phone_numbers?fields=id&limit=100`,
+    { token, method: 'GET' },
+    'listWabaPhoneNumberIds',
+  );
+  return (res.data ?? []).map((p) => p.id);
+}
+
 /** GET /{waba-id}?fields=... */
 export async function getWabaInfo(wabaId: string, token: string): Promise<WabaInfo> {
   return metaFetch<WabaInfo>(

@@ -214,7 +214,7 @@ describe('Meta WhatsApp Webhook', () => {
           changes: [{
             field: 'messages',
             value: {
-              metadata: { display_phone_number: '18091234567' },
+              metadata: { display_phone_number: '18091234567', phone_number_id: 'PNID_1' },
               contacts: [{ profile: { name: 'Juan' } }],
               messages: [{
                 from: '18095551234',

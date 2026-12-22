@@ -17,6 +17,7 @@ import { db } from '@/lib/database';
 import { processInboundMessage, type InboundOutcome } from '@/lib/whatsapp/inbound-processor';
 import { checkRateLimit, extractIP, rateLimitResponse } from '@/lib/rate-limit';
 import { log } from '@/lib/logger';
+import { resolveShopForMetaEvent, type ShopLookupDb } from '@/lib/whatsapp/resolve-shop';
 
 /** Mask phone number for logging: +1809****567 */
 function maskPhone(phone: string): string {
@@ -310,23 +311,14 @@ async function handleEchoes(value: any): Promise<void> {
  * procesamiento usen **el mismo criterio**: dos resoluciones distintas podrían discrepar y
  * deduplicar contra una clínica mientras se procesa para otra.
  *
- * Se prefiere `phone_number_id` por ser estable; el número visible es respaldo porque
- * puede llegar con distinto formato.
+ * La lógica vive en `lib/whatsapp/resolve-shop.ts`: solo datos fijados por el servidor,
+ * nunca el teléfono editable de la ficha (revisión de seguridad 2026-12-22, A1).
  */
 async function resolveShopForEvent(
   phoneNumberId: string | undefined,
   businessNumber: string | undefined,
 ): Promise<{ id: string } | null> {
-  const orClauses: object[] = [];
-  if (phoneNumberId) orClauses.push({ metaPhoneNumberId: phoneNumberId });
-  if (businessNumber) {
-    orClauses.push({ whatsappPhoneNumber: businessNumber });
-    orClauses.push({ whatsappPhoneNumber: businessNumber.replace(/\D/g, '') });
-    orClauses.push({ phoneNumber: businessNumber });
-  }
-  if (orClauses.length === 0) return null;
-
-  return db.shop.findFirst({ where: { OR: orClauses }, select: { id: true } });
+  return resolveShopForMetaEvent(db as unknown as ShopLookupDb, phoneNumberId, businessNumber);
 }
 
 async function handleIncoming(value: any): Promise<NextResponse> {

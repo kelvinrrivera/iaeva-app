@@ -115,7 +115,8 @@ export async function PUT(request: Request) {
                     ...(data.whatsappNumber !== undefined && { whatsappNumber: data.whatsappNumber }),
                     ...(data.shopType !== undefined && { shopType: data.shopType }),
                     ...(data.whatsappEnabled !== undefined && { whatsappEnabled: data.whatsappEnabled }),
-                    ...(data.whatsappPhoneNumber !== undefined && { whatsappPhoneNumber: data.whatsappPhoneNumber }),
+                    // whatsappPhoneNumber NO se acepta aquí: lo fija el servidor al conectar
+                    // WhatsApp y el enrutado de mensajes depende de él (seguridad, A1).
                     ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl }),
                     ...(ownerNotificationPhone !== undefined && { ownerNotificationPhone }),
                     ...(typeof data.ownerAssistantEnabled === 'boolean' && { ownerAssistantEnabled: data.ownerAssistantEnabled }),
