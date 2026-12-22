@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { withAuth, type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { assertMembershipsEnabled } from '@/lib/memberships/guard';
 import { z } from 'zod';
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
 
@@ -51,5 +52,5 @@ export async function POST(request: Request) {
         });
 
         return NextResponse.json({ plan }, { status: 201 });
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }

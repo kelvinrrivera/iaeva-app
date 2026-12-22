@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { authErrorResponse, requireRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { getAuthUrl } from '@/lib/integrations/google-calendar';
 import { prisma } from '@/lib/db';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
 
     if (!user.shopId) {
       return NextResponse.json(

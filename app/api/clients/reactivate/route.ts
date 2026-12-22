@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuth, type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { sendTemplateByPurpose, sanitizeUserText } from "@/lib/whatsapp/sender";
 import { reactivationText } from "@/lib/whatsapp/template-seeder";
 import { canContact } from "@/lib/privacy/consent";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
  * Records reactivationSentAt so we don't spam.
  */
 export async function POST(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const shopId = authUser.shopId;
         if (!shopId) {
             return NextResponse.json({ error: "Shop not found" }, { status: 404 });
@@ -96,5 +97,5 @@ export async function POST(request: Request) {
         const failed = allowed.length - sent;
 
         return NextResponse.json({ sent, failed, skippedNoConsent, total: clients.length });
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }

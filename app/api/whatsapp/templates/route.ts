@@ -6,7 +6,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse, requireRole } from '@/lib/auth-middleware';
+import { CLINIC_OWNER_ROLES } from '@/lib/auth/route-roles';
 import { z } from 'zod';
 
 export const maxDuration = 60;
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_OWNER_ROLES);
     if (!user.shopId) {
       return NextResponse.json({ error: 'No shop associated' }, { status: 403 });
     }

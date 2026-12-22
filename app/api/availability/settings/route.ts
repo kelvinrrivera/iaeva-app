@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 export async function GET(request: Request) {
@@ -75,6 +76,13 @@ export async function POST(request: Request) {
 
             if (!professional) {
                 return NextResponse.json({ error: "Professional not found in your shop" }, { status: 404 });
+            }
+
+            // 🔒 Un profesional solo cambia su propio horario; los responsables, el de cualquiera
+            // (revisión de seguridad 2026-12-22, M1).
+            const isManager = !!authUser.role && CLINIC_MANAGER_ROLES.includes(authUser.role);
+            if (!isManager && professional.userId !== authUser.id) {
+                return NextResponse.json({ error: "Solo puedes cambiar tu propio horario" }, { status: 403 });
             }
 
             // Transactions to clear and set new availability

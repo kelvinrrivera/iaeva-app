@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse, requireRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { syncAllAppointments, getCalendarList } from '@/lib/integrations/google-calendar';
 
 /**
@@ -7,7 +8,7 @@ import { syncAllAppointments, getCalendarList } from '@/lib/integrations/google-
  */
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
 
     if (!user.shopId) {
       return NextResponse.json(

@@ -3,9 +3,10 @@ import { encryptSecret } from '@/lib/security/secret-box';
 import { getTokensFromCode } from '@/lib/integrations/google-calendar';
 import { prisma } from '@/lib/db';
 
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 export async function GET(request: NextRequest) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
   try {
     const searchParams = request.nextUrl.searchParams;
     const code = searchParams.get('code');
@@ -97,5 +98,5 @@ export async function GET(request: NextRequest) {
       new URL('/dashboard/settings?calendar_error=failed', request.url)
     );
   }
-}, request as any);
+}, request as any, CLINIC_MANAGER_ROLES);
 }

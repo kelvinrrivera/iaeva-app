@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { CLINIC_OWNER_ROLES } from '@/lib/auth/route-roles';
 import { connectWhatsAppToShop, type FeatureType } from '@/lib/whatsapp/embedded-signup';
 
 export async function POST(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const body = await request.json();
             const { code, wabaId, phoneNumberId, featureType } = body;
@@ -53,5 +54,5 @@ export async function POST(request: Request) {
                 { status }
             );
         }
-    }, request as any);
+    }, request as any, CLINIC_OWNER_ROLES);
 }

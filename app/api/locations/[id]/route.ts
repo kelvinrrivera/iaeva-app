@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ALL_TIMEZONES } from '@/lib/localization/countries';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse, requireRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { requireShopAccess } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 
@@ -59,7 +60,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
     const { id } = await params;
 
     const location = await prisma.location.findUnique({
@@ -113,7 +114,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
     const { id } = await params;
 
     const location = await prisma.location.findUnique({

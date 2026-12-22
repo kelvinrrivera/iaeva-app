@@ -7,11 +7,12 @@
 
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { prisma } from '@/lib/db';
 
 export async function POST(request: Request) {
-  return withAuth(async (authUser: AuthenticatedUser) => {
+  return withAuthAndRole(async (authUser: AuthenticatedUser) => {
     const shopId = authUser.shopId;
     if (!shopId) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -28,11 +29,11 @@ export async function POST(request: Request) {
     const feedUrl = `${baseUrl}/api/calendar/feed/${token}`;
 
     return NextResponse.json({ token, feedUrl });
-  }, request as any);
+  }, request as any, CLINIC_MANAGER_ROLES);
 }
 
 export async function DELETE(request: Request) {
-  return withAuth(async (authUser: AuthenticatedUser) => {
+  return withAuthAndRole(async (authUser: AuthenticatedUser) => {
     const shopId = authUser.shopId;
     if (!shopId) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -44,5 +45,5 @@ export async function DELETE(request: Request) {
     });
 
     return NextResponse.json({ success: true });
-  }, request as any);
+  }, request as any, CLINIC_MANAGER_ROLES);
 }

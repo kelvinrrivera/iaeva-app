@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { requireAuth, authErrorResponse, requireRole } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { prisma } from '@/lib/db';
 import {
   pushAppointmentToCalendar,
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
 
     if (!user.shopId) {
       return NextResponse.json(
@@ -94,7 +95,7 @@ export async function PUT(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    const user = await requireRole(request, CLINIC_MANAGER_ROLES);
 
     if (!user.shopId) {
       return NextResponse.json(
