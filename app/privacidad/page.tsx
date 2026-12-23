@@ -60,7 +60,7 @@ export default function PrivacidadPage() {
               <li>Procesar pagos de suscripciones y facturación.</li>
               <li>Mejorar la experiencia del usuario y las funcionalidades del producto.</li>
               <li>Enviar comunicaciones relacionadas con el servicio (cambios, actualizaciones, soporte).</li>
-              <li>Cumplir con obligaciones legales y regulatorias aplicables en República Dominicana.</li>
+              <li>Cumplir con obligaciones legales y regulatorias aplicables.</li>
             </ul>
           </section>
 
@@ -69,8 +69,8 @@ export default function PrivacidadPage() {
             <p className="text-slate-600 leading-relaxed">
               El tratamiento de datos se fundamenta en: (a) el consentimiento del usuario al registrarse en la Plataforma;
               (b) la ejecución del contrato de servicio; (c) el cumplimiento de obligaciones legales; y (d) el interés
-              legítimo de la Empresa para mejorar sus servicios. Lo anterior de conformidad con la Ley 172-13 sobre
-              Protección de Datos Personales de la República Dominicana.
+              legítimo de la Empresa para mejorar sus servicios. Lo anterior de conformidad con el
+              Reglamento General de Protección de Datos (RGPD).
             </p>
           </section>
 
@@ -114,12 +114,8 @@ export default function PrivacidadPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">7. Transferencia Internacional de Datos</h2>
             <p className="text-slate-600 leading-relaxed">
-              Algunos de nuestros proveedores de infraestructura operan servidores fuera de la República Dominicana
-              (principalmente en Estados Unidos y la Unión Europea). Al utilizar la Plataforma, consientes esta
-              transferencia internacional de datos. Todos nuestros proveedores cumplen con estándares internacionales
-              de seguridad y privacidad (SOC 2, ISO 27001, GDPR cuando aplica). En cumplimiento del artículo 9 de la
-              Ley 172-13 sobre Protección de Datos Personales de la República Dominicana, garantizamos un nivel
-              adecuado de protección equivalente al exigido por la normativa dominicana.
+              Algunos de nuestros proveedores tratan datos fuera del Espacio Económico Europeo, principalmente en
+              Estados Unidos. Tratamos esas transferencias conforme al RGPD.
             </p>
           </section>
 
@@ -167,7 +163,7 @@ export default function PrivacidadPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">11. Derechos del Usuario</h2>
             <p className="text-slate-600 leading-relaxed mb-3">
-              De acuerdo con la Ley 172-13, tienes derecho a:
+              De acuerdo con el RGPD, tienes derecho a:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2">
               <li><strong>Acceso:</strong> solicitar una copia de tus datos personales.</li>
@@ -180,27 +176,12 @@ export default function PrivacidadPage() {
               Para ejercer estos derechos, contacta a <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a>.
               Responderemos en un plazo máximo de 15 días hábiles.
             </p>
-            <h3 className="text-lg font-semibold text-slate-900 mt-6 mb-2">Si tu clínica está fuera de la República Dominicana</h3>
+            <h3 className="text-lg font-semibold text-slate-900 mt-6 mb-2">Datos de los pacientes</h3>
             <p className="text-slate-600 leading-relaxed mb-3">
               Los datos de los pacientes los trata la clínica, que es la responsable; IAEVA los trata por encargo
-              suyo. Además de lo anterior, se aplica la ley de protección de datos del país de la clínica, ante cuya
-              autoridad puedes reclamar:
+              suyo, con el RGPD como referencia en España y Latinoamérica. Si la ley de la clínica añade obligaciones,
+              también se aplican. Puedes reclamar ante la autoridad de protección de datos de tu país.
             </p>
-            <ul className="list-disc pl-6 text-slate-600 space-y-2">
-              <li><strong>España:</strong> Reglamento General de Protección de Datos (RGPD) y Ley Orgánica 3/2018 (LOPDGDD). Autoridad: Agencia Española de Protección de Datos (AEPD).</li>
-              <li><strong>México:</strong> Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</li>
-              <li><strong>Argentina:</strong> Ley 25.326 de Protección de los Datos Personales. Autoridad: Agencia de Acceso a la Información Pública (AAIP).</li>
-              <li><strong>Chile:</strong> Ley 19.628 sobre Protección de la Vida Privada, reformada por la Ley 21.719.</li>
-              <li><strong>Colombia:</strong> Ley 1581 de 2012. Autoridad: Superintendencia de Industria y Comercio (SIC).</li>
-              <li><strong>Costa Rica:</strong> Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales. Autoridad: Agencia de Protección de Datos de los Habitantes (PRODHAB).</li>
-              <li><strong>Ecuador:</strong> Ley Orgánica de Protección de Datos Personales (2021). Autoridad: Superintendencia de Protección de Datos Personales.</li>
-              <li><strong>El Salvador:</strong> Ley para la Protección de Datos Personales (Decreto 144, 2024).</li>
-              <li><strong>Panamá:</strong> Ley 81 de 2019 sobre Protección de Datos Personales. Autoridad: Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI).</li>
-              <li><strong>Paraguay:</strong> Ley 7593/2025 de Protección de Datos Personales, en periodo de adaptación hasta su plena vigencia.</li>
-              <li><strong>Perú:</strong> Ley 29733 de Protección de Datos Personales. Autoridad: Autoridad Nacional de Protección de Datos Personales.</li>
-              <li><strong>Uruguay:</strong> Ley 18.331 de Protección de Datos Personales. Autoridad: Unidad Reguladora y de Control de Datos Personales (URCDP).</li>
-              <li><strong>Guatemala y Honduras:</strong> sin ley general de protección de datos todavía; se aplican sus constituciones y las normas sectoriales, y IAEVA mantiene las mismas garantías que en el resto de países.</li>
-            </ul>
           </section>
 
           <section>

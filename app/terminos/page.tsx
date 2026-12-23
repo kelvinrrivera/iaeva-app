@@ -147,7 +147,7 @@ export default function TerminosPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">9. Limitación de Responsabilidad</h2>
             <p className="text-slate-600 leading-relaxed">
-              En la máxima medida permitida por la legislación dominicana, Kelvin Rivera (KelvinScale) no será responsable
+              En la máxima medida permitida por la ley aplicable, Kelvin Rivera (KelvinScale) no será responsable
               por: (a) daños indirectos, incidentales o consecuentes derivados del uso de la Plataforma; (b) pérdida de
               ingresos o clientes debido a fallos técnicos; (c) acciones de terceros que afecten el servicio; (d) pérdida
               de datos por causas fuera de nuestro control. La responsabilidad total de la Empresa se limita al monto
@@ -160,8 +160,7 @@ export default function TerminosPage() {
             <p className="text-slate-600 leading-relaxed">
               El tratamiento de datos personales se rige por nuestra{' '}
               <Link href="/privacidad" className="text-accent hover:underline">Política de Privacidad</Link>{' '}
-              y la Ley 172-13 sobre Protección de Datos Personales de la República Dominicana y, si la clínica está
-              en otro país, por su ley local, que la Política de Privacidad indica para cada país.
+              y por el Reglamento General de Protección de Datos (RGPD), además de la ley local de la clínica cuando exija más.
             </p>
           </section>
 
@@ -178,8 +177,9 @@ export default function TerminosPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">12. Legislación Aplicable y Jurisdicción</h2>
             <p className="text-slate-600 leading-relaxed">
-              Estos Términos se rigen por las leyes de la República Dominicana. Cualquier disputa será sometida a la
-              jurisdicción de los tribunales competentes de Santo Domingo, República Dominicana. Las partes acuerdan
+              Estos Términos se rigen por la ley del lugar donde está establecida la Empresa, sin perjuicio de los
+              derechos que la ley de tu país te reconozca. Cualquier disputa será sometida a los tribunales
+              competentes de ese lugar, salvo que la ley de tu país designe otros. Las partes acuerdan
               intentar resolver cualquier controversia de manera amistosa antes de acudir a los tribunales.
             </p>
           </section>
