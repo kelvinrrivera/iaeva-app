@@ -240,10 +240,13 @@ export async function eraseSubjectData(
 
   const client = await prisma.client.findFirst({
     where: { id: clientId, shopId: ctx.shopId },
-    select: { id: true },
+    select: { id: true, phoneNumber: true },
   });
 
   if (!client) return null;
+  // El teléfono original: lo que enlaza al paciente con el chat, la bandeja, los envíos y las
+  // citas guardadas antes de existir la ficha (seguridad 2026-12-22, A5).
+  const phone = client.phoneNumber;
 
   // ── Qué se conserva, y cuánto ───────────────────────────────────────────────
   const retained: RetainedCategory[] = [];
@@ -264,31 +267,71 @@ export async function eraseSubjectData(
   // ── Qué se borra ────────────────────────────────────────────────────────────
   const deleted: Array<{ category: string; recordCount: number }> = [];
 
-  if (!opts.dryRun) {
-    // El contenido de las conversaciones es lo más sensible y lo que menos obligación de
-    // conservación tiene.
-    const chats = await prisma.chatHistory.deleteMany({
-      where: { clientId, shopId: ctx.shopId },
-    });
-    if (chats.count > 0) deleted.push({ category: 'chat_content', recordCount: chats.count });
+  const shopId = ctx.shopId;
+  const anonPhone = `anon:${clientId}`;
+  const chatWhere = { shopId, OR: [{ clientId }, { phoneNumber: phone }] };
+  const convWhere = { shopId, phoneNumber: phone };
+  const apptWhere = { shopId, OR: [{ clientId }, { clientWhatsApp: phone }] };
 
-    // Los datos identificativos se anonimizan en vez de borrar la fila: las citas pasadas
-    // sostienen el registro contable que sí hay que conservar, y borrar el cliente las
-    // dejaría huérfanas o arrastraría las facturas con él.
-    await prisma.client.update({
-      where: { id: clientId },
-      data: {
-        name: null,
-        email: null,
-        phoneNumber: `anon:${clientId}`,
-        isActive: false,
-      },
+  if (!opts.dryRun) {
+    await prisma.$transaction(async (tx) => {
+      const add = (category: string, recordCount: number) => {
+        if (recordCount > 0) deleted.push({ category, recordCount });
+      };
+
+      // El contenido de las conversaciones es lo más sensible y lo que menos obligación de
+      // conservación tiene. También el guardado solo con el teléfono.
+      add('chat_content', (await tx.chatHistory.deleteMany({ where: chatWhere })).count);
+
+      // Bandeja: se borran los mensajes y la conversación queda sin teléfono ni nombre.
+      const convs = await tx.whatsAppConversation.findMany({ where: convWhere, select: { id: true } });
+      if (convs.length > 0) {
+        const ids = convs.map((c) => c.id);
+        add('inbox_messages', (await tx.inboxMessage.deleteMany({ where: { shopId, conversationId: { in: ids } } })).count);
+        await tx.whatsAppConversation.updateMany({
+          where: { id: { in: ids } },
+          data: { phoneNumber: anonPhone, contactName: null, stateJson: '{}' },
+        });
+        add('conversation_identity', convs.length);
+      }
+
+      // Las citas sostienen el registro contable: se conservan sin nombre, teléfono ni notas.
+      add('appointment_identity', (await tx.appointment.updateMany({
+        where: apptWhere,
+        data: { clientName: 'Paciente eliminado', clientWhatsApp: anonPhone, notes: null },
+      })).count);
+
+      // Ofertas de horario, lista de espera y envíos pendientes: nada que conservar, y un
+      // envío pendiente seguiría escribiendo a quien pidió que se le olvidara.
+      add('slot_offers', (await tx.slotOffer.deleteMany({ where: { shopId, clientId } })).count);
+      add('waitlist', (await tx.waitlistEntry.deleteMany({ where: { shopId, clientId } })).count);
+      add('outbox', (await tx.outboxMessage.deleteMany({ where: { shopId, recipient: phone } })).count);
+
+      // Registro técnico del asistente: se conservan las métricas, sin teléfono ni textos.
+      add('tool_call_content', (await tx.toolCall.updateMany({
+        where: { shopId, phoneNumber: phone },
+        data: { phoneNumber: null, inputPreview: null, outputPreview: null },
+      })).count);
+
+      // Los datos identificativos se anonimizan en vez de borrar la fila: las citas pasadas
+      // sostienen el registro contable que sí hay que conservar, y borrar el cliente las
+      // dejaría huérfanas o arrastraría las facturas con él.
+      await tx.client.update({
+        where: { id: clientId },
+        data: {
+          name: null,
+          email: null,
+          phoneNumber: anonPhone,
+          notes: null,
+          preferences: null,
+          preferredContact: null,
+          isActive: false,
+        },
+      });
+      add('identity', 1);
     });
-    deleted.push({ category: 'identity', recordCount: 1 });
   } else {
-    const chats = await prisma.chatHistory.count({
-      where: { clientId, shopId: ctx.shopId },
-    });
+    const chats = await prisma.chatHistory.count({ where: chatWhere });
     if (chats > 0) deleted.push({ category: 'chat_content', recordCount: chats });
     deleted.push({ category: 'identity', recordCount: 1 });
   }

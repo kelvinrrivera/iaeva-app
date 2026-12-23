@@ -72,6 +72,12 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await prisma.inboxMessage.deleteMany({});
+  await prisma.whatsAppConversation.deleteMany({});
+  await prisma.waitlistEntry.deleteMany({});
+  await prisma.slotOffer.deleteMany({});
+  await prisma.toolCall.deleteMany({});
+  await prisma.outboxMessage.deleteMany({});
   await prisma.chatHistory.deleteMany({});
   await prisma.consentEvent.deleteMany({});
   await prisma.appointment.deleteMany({});
@@ -354,5 +360,93 @@ describe('T19 / DEF-017 — notificación de borrado de Meta', () => {
 
     const estado = await getDeletionRequestStatus(prisma, confirmationCode);
     expect(estado?.status).toBe('completed');
+  });
+});
+
+/**
+ * Revisión de seguridad 2026-12-22, A5: la supresión solo borraba el chat enlazado a la
+ * ficha y anonimizaba nombre, email y teléfono del cliente. Quedaban el nombre y el
+ * teléfono en las citas, las notas clínicas, la bandeja, la lista de espera, las ofertas
+ * de horario, los mensajes pendientes y el chat guardado solo con el teléfono.
+ */
+describe('A5 — la supresión alcanza todo lo que identifica al paciente', () => {
+  const TEL = '+18095558099';
+
+  async function pacienteEnTodasPartes() {
+    const clientId = await pacienteConHistorial(shopA, TEL);
+    await prisma.client.update({
+      where: { id: clientId },
+      data: { notes: 'Alergia a la penicilina', preferences: 'Mañanas' },
+    });
+    await prisma.appointment.updateMany({ where: { clientId }, data: { notes: 'Dolor lumbar' } });
+    // Chat guardado solo con el teléfono (antes de existir la ficha).
+    await prisma.chatHistory.create({
+      data: { shopId: shopA, clientId: null, role: 'user', content: 'Tengo una hernia', phoneNumber: TEL },
+    });
+    const conv = await prisma.whatsAppConversation.create({
+      data: { shopId: shopA, phoneNumber: TEL, contactName: 'Paciente A', stateJson: '{"step":"x"}' },
+    });
+    await prisma.inboxMessage.create({
+      data: { shopId: shopA, conversationId: conv.id, actorKind: 'patient', direction: 'inbound', body: 'Me duele la espalda' },
+    });
+    const entry = await prisma.waitlistEntry.create({ data: { shopId: shopA, clientId, serviceId: srvA } });
+    await prisma.slotOffer.create({
+      data: {
+        shopId: shopA, clientId, professionalId: proA, serviceId: srvA, kind: 'waitlist', waitlistEntryId: entry.id,
+        startTime: new Date('2026-09-25T10:00:00Z'), endTime: new Date('2026-09-25T10:30:00Z'),
+        expiresAt: new Date('2026-09-24T10:00:00Z'), idempotencyKey: `offer-${clientId}`,
+      },
+    });
+    await prisma.toolCall.create({
+      data: { shopId: shopA, phoneNumber: TEL, toolName: 'book', status: 'ok', durationMs: 5, inputPreview: 'Paciente A, hernia', outputPreview: 'ok' },
+    });
+    await prisma.outboxMessage.create({
+      data: { shopId: shopA, channel: 'whatsapp', recipient: TEL, purpose: 'reminder', dedupKey: `r-${clientId}`, payload: { text: 'Hola Paciente A' } },
+    });
+    return { clientId, convId: conv.id };
+  }
+
+  it('no deja nombre, teléfono, notas ni conversaciones del paciente', async () => {
+    const { clientId, convId } = await pacienteEnTodasPartes();
+
+    await eraseSubjectData(prisma, { shopId: shopA }, clientId, { now: AHORA });
+
+    const client = await prisma.client.findUniqueOrThrow({ where: { id: clientId } });
+    expect(client).toMatchObject({ name: null, email: null, notes: null, preferences: null });
+    expect(client.phoneNumber).not.toContain('8095558099');
+
+    expect(await prisma.chatHistory.count({ where: { shopId: shopA, phoneNumber: TEL } })).toBe(0);
+
+    const citas = await prisma.appointment.findMany({ where: { clientId } });
+    expect(citas).toHaveLength(1); // se conserva por contabilidad
+    expect(citas[0].clientName).not.toContain('Paciente A');
+    expect(citas[0].clientWhatsApp).not.toContain('8095558099');
+    expect(citas[0].notes).toBeNull();
+
+    expect(await prisma.inboxMessage.count({ where: { conversationId: convId } })).toBe(0);
+    expect(await prisma.whatsAppConversation.count({ where: { shopId: shopA, phoneNumber: TEL } })).toBe(0);
+    const conv = await prisma.whatsAppConversation.findUnique({ where: { id: convId } });
+    if (conv) expect(conv.contactName).toBeNull();
+
+    expect(await prisma.waitlistEntry.count({ where: { clientId } })).toBe(0);
+    expect(await prisma.slotOffer.count({ where: { clientId } })).toBe(0);
+    expect(await prisma.outboxMessage.count({ where: { shopId: shopA, recipient: TEL } })).toBe(0);
+
+    const calls = await prisma.toolCall.findMany({ where: { shopId: shopA } });
+    for (const c of calls) {
+      expect(c.phoneNumber).not.toBe(TEL);
+      expect(c.inputPreview ?? '').not.toContain('Paciente A');
+    }
+  });
+
+  it('no toca los datos de otra clínica con el mismo teléfono', async () => {
+    const { clientId } = await pacienteEnTodasPartes();
+    await prisma.chatHistory.create({
+      data: { shopId: shopB, clientId: null, role: 'user', content: 'Hola B', phoneNumber: TEL },
+    });
+
+    await eraseSubjectData(prisma, { shopId: shopA }, clientId, { now: AHORA });
+
+    expect(await prisma.chatHistory.count({ where: { shopId: shopB, phoneNumber: TEL } })).toBe(1);
   });
 });
