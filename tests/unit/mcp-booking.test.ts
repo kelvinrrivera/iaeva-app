@@ -22,7 +22,8 @@ function deps(over: Partial<McpDeps> = {}): McpDeps {
     } as never)),
     afterBook: vi.fn(async () => {}),
     sendCode: vi.fn(async () => ({ ok: true as const })),
-    verifyCode: vi.fn(async () => ({ ok: true as const })),
+    verifyCode: vi.fn(async () => ({ ok: true as const, proof: 'proof.sig' })),
+    checkProof: vi.fn(() => false),
     ...over,
   };
 }
@@ -154,6 +155,28 @@ describe('conector MCP — verificación por WhatsApp', () => {
     const booked = result(await call('book_appointment', { ...booking, verificationCode: '482913' }, d));
     expect(booked.structuredContent.error).toBe('booking_paused');
     expect(d.sendCode).not.toHaveBeenCalled();
+    expect(d.book).not.toHaveBeenCalled();
+  });
+
+  it('si la reserva falla tras comprobar el código, devuelve un justificante para reintentar', async () => {
+    const d = deps({ book: vi.fn(async () => ({ ok: false as const, status: 409, code: 'slot_unavailable', message: 'Ocupado' })) });
+    const r = result(await call('book_appointment', { ...booking, verificationCode: '482913' }, d)) as any;
+    expect(r.structuredContent.error).toBe('slot_unavailable');
+    expect(r.structuredContent.verificationProof).toBe('proof.sig');
+  });
+
+  it('con un justificante válido reserva sin pedir otro código', async () => {
+    const d = deps({ checkProof: vi.fn(() => true) });
+    const r = result(await call('book_appointment', { ...booking, time: '10:30', verificationProof: 'proof.sig' }, d)) as any;
+    expect(r.isError).toBe(false);
+    expect(d.checkProof).toHaveBeenCalledWith('+34600111222', 'proof.sig');
+    expect(d.verifyCode).not.toHaveBeenCalled();
+  });
+
+  it('un justificante no válido sin código no reserva', async () => {
+    const d = deps();
+    const r = result(await call('book_appointment', { ...booking, verificationProof: 'falso' }, d));
+    expect(r.structuredContent.error).toBe('verification_required');
     expect(d.book).not.toHaveBeenCalled();
   });
 });

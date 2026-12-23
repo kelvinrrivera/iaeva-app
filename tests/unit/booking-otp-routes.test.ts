@@ -261,4 +261,26 @@ describe('POST /api/mcp/<slug> — el conector también exige el código', () =>
     const body = await res.json();
     expect(body.result.structuredContent.booked).toBe(true);
   });
+
+  it('book_appointment acepta un justificante firmado para este teléfono en lugar del código', async () => {
+    vi.stubEnv('BOOKING_OTP_SECRET', 'test-secret');
+    vi.mocked(bookPublicAppointment).mockResolvedValue({
+      ok: true, appointmentId: 'a1', start: 's', end: 'e', serviceName: 'Limpieza', professionalName: 'X',
+      durationMinutes: 30, priceMinor: 0, name: 'María Pérez',
+    } as any);
+    const good = signBookingProof({ shopId: 'shop_1', phone: '34612345678', exp: Date.now() + 60_000 }, 'test-secret');
+    const res = await mcp('book_appointment', {
+      serviceId: 'svc_1', date: '2027-01-10', time: '10:00', name: 'María Pérez', phone: '612 345 678', verificationProof: good,
+    });
+    expect((await res.json()).result.structuredContent.booked).toBe(true);
+    expect(verifyBookingOtp).not.toHaveBeenCalled();
+
+    const other = signBookingProof({ shopId: 'shop_2', phone: '34612345678', exp: Date.now() + 60_000 }, 'test-secret');
+    vi.mocked(bookPublicAppointment).mockClear();
+    const res2 = await mcp('book_appointment', {
+      serviceId: 'svc_1', date: '2027-01-10', time: '10:00', name: 'María Pérez', phone: '612 345 678', verificationProof: other,
+    });
+    expect((await res2.json()).result.structuredContent.error).toBe('verification_required');
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
 });

@@ -26,8 +26,10 @@ export interface McpDeps {
   afterBook(outcome: Extract<BookOutcome, { ok: true }>): Promise<void>;
   /** Envía al paciente, desde el WhatsApp de la clínica, el código de verificación. */
   sendCode(phone: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
-  /** Comprueba el código que el paciente ha recibido (consume un intento). */
-  verifyCode(phone: string, code: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
+  /** Comprueba el código que el paciente ha recibido (lo consume) y da un justificante. */
+  verifyCode(phone: string, code: string): Promise<{ ok: true; proof: string } | { ok: false; code: string; message: string }>;
+  /** Justificante de un código ya comprobado (30 min), para reintentar sin pedir otro. */
+  checkProof(phone: string, proof: string): boolean;
 }
 
 type Id = string | number | null;
@@ -105,10 +107,11 @@ export function toolDefinitions(shop: PublicShop) {
           name: { type: 'string', description: 'Nombre y apellido del paciente.' },
           phone: { type: 'string', description: 'WhatsApp del paciente, mejor con prefijo internacional (+34…).' },
           verificationCode: { type: 'string', description: 'Código de 6 dígitos que el paciente recibió por WhatsApp (send_verification_code).' },
+          verificationProof: { type: 'string', description: 'Opcional: el verificationProof que devolvió un intento anterior fallido. Sirve 30 minutos en lugar del código.' },
           professionalId: { type: 'string', description: 'Opcional. Sin él, el primer profesional libre.' },
           notes: { type: 'string', description: 'Opcional: motivo de la consulta u observaciones.' },
         },
-        required: ['serviceId', 'date', 'time', 'name', 'phone', 'verificationCode'],
+        required: ['serviceId', 'date', 'time', 'name', 'phone'],
         additionalProperties: false,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -198,14 +201,25 @@ async function callTool(name: string, args: Record<string, unknown>, deps: McpDe
         return toolError(f.code, f.message, f.field);
       }
       if (!(await deps.allowPhone(parsed.phone))) return toolError('rate_limited', 'Demasiados intentos con ese número. Prueba más tarde.');
-      const code = typeof args.verificationCode === 'string' ? args.verificationCode.trim() : '';
-      if (!code) {
-        return toolError('verification_required', 'Antes de reservar, envía el código con send_verification_code y pide al usuario los 6 dígitos.', 'verificationCode');
+      const givenProof = typeof args.verificationProof === 'string' ? args.verificationProof : '';
+      let proof = givenProof && deps.checkProof(parsed.phone, givenProof) ? givenProof : '';
+      if (!proof) {
+        const code = typeof args.verificationCode === 'string' ? args.verificationCode.trim() : '';
+        if (!code) {
+          return toolError('verification_required', 'Antes de reservar, envía el código con send_verification_code y pide al usuario los 6 dígitos.', 'verificationCode');
+        }
+        const verified = await deps.verifyCode(parsed.phone, code);
+        if (!verified.ok) return toolError(verified.code, verified.message, 'verificationCode');
+        proof = verified.proof;
       }
-      const verified = await deps.verifyCode(parsed.phone, code);
-      if (!verified.ok) return toolError(verified.code, verified.message, 'verificationCode');
       const outcome = await deps.book(parsed);
-      if (!outcome.ok) return toolError(outcome.code, outcome.message, outcome.field);
+      if (!outcome.ok) {
+        // El código ya se usó: el justificante permite elegir otro horario sin pedir otro.
+        return toolResult({
+          error: outcome.code, message: outcome.message, ...(outcome.field ? { field: outcome.field } : {}),
+          verificationProof: proof,
+        }, true);
+      }
       await deps.afterBook(outcome);
       return toolResult({
         booked: true,

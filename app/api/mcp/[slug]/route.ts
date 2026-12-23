@@ -7,6 +7,8 @@ import { bookPublicAppointment } from '@/lib/public-booking/book';
 import { notifyPublicBooking } from '@/lib/public-booking/notify';
 import { handleMcpMessage, type McpDeps } from '@/lib/mcp/booking-server';
 import { confirmBookingCode, requestBookingCode } from '@/lib/public-booking/otp-actions';
+import { bookingOtpSecret, verifyBookingProof } from '@/lib/public-booking/otp';
+import { normalizePhone } from '@/lib/phone';
 
 /**
  * POST /api/mcp/<slug>
@@ -85,7 +87,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     },
     async verifyCode(phone, code) {
       const r = await confirmBookingCode(db, shop, phone, code);
-      return r.ok ? { ok: true } : { ok: false, code: r.error, message: r.message };
+      return r.ok ? { ok: true, proof: r.proof } : { ok: false, code: r.error, message: r.message };
+    },
+    checkProof(phone, proof) {
+      const secret = bookingOtpSecret();
+      const normalized = normalizePhone(phone, shop.country);
+      return !!secret && !!normalized && verifyBookingProof(proof, { shopId: shop.id, phone: normalized }, secret);
     },
   };
 
