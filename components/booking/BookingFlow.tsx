@@ -216,7 +216,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     const res = await fetch(`/api/public/booking/${shop.slug}/otp/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: phone.trim() }),
+      body: JSON.stringify({ phone: phone.trim(), website: trap }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {

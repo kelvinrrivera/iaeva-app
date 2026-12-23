@@ -16,6 +16,12 @@ export const BOOKING_OTP_MAX_ATTEMPTS = 5;
 /** Códigos por teléfono y clínica dentro de BOOKING_OTP_TTL_MS. */
 export const BOOKING_OTP_MAX_SENDS = 3;
 export const BOOKING_PROOF_TTL_MS = 30 * 60_000;
+/**
+ * Topes por clínica: cada código lo paga la clínica y escribir a desconocidos en bucle baja
+ * la calidad de su número en Meta. Por encima, la página propone escribir por WhatsApp.
+ */
+export const BOOKING_OTP_SHOP_MAX_PER_HOUR = 30;
+export const BOOKING_OTP_SHOP_MAX_PER_DAY = 150;
 
 const PURPOSE = 'booking';
 const TEMPLATE_PURPOSE = 'booking_otp';
@@ -71,7 +77,7 @@ export async function issueBookingOtp(
   db: Db,
   args: { shopId: string; phone: string },
   send: (code: string) => Promise<{ success: boolean }>
-): Promise<{ ok: true } | { ok: false; reason: 'rate_limited' | 'send_failed' }> {
+): Promise<{ ok: true } | { ok: false; reason: 'rate_limited' | 'shop_limited' | 'send_failed' }> {
   const secret = bookingOtpSecret();
   if (!secret) return { ok: false, reason: 'send_failed' };
 
@@ -85,6 +91,14 @@ export async function issueBookingOtp(
     },
   });
   if (recent >= BOOKING_OTP_MAX_SENDS) return { ok: false, reason: 'rate_limited' };
+
+  const [lastHour, lastDay] = await Promise.all([
+    db.otpCode.count({ where: { shopId: args.shopId, purpose: PURPOSE, createdAt: { gte: new Date(now - 3_600_000) } } }),
+    db.otpCode.count({ where: { shopId: args.shopId, purpose: PURPOSE, createdAt: { gte: new Date(now - 86_400_000) } } }),
+  ]);
+  if (lastHour >= BOOKING_OTP_SHOP_MAX_PER_HOUR || lastDay >= BOOKING_OTP_SHOP_MAX_PER_DAY) {
+    return { ok: false, reason: 'shop_limited' };
+  }
 
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
   const row = await db.otpCode.create({

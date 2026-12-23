@@ -125,6 +125,33 @@ describe('issueBookingOtp', () => {
     await issue(otherShopId);
   });
 
+  it('con el tope por clínica alcanzado no envía a nadie más', async () => {
+    const recent = new Date(Date.now() - 30 * 60_000);
+    await prisma.otpCode.createMany({
+      data: Array.from({ length: 30 }, (_, i) => ({
+        shopId, purpose: 'booking', phoneNumber: `3460000${String(i).padStart(4, '0')}`, code: 'x',
+        createdAt: recent, expiresAt: new Date(Date.now() + 60_000),
+      })),
+    });
+    const send = vi.fn().mockResolvedValue({ success: true });
+    expect(await issueBookingOtp(prisma, { shopId, phone: PHONE }, send)).toEqual({ ok: false, reason: 'shop_limited' });
+    expect(send).not.toHaveBeenCalled();
+    // Otra clínica sigue pudiendo enviar.
+    await issue(otherShopId);
+  });
+
+  it('el tope diario por clínica también cuenta los códigos de horas anteriores', async () => {
+    const earlier = new Date(Date.now() - 5 * 3600_000);
+    await prisma.otpCode.createMany({
+      data: Array.from({ length: 150 }, (_, i) => ({
+        shopId, purpose: 'booking', phoneNumber: `3461000${String(i).padStart(4, '0')}`, code: 'x',
+        createdAt: earlier, expiresAt: earlier,
+      })),
+    });
+    const send = vi.fn().mockResolvedValue({ success: true });
+    expect(await issueBookingOtp(prisma, { shopId, phone: PHONE }, send)).toEqual({ ok: false, reason: 'shop_limited' });
+  });
+
   it('si el envío falla, el código no queda guardado', async () => {
     const r = await issueBookingOtp(prisma, { shopId, phone: PHONE }, async () => ({ success: false }));
     expect(r).toEqual({ ok: false, reason: 'send_failed' });

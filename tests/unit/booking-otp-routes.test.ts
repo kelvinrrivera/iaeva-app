@@ -100,6 +100,19 @@ describe('POST otp/send', () => {
     expect((await res.json()).error).toBe('rate_limited');
   });
 
+  it('con el tope de la clínica alcanzado responde 429 y propone WhatsApp', async () => {
+    vi.mocked(issueBookingOtp).mockResolvedValue({ ok: false, reason: 'shop_limited' });
+    const res = await sendPOST(req('otp/send', { phone: '612345678' }), params);
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toBe('shop_limited');
+  });
+
+  it('la trampa para bots no envía nada', async () => {
+    const res = await sendPOST(req('otp/send', { phone: '612345678', website: 'http://spam' }), params);
+    expect(res.status).toBe(200);
+    expect(issueBookingOtp).not.toHaveBeenCalled();
+  });
+
   it('si WhatsApp no lo entrega responde 502', async () => {
     vi.mocked(issueBookingOtp).mockResolvedValue({ ok: false, reason: 'send_failed' });
     const res = await sendPOST(req('otp/send', { phone: '612345678' }), params);

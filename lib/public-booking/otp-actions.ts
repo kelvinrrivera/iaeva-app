@@ -45,6 +45,9 @@ export async function requestBookingCode(db: PrismaClient, shop: Shop, rawPhone:
   if (result.reason === 'rate_limited') {
     return { ok: false, status: 429, error: 'rate_limited', message: 'Ya te enviamos varios códigos. Espera unos minutos y vuelve a intentarlo.' };
   }
+  if (result.reason === 'shop_limited') {
+    return { ok: false, status: 429, error: 'shop_limited', message: 'Ahora mismo no podemos enviar más códigos. Escribe a la clínica por WhatsApp para pedir tu cita.' };
+  }
   return { ok: false, status: 502, error: 'send_failed', message: 'No pudimos enviarte el código por WhatsApp. Revisa el número e inténtalo de nuevo.' };
 }
 
