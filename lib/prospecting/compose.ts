@@ -5,7 +5,7 @@
  */
 
 export const FOOTER =
-  '—\nEquipo IAEVA · Rivera Digital Media S.R.L., Santo Domingo, República Dominicana.\n' +
+  '—\nEquipo IAEVA · Kelvin Rivera (KelvinScale), Francia.\n' +
   'Te escribimos porque tu clínica publica este email en su web. Si no quieres recibir más mensajes: {unsubscribeUrl}';
 
 export function appointmentWord(country: string): 'cita' | 'turno' | 'hora' {

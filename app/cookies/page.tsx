@@ -153,9 +153,8 @@ export default function CookiesPage() {
 
           <section className="bg-slate-50 rounded-xl p-6 mt-8">
             <p className="text-slate-500 text-sm">
-              <strong>Rivera Digital Media S.R.L.</strong><br />
-              RNC: 014-0016893-4<br />
-              Santo Domingo, República Dominicana<br />
+              <strong>Kelvin Rivera — KelvinScale</strong><br />
+              Empresario individual (micro-entrepreneur), Francia<br />
               <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>

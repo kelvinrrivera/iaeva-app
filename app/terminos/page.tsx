@@ -17,7 +17,7 @@ export default function TerminosPage() {
             ← Volver al inicio
           </Link>
           <h1 className="text-3xl font-bold">Términos y Condiciones</h1>
-          <p className="text-white/60 mt-2 text-sm">Última actualización: 16 de diciembre de 2026</p>
+          <p className="text-white/60 mt-2 text-sm">Última actualización: 23 de diciembre de 2026</p>
         </div>
       </header>
 
@@ -29,7 +29,8 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold text-slate-900 mb-3">1. Aceptación de los Términos</h2>
             <p className="text-slate-600 leading-relaxed">
               Al acceder y utilizar la plataforma <strong>IAEVA</strong> (en adelante &quot;la Plataforma&quot;), operada por
-              <strong> Rivera Digital Media S.R.L.</strong> (RNC: 014-0016893-4), con domicilio en Santo Domingo, República Dominicana, aceptas estos Términos y Condiciones en su totalidad. Si no estás de acuerdo,
+              <strong> Kelvin Rivera</strong>, empresario individual (micro-entrepreneur) establecido en Francia, que opera con el
+              nombre comercial KelvinScale (en adelante &quot;la Empresa&quot;), aceptas estos Términos y Condiciones en su totalidad. Si no estás de acuerdo,
               no utilices la Plataforma.
             </p>
           </section>
@@ -127,7 +128,7 @@ export default function TerminosPage() {
             <h2 className="text-xl font-bold text-slate-900 mb-3">7. Propiedad Intelectual</h2>
             <p className="text-slate-600 leading-relaxed">
               La Plataforma, incluyendo su código, diseño, logotipos, textos y demás contenido, es propiedad exclusiva
-              de Rivera Digital Media S.R.L. o sus licenciantes. Se otorga al usuario una licencia limitada, no exclusiva,
+              de Kelvin Rivera (KelvinScale) o sus licenciantes. Se otorga al usuario una licencia limitada, no exclusiva,
               no transferible y revocable para utilizar la Plataforma conforme a estos términos. Los datos ingresados por
               el usuario siguen siendo propiedad del usuario.
             </p>
@@ -146,7 +147,7 @@ export default function TerminosPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">9. Limitación de Responsabilidad</h2>
             <p className="text-slate-600 leading-relaxed">
-              En la máxima medida permitida por la legislación dominicana, Rivera Digital Media S.R.L. no será responsable
+              En la máxima medida permitida por la legislación dominicana, Kelvin Rivera (KelvinScale) no será responsable
               por: (a) daños indirectos, incidentales o consecuentes derivados del uso de la Plataforma; (b) pérdida de
               ingresos o clientes debido a fallos técnicos; (c) acciones de terceros que afecten el servicio; (d) pérdida
               de datos por causas fuera de nuestro control. La responsabilidad total de la Empresa se limita al monto
@@ -201,9 +202,8 @@ export default function TerminosPage() {
 
           <section className="bg-slate-50 rounded-xl p-6 mt-8">
             <p className="text-slate-500 text-sm">
-              <strong>Rivera Digital Media S.R.L.</strong><br />
-              RNC: 014-0016893-4<br />
-              Santo Domingo, República Dominicana<br />
+              <strong>Kelvin Rivera — KelvinScale</strong><br />
+              Empresario individual (micro-entrepreneur), Francia<br />
               <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>

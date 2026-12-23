@@ -17,7 +17,7 @@ export default function PrivacidadPage() {
             ← Volver al inicio
           </Link>
           <h1 className="text-3xl font-bold">Política de Privacidad</h1>
-          <p className="text-white/60 mt-2 text-sm">Última actualización: 19 de mayo de 2026</p>
+          <p className="text-white/60 mt-2 text-sm">Última actualización: 23 de diciembre de 2026</p>
         </div>
       </header>
 
@@ -28,8 +28,8 @@ export default function PrivacidadPage() {
           <section>
             <h2 className="text-xl font-bold text-slate-900 mb-3">1. Información General</h2>
             <p className="text-slate-600 leading-relaxed">
-              <strong>Rivera Digital Media S.R.L.</strong> (en adelante &quot;la Empresa&quot;), con RNC 014-0016893-4, domiciliada en
-              Santo Domingo, República Dominicana, es la entidad responsable del tratamiento de los datos personales
+              <strong>Kelvin Rivera</strong>, empresario individual (micro-entrepreneur) establecido en Francia, que opera con el
+              nombre comercial KelvinScale (en adelante &quot;la Empresa&quot;), es responsable del tratamiento de los datos personales
               recopilados a través de la plataforma <strong>IAEVA</strong> (en adelante &quot;la Plataforma&quot;).
             </p>
             <p className="text-slate-600 leading-relaxed">
@@ -222,9 +222,8 @@ export default function PrivacidadPage() {
 
           <section className="bg-slate-50 rounded-xl p-6 mt-8">
             <p className="text-slate-500 text-sm">
-              <strong>Rivera Digital Media S.R.L.</strong><br />
-              RNC: 014-0016893-4<br />
-              Santo Domingo, República Dominicana<br />
+              <strong>Kelvin Rivera — KelvinScale</strong><br />
+              Empresario individual (micro-entrepreneur), Francia<br />
               <a href="mailto:hola@iaeva.com" className="text-accent hover:underline">hola@iaeva.com</a> · 829-873-7273
             </p>
           </section>

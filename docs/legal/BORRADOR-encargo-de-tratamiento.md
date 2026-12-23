@@ -8,10 +8,8 @@
 ## 1. Partes
 
 - **Responsable:** [nombre de la clínica], con [NIF] y domicilio en [dirección] («la clínica»).
-- **Encargado:** Rivera Digital Media S.R.L., RNC 014-0016893-4, Santo Domingo, República
-  Dominicana («IAEVA») [confirmar que es también quien cobra la suscripción].
-- **Representante de IAEVA en la Unión Europea** (artículo 27 del RGPD): [determinar si hace
-  falta y nombrarlo].
+- **Encargado:** Kelvin Rivera, empresario individual (micro-entrepreneur) en Francia, nombre
+  comercial KelvinScale («IAEVA») [SIREN y dirección].
 
 ## 2. Qué se encarga
 
@@ -120,9 +118,9 @@ tribunales de Santo Domingo; revisar si eso es válido y aceptable para una clí
 
 1. **Contratos con los proveedores.** El inventario del proyecto los da todos como «sin
    verificar». Sin ellos, la cláusula 6 no sería cierta.
-2. **Transferencias.** Decidir y documentar la garantía de cada una, incluida la de la propia
-   IAEVA desde la República Dominicana.
-3. **Titular.** Que coincidan quien firma, quien figura en los términos y quien cobra.
+2. **Transferencias.** Decidir y documentar la garantía de cada una.
+3. **Titular.** Añadir SIREN y dirección. Los términos siguen remitiendo a la ley y los
+   tribunales de la República Dominicana, aunque el titular está en Francia.
 4. **Política de privacidad.** Tiene frases que hoy no se pueden sostener o se contradicen:
    - dice que Supabase está en Estados Unidos, y la web comercial dice Irlanda;
    - afirma que todos los proveedores cumplen SOC 2, ISO 27001 y RGPD, sin documentación;
