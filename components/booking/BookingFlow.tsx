@@ -96,6 +96,13 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<{ field?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Verificación por WhatsApp: el código, enviado desde el número de la clínica, confirma
+  // que el teléfono es de quien reserva. El justificante vale 30 minutos.
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [verified, setVerified] = useState<{ proof: string; phone: string; expiresAt: number } | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [nowTick, setNowTick] = useState(0);
   const idemKey = useRef(newKey());
   const [booked, setBooked] = useState<Booked | null>(null);
 
@@ -191,6 +198,75 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     setStep(s);
   }
 
+  useEffect(() => {
+    if (!codeSent || nowTick >= resendAt) return;
+    const t = setTimeout(() => setNowTick(Date.now()), 1000);
+    return () => clearTimeout(t);
+  }, [codeSent, nowTick, resendAt]);
+
+  function changePhone() {
+    setCodeSent(false);
+    setCode('');
+    setVerified(null);
+    setFormError(null);
+  }
+
+  /** Pide el código. Devuelve si se envió. */
+  async function requestCode(): Promise<boolean> {
+    const res = await fetch(`/api/public/booking/${shop.slug}/otp/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: phone.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const now = Date.now();
+      setCodeSent(true);
+      setCode('');
+      setResendAt(now + 60_000);
+      setNowTick(now);
+      return true;
+    }
+    if (data.error === 'invalid_phone') setFormError({ field: 'phone', message: data.message });
+    else if (res.status === 429 && !data.message) setFormError({ message: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.' });
+    else setFormError({ message: data.message ?? 'No pudimos enviarte el código. Inténtalo de nuevo.' });
+    return false;
+  }
+
+  async function resend() {
+    if (submitting) return;
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      await requestCode();
+    } catch {
+      setFormError({ message: 'Sin conexión. Revisa tu internet y vuelve a probar.' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  /** Comprueba el código escrito. Devuelve el justificante o null. */
+  async function checkCode(): Promise<string | null> {
+    const res = await fetch(`/api/public/booking/${shop.slug}/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: phone.trim(), code: code.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && typeof data.proof === 'string') {
+      setVerified({ proof: data.proof, phone: phone.trim(), expiresAt: Date.parse(data.expiresAt) });
+      return data.proof;
+    }
+    if (data.error === 'expired' || data.error === 'too_many_attempts') setCode('');
+    if (res.status === 429 && !data.message) {
+      setFormError({ field: 'code', message: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.' });
+    } else {
+      setFormError({ field: 'code', message: data.message ?? 'El código no es correcto.' });
+    }
+    return null;
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!service || !date || !time || submitting) return;
@@ -200,6 +276,24 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
 
     setSubmitting(true);
     try {
+      let proof = verified && verified.phone === phone.trim() && verified.expiresAt > Date.now() + 30_000
+        ? verified.proof
+        : null;
+      if (!proof) {
+        if (verified || !codeSent) {
+          // Sin código aún, o el justificante caducó: se pide uno nuevo.
+          setVerified(null);
+          await requestCode();
+          return;
+        }
+        if (!/^\d{6}$/.test(code.trim())) {
+          setFormError({ field: 'code', message: 'Escribe los 6 números del código.' });
+          return;
+        }
+        proof = await checkCode();
+        if (!proof) return;
+      }
+
       const res = await fetch(`/api/public/booking/${shop.slug}/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -210,6 +304,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
           advanceOptIn,
           recallOptIn: recallOptIn && !!service?.recallDays,
           website: trap, idempotencyKey: idemKey.current,
+          verificationProof: proof,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -226,6 +321,11 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
         setNotice(data.message ?? 'Esa hora se acaba de ocupar. Elige otra.');
         setStep('when');
         void loadMonth(month);
+        return;
+      }
+      if (data.error === 'verification_required') {
+        changePhone();
+        setFormError({ message: data.message ?? 'Confirma tu número con el código que te enviamos por WhatsApp.' });
         return;
       }
       if (res.status === 429 && !data.field) {
@@ -456,14 +556,43 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     <label htmlFor="bk-phone">WhatsApp</label>
                     <input
                       id="bk-phone" className="bk-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={40}
-                      placeholder={phoneExample}
+                      placeholder={phoneExample} readOnly={codeSent}
                       onChange={(e) => setPhone(e.target.value)}
                       aria-invalid={formError?.field === 'phone'} aria-describedby="bk-phone-hint"
                     />
                     {formError?.field === 'phone'
                       ? <p className="bk-error" id="bk-phone-hint">{formError.message}</p>
-                      : <p className="bk-hint" id="bk-phone-hint">Te enviamos la confirmación y el recordatorio a este número. Si no es de aquí, ponle el prefijo (+34, +1…).</p>}
+                      : <p className="bk-hint" id="bk-phone-hint">Te enviaremos un código por WhatsApp para confirmar que es tu número. Si no es de aquí, ponle el prefijo (+34, +1…).</p>}
                   </div>
+                  {codeSent && (
+                    <div className="bk-field">
+                      <label htmlFor="bk-code">Código de WhatsApp</label>
+                      {verified && verified.phone === phone.trim() ? (
+                        <p className="bk-hint" id="bk-code-hint">
+                          <Check aria-hidden="true" style={{ width: 14, height: 14, verticalAlign: '-2px', marginRight: 4 }} />
+                          Número confirmado.
+                        </p>
+                      ) : (
+                        <>
+                          <input
+                            id="bk-code" className="bk-input" inputMode="numeric" autoComplete="one-time-code"
+                            pattern="[0-9]{6}" maxLength={6} value={code} autoFocus
+                            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            aria-invalid={formError?.field === 'code'} aria-describedby="bk-code-hint"
+                          />
+                          {formError?.field === 'code'
+                            ? <p className="bk-error" id="bk-code-hint">{formError.message}</p>
+                            : <p className="bk-hint" id="bk-code-hint">Te hemos enviado un código por WhatsApp desde {shop.name}.</p>}
+                        </>
+                      )}
+                      <p className="bk-hint" style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                        {!(verified && verified.phone === phone.trim()) && (nowTick < resendAt
+                          ? <span>Reenviar en {Math.ceil((resendAt - nowTick) / 1000)} s</span>
+                          : <button type="button" className="bk-link-btn" style={{ fontSize: 'inherit' }} onClick={resend} disabled={submitting}>Reenviar código</button>)}
+                        <button type="button" className="bk-link-btn" style={{ fontSize: 'inherit' }} onClick={changePhone}>Cambiar número</button>
+                      </p>
+                    </div>
+                  )}
                   <div className="bk-field">
                     <label htmlFor="bk-notes">Motivo o comentario <span className="bk-optional">(opcional)</span></label>
                     <textarea id="bk-notes" className="bk-input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
@@ -497,7 +626,9 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                   </p>
                   <div>
                     <button type="submit" className="bk-primary" disabled={submitting}>
-                      {submitting ? 'Reservando…' : 'Reservar cita'}
+                      {submitting
+                        ? (codeSent ? 'Confirmando…' : 'Enviando…')
+                        : (codeSent ? 'Confirmar cita' : 'Enviarme el código')}
                     </button>
                   </div>
                 </form>

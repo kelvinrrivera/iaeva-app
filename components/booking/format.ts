@@ -157,3 +157,10 @@ export function icsFile(e: CalendarEvent & { uid: string }): string {
     'END:VCALENDAR',
   ].join('\r\n');
 }
+
+/** Enlace para pedir cita por WhatsApp mientras la reserva online está en pausa. */
+export function pausedWhatsAppLink(whatsapp: string | null): string | null {
+  const digits = (whatsapp ?? '').replace(/\D/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent('Hola, quiero pedir una cita')}`;
+}

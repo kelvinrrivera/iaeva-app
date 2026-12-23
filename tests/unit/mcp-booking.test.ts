@@ -5,7 +5,7 @@ import type { PublicShop } from '@/lib/public-booking/shop';
 const shop: PublicShop = {
   id: 'shop1', slug: 'clinica-sol', name: 'Clínica Sol', description: null, address: 'Calle 1', logoUrl: null,
   website: null, country: 'ES', locale: 'es-ES', timeZone: 'Europe/Madrid', timeZoneLabel: 'Madrid', hour12: false,
-  currency: 'EUR', accentColor: null, whatsapp: null, minNoticeMinutes: 60, horizonDays: 60,
+  currency: 'EUR', accentColor: null, whatsapp: null, verificationEnabled: true, minNoticeMinutes: 60, horizonDays: 60,
   services: [{ id: 'svc1', name: 'Limpieza', description: null, durationMinutes: 30, priceMinor: 4000, prepInstructions: null, recallDays: 180 }],
   professionals: [{ id: 'pro1', name: 'Dra. Ruiz' }],
 };

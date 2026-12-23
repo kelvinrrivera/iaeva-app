@@ -6,6 +6,7 @@ import { zonedDate } from '@/lib/time/zoned';
 import { phoneExample } from '@/lib/phone';
 import { fromMinorUnits } from '@/lib/localization/money';
 import BookingFlow from '@/components/booking/BookingFlow';
+import BookingPaused from '@/components/booking/BookingPaused';
 import '@/components/booking/booking.css';
 
 export const dynamic = 'force-dynamic';
@@ -85,6 +86,20 @@ export default async function PublicBookingPage({ params, searchParams }: { para
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
       )}
+      {!shop.verificationEnabled ? (
+        <BookingPaused
+          shop={{
+            name: shop.name,
+            address: shop.address,
+            website: shop.website,
+            logoUrl: shop.logoUrl,
+            whatsapp: shop.whatsapp,
+            accentColor: shop.accentColor,
+          }}
+          embed={embed}
+          popup={embed && one(sp.popup) === '1'}
+        />
+      ) : (
       <BookingFlow
         shop={{
           slug: shop.slug,
@@ -109,6 +124,7 @@ export default async function PublicBookingPage({ params, searchParams }: { para
         initialServiceId={one(sp.servicio) ?? one(sp.service)}
         initialProfessionalId={one(sp.profesional) ?? one(sp.professional)}
       />
+      )}
     </>
   );
 }
