@@ -8,6 +8,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { countryConfig } from '@/lib/localization/countries';
+import { canVerifyBookings } from './otp';
 import { uses24hClock } from '@/lib/localization/datetime';
 import { NO_SERVICE_STATUSES } from '@/lib/billing/access';
 
@@ -78,6 +79,8 @@ export interface PublicShop {
   accentColor: string | null;
   /** Número público de WhatsApp de la clínica, en formato wa_id. `null` si no está conectado. */
   whatsapp: string | null;
+  /** La clínica puede enviar el código por WhatsApp; si no, la reserva online está en pausa. */
+  verificationEnabled: boolean;
   minNoticeMinutes: number;
   horizonDays: number;
   services: PublicService[];
@@ -106,6 +109,7 @@ export async function loadPublicShop(db: PrismaClient, slug: string): Promise<Pu
       bookingSlug: true, bookingPageEnabled: true, bookingAccentColor: true,
       bookingMinNoticeMinutes: true, bookingHorizonDays: true,
       subscriptionStatus: true, whatsappEnabled: true, whatsappPhoneNumber: true,
+      whatsappProvider: true, metaPhoneNumberId: true,
       services: {
         where: { isActive: true, isBookable: true, duration: { gt: 0 } },
         orderBy: [{ name: 'asc' }],
@@ -120,6 +124,12 @@ export async function loadPublicShop(db: PrismaClient, slug: string): Promise<Pu
   const whatsapp = shop.whatsappEnabled && shop.whatsappPhoneNumber
     ? shop.whatsappPhoneNumber.replace(/\D/g, '') || null
     : null;
+  const verificationEnabled = await canVerifyBookings(db, {
+    id: shop.id,
+    whatsappProvider: shop.whatsappProvider,
+    whatsappEnabled: shop.whatsappEnabled,
+    metaPhoneNumberId: shop.metaPhoneNumberId,
+  });
 
   return {
     id: shop.id,
@@ -137,6 +147,7 @@ export async function loadPublicShop(db: PrismaClient, slug: string): Promise<Pu
     currency: shop.currency,
     accentColor: shop.bookingAccentColor && HEX_COLOR.test(shop.bookingAccentColor) ? shop.bookingAccentColor : null,
     whatsapp,
+    verificationEnabled,
     minNoticeMinutes: Math.max(0, shop.bookingMinNoticeMinutes),
     horizonDays: Math.min(365, Math.max(1, shop.bookingHorizonDays)),
     services: shop.services.map((s) => ({

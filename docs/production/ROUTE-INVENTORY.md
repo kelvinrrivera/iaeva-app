@@ -100,6 +100,8 @@ Columna **Control** = guard detectado en el fichero y verificado contra
 | 92 | `whatsapp/verify/check` | POST | eliminada 2026-12-22 (seguridad A2) |
 | 93 | `whatsapp/verify/send` | POST | eliminada 2026-12-22 (seguridad A2) |
 | 94 | `whatsapp/webhook` | GET POST | webhook-sig |
+| 95 | `public/booking/[slug]/otp/send` | POST | público: límite por IP y 3 códigos por teléfono y clínica / 10 min (2026-12-23) |
+| 96 | `public/booking/[slug]/otp/verify` | POST | público: límite por IP y 5 intentos por código (2026-12-23) |
 
 ---
 
