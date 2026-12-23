@@ -46,7 +46,7 @@ export interface BookingCommand {
   notes?: string;
   /** Id de la cita en el sistema de gestión de la clínica (API pública). */
   externalId?: string;
-  /** Origen de la cita: whatsapp | dashboard | api. */
+  /** Origen de la cita: whatsapp | dashboard | api | web | import. */
   source?: string;
   /**
    * Solo para la API pública: el sistema de gestión de la clínica es la fuente de verdad
@@ -243,8 +243,10 @@ async function attemptBooking(
     // serverless puede terminar antes de que la escritura resuelva y el evento se pierde
     // en silencio. Se absorbe el error, no la espera: un fallo al contabilizar no puede
     // tumbar una reserva ya hecha y confirmada al paciente.
+    // Una cita importada la consiguió la clínica antes de llegar aquí: contarla inflaría
+    // los resultados del asistente.
     try {
-      await recordOutcome(prisma, { shopId }, {
+      if (command.source !== 'import') await recordOutcome(prisma, { shopId }, {
         kind: 'booking',
         sourceType: 'appointment',
         sourceId: appointment.id,

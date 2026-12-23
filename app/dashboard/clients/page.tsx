@@ -14,6 +14,7 @@ import {
     X,
     AlertCircle,
     CheckCircle2,
+    Upload,
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -178,13 +179,21 @@ export default function ClientsPage() {
                     <h1 className="text-2xl font-black text-charcoal">{plural}</h1>
                     <p className="text-gray-500 font-medium">Quién viene, cuándo vino por última vez y a quién conviene recuperar.</p>
                 </div>
-                <button
-                    onClick={exportCsv}
-                    disabled={displayed.length === 0}
-                    className="flex items-center gap-2 bg-charcoal text-white px-6 py-2.5 rounded-xl font-bold hover:bg-charcoal/90 transition-colors disabled:opacity-40"
-                >
-                    <Users className="h-4 w-4" /> Exportar lista
-                </button>
+                <div className="flex flex-wrap gap-2">
+                    <Link
+                        href="/dashboard/clients/importar"
+                        className="flex items-center gap-2 border border-gray-200 bg-white text-charcoal px-6 py-2.5 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    >
+                        <Upload className="h-4 w-4" /> Importar
+                    </Link>
+                    <button
+                        onClick={exportCsv}
+                        disabled={displayed.length === 0}
+                        className="flex items-center gap-2 bg-charcoal text-white px-6 py-2.5 rounded-xl font-bold hover:bg-charcoal/90 transition-colors disabled:opacity-40"
+                    >
+                        <Users className="h-4 w-4" /> Exportar lista
+                    </button>
+                </div>
             </div>
 
             {/* Search */}

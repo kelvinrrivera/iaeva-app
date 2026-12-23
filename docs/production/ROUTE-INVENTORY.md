@@ -103,6 +103,7 @@ Columna **Control** = guard detectado en el fichero y verificado contra
 | 95 | `public/booking/[slug]/otp/send` | POST | público: límite por IP y 3 códigos por teléfono y clínica / 10 min (2026-12-23) |
 | 96 | `public/booking/[slug]/otp/verify` | POST | público: límite por IP y 5 intentos por código (2026-12-23) |
 | 97 | `cron/google-calendar` | GET | cron |
+| 98 | `import` | POST | dueños y responsables |
 
 ---
 
