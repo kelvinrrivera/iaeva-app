@@ -11,6 +11,7 @@
  * conversación y solo se ejecuta si coincide con la que se enseñó.
  */
 
+import { pushAppointmentToCalendar } from '@/lib/integrations/google-calendar';
 import { generateText, stepCountIs, tool, type ModelMessage } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
@@ -265,6 +266,7 @@ export async function runOwnerAssistant(
             confirmationRequestedAt: null, patientConfirmedAt: null,
           },
         });
+        await pushAppointmentToCalendar(a.id).catch(() => null);
         await sendTemplateByPurpose({
           shopId: shop.id, to: a.clientWhatsApp, purpose: 'appointment_confirmed',
           variables: { '1': a.clientName.split(/\s+/)[0] || 'qué tal', '2': fmtDay(start, clock), '3': fmtTime(start, clock), '4': a.service.name },

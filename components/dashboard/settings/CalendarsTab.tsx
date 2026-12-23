@@ -21,6 +21,10 @@ import {
 interface CalendarsTabProps {
     calendarConnected: boolean;
     calendarSettings: any;
+    /** De quién es el calendario conectado; '' = de toda la clínica. */
+    professionalId: string;
+    setProfessionalId: (id: string) => void;
+    saveCalendar: () => void;
     syncDirection: 'PUSH' | 'PULL' | 'BIDIRECTIONAL';
     setSyncDirection: (d: 'PUSH' | 'PULL' | 'BIDIRECTIONAL') => void;
     syncing: boolean;
@@ -38,6 +42,10 @@ interface CalendarsTabProps {
 
 export default function CalendarsTab({
     calendarConnected,
+    calendarSettings,
+    professionalId,
+    setProfessionalId,
+    saveCalendar,
     syncDirection,
     setSyncDirection,
     syncing,
@@ -125,7 +133,7 @@ export default function CalendarsTab({
                         </div>
                         <div>
                             <h3 className="text-lg font-black text-charcoal">Google Calendar</h3>
-                            <p className="text-gray-400 text-xs font-medium">Sincronizacion bidireccional con Google</p>
+                            <p className="text-gray-400 text-xs font-medium">Tus citas en Google, y lo que apuntes en Google ocupa tu agenda</p>
                         </div>
                     </div>
                     {calendarConnected && (
@@ -140,7 +148,7 @@ export default function CalendarsTab({
                     {!calendarConnected ? (
                         <div className="text-center py-4 space-y-4">
                             <p className="text-sm text-gray-600">
-                                Conecta tu Google Calendar para que tus citas aparezcan automaticamente en tu calendario de Google.
+                                Conecta tu Google Calendar: tus citas aparecen allí y el asistente no da citas a las horas que tengas ocupadas en Google. Solo leemos si estás ocupado, no de qué trata el evento.
                             </p>
                             <button
                                 onClick={connectCalendar}
@@ -177,6 +185,50 @@ export default function CalendarsTab({
                                     ))}
                                 </div>
                             </div>
+
+                            {syncDirection !== 'PUSH' && (calendarSettings?.professionals?.length ?? 0) > 1 && (
+                                <div className="space-y-2">
+                                    <label htmlFor="calendar-owner" className="text-sm font-bold text-charcoal">¿De quién es este calendario?</label>
+                                    <select
+                                        id="calendar-owner"
+                                        value={professionalId}
+                                        onChange={(e) => setProfessionalId(e.target.value)}
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm"
+                                    >
+                                        <option value="">De toda la clínica</option>
+                                        {calendarSettings.professionals.map((p: { id: string; name: string }) => (
+                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                        ))}
+                                    </select>
+                                    <p className="text-xs text-gray-500">
+                                        {professionalId
+                                            ? 'Sus eventos ocupan solo la agenda de esta persona.'
+                                            : 'Cada evento ocupa la agenda de todo el equipo.'}
+                                    </p>
+                                </div>
+                            )}
+
+                            {calendarSettings?.googleCalendarSyncError ? (
+                                <div role="alert" className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl">
+                                    <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+                                    <p className="text-sm text-red-800">
+                                        {calendarSettings.googleCalendarSyncError === 'reconnect'
+                                            ? 'Google retiró el permiso y ya no vemos tus eventos nuevos. Desconecta y vuelve a conectar.'
+                                            : 'La última lectura de Google falló. Lo volvemos a intentar cada 5 minutos.'}
+                                    </p>
+                                </div>
+                            ) : calendarSettings?.googleCalendarSyncedAt && (
+                                <p className="text-xs text-gray-500">
+                                    Última lectura: {new Date(calendarSettings.googleCalendarSyncedAt).toLocaleString('es')}. Se repite cada 5 minutos y mira los próximos 120 días.
+                                </p>
+                            )}
+
+                            <button
+                                onClick={saveCalendar}
+                                className="w-full border border-gray-200 py-3 rounded-xl font-bold text-charcoal hover:bg-gray-50 transition-all"
+                            >
+                                Guardar cambios
+                            </button>
 
                             <div className="flex gap-3">
                                 <button

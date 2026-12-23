@@ -72,6 +72,8 @@ export default function SettingsPage() {
     const [calendarList, setCalendarList] = useState<any[]>([]);
     const [syncing, setSyncing] = useState(false);
     const [syncDirection, setSyncDirection] = useState<'PUSH' | 'PULL' | 'BIDIRECTIONAL'>('BIDIRECTIONAL');
+    /** De quién es el calendario conectado; '' = de toda la clínica. */
+    const [calendarProfessionalId, setCalendarProfessionalId] = useState('');
     const [selectedCalendar, setSelectedCalendar] = useState<string>('primary');
 
     // ICS feed state
@@ -132,15 +134,16 @@ export default function SettingsPage() {
             const res = await fetch("/api/calendar/settings");
             const data = await res.json();
             setCalendarConnected(data.connected);
-            setCalendarSettings(data.settings);
+            setCalendarSettings(data.settings ? { ...data.settings, professionals: data.professionals ?? [] } : null);
             setIcsToken(data.icsToken || null);
             setIcsFeedUrl(data.icsFeedUrl || null);
-            if (data.settings?.syncDirection) {
-                setSyncDirection(data.settings.syncDirection);
+            if (data.settings?.googleCalendarSyncDirection) {
+                setSyncDirection(data.settings.googleCalendarSyncDirection);
             }
-            if (data.settings?.calendarId) {
-                setSelectedCalendar(data.settings.calendarId);
+            if (data.settings?.googleCalendarId) {
+                setSelectedCalendar(data.settings.googleCalendarId);
             }
+            setCalendarProfessionalId(data.settings?.googleCalendarProfessionalId ?? '');
         } catch (error) {
             console.error("Failed to fetch calendar settings:", error);
         }
@@ -207,18 +210,22 @@ export default function SettingsPage() {
 
     const updateCalendarSettings = async () => {
         try {
-            await fetch("/api/calendar/settings", {
+            const res = await fetch("/api/calendar/settings", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     enabled: true,
                     calendarId: selectedCalendar,
                     direction: syncDirection,
+                        professionalId: calendarProfessionalId,
                 }),
             });
-            toast.success("Configuración de calendario actualizada");
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            await fetchCalendarSettings();
+            toast.success("Calendario guardado");
         } catch (error) {
             console.error("Failed to update calendar settings:", error);
+            toast.error("No se pudo guardar el calendario");
         }
     };
 
@@ -228,8 +235,11 @@ export default function SettingsPage() {
             const res = await fetch("/api/calendar/sync", { method: "POST", credentials: 'include' });
             const data = await res.json();
             if (data.success) {
-                toast.success(`Sincronización completada: ${data.results.success} citas sincronizadas`);
+                toast.success(`Listo: ${data.results.success} citas en Google y ${data.busy} eventos que ocupan tu agenda`);
+            } else {
+                toast.error(data.error === 'reconnect' ? 'Google retiró el permiso. Desconecta y vuelve a conectar.' : 'Google no responde. Inténtalo en unos minutos.');
             }
+            await fetchCalendarSettings();
         } catch (error) {
             console.error("Failed to sync calendar:", error);
         } finally {
@@ -406,6 +416,7 @@ export default function SettingsPage() {
                         enabled: true,
                         calendarId: selectedCalendar,
                         direction: syncDirection,
+                        professionalId: calendarProfessionalId,
                     }),
                 });
             }
@@ -694,6 +705,9 @@ export default function SettingsPage() {
                 <CalendarsTab
                     calendarConnected={calendarConnected}
                     calendarSettings={calendarSettings}
+                    professionalId={calendarProfessionalId}
+                    setProfessionalId={setCalendarProfessionalId}
+                    saveCalendar={updateCalendarSettings}
                     syncDirection={syncDirection}
                     setSyncDirection={setSyncDirection}
                     syncing={syncing}

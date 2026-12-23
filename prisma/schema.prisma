@@ -666,13 +666,19 @@ model Shop {
   // Google Calendar Integration
   /// Estado OAuth en curso (T18). Campo propio: antes se guardaba en `language`, lo que
   /// sobrescribía el idioma de la clínica con un hex aleatorio.
-  googleOauthState            String?   @unique
+  googleOauthState             String?   @unique
   /// Caducidad del state. Un state sin plazo es un vale de canje indefinido.
-  googleOauthStateExpiresAt   DateTime?
-  googleCalendarRefreshToken  String?
-  googleCalendarSyncEnabled   Boolean   @default(false)
-  googleCalendarId            String? // Specific calendar ID (null = primary)
-  googleCalendarSyncDirection String? // PUSH, PULL, or BIDIRECTIONAL
+  googleOauthStateExpiresAt    DateTime?
+  googleCalendarRefreshToken   String?
+  googleCalendarSyncEnabled    Boolean   @default(false)
+  googleCalendarId             String? // Specific calendar ID (null = primary)
+  googleCalendarSyncDirection  String? // PUSH, PULL, or BIDIRECTIONAL
+  /// De quién es el calendario conectado. `null` = de toda la clínica: sus eventos bloquean
+  /// a todo el equipo.
+  googleCalendarProfessionalId String?
+  /// Última lectura correcta de Google y motivo del último fallo (`null` = sin fallo).
+  googleCalendarSyncedAt       DateTime?
+  googleCalendarSyncError      String?
 
   // ICS Calendar Feed (Apple Calendar, Android, Outlook)
   icsToken String? @unique
@@ -775,10 +781,10 @@ model Invitation {
 
   shop Shop @relation(fields: [shopId], references: [id])
 
-  @@index([shopId, isUsed])
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([shopId, isUsed])
 }
 
 model ShopAvailability {

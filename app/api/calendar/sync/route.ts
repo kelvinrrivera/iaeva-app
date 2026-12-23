@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, authErrorResponse, requireRole } from '@/lib/auth-middleware';
 import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
-import { syncAllAppointments, getCalendarList } from '@/lib/integrations/google-calendar';
+import { syncAllAppointments, syncGoogleCalendar, getCalendarList } from '@/lib/integrations/google-calendar';
 
 /**
  * POST - Trigger manual sync
@@ -17,11 +17,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const read = await syncGoogleCalendar(user.shopId);
+    if (!read.ok) {
+      return NextResponse.json({ success: false, error: read.error }, { status: 502 });
+    }
     const results = await syncAllAppointments(user.shopId);
 
     return NextResponse.json({
       success: true,
       results,
+      busy: read.skipped ? 0 : read.busy,
     });
   } catch (error) {
     const denied = authErrorResponse(error);

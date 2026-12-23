@@ -93,7 +93,7 @@ export async function GET(request: Request) {
         const blocks = await db.timeBlock.findMany({
             where: {
                 professionalId,
-                startTime: { gte: startOfDay(date), lte: endOfDay(date) }
+                startTime: { lte: endOfDay(date) }, endTime: { gt: startOfDay(date) }
             }
         });
 

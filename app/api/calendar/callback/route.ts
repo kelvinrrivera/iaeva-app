@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { encryptSecret } from '@/lib/security/secret-box';
-import { getTokensFromCode } from '@/lib/integrations/google-calendar';
+import { getTokensFromCode, syncGoogleCalendar } from '@/lib/integrations/google-calendar';
 import { prisma } from '@/lib/db';
 
 import { type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
@@ -88,6 +88,9 @@ export async function GET(request: NextRequest) {
         // pacientes, no un almacén temporal.
       },
     });
+
+    // Primera lectura ya: hasta que se lee, el asistente no sabe qué está ocupado.
+    await syncGoogleCalendar(shop.id);
 
     return NextResponse.redirect(
       new URL('/dashboard/settings?calendar_success=connected', request.url)

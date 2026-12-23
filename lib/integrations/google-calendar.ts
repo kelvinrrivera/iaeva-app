@@ -7,6 +7,7 @@
 import { google } from 'googleapis';
 import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 import { prisma } from '@/lib/db';
+import { GOOGLE_BUSY_HORIZON_DAYS, reconcileGoogleBusy, type GoogleEvent } from './google-busy';
 
 // OAuth2 configuration
 const OAuth2 = google.auth.OAuth2;
@@ -205,118 +206,105 @@ export async function deleteAppointmentFromCalendar(appointmentId: string) {
   return { deleted: true };
 }
 
+/** Eventos entre dos fechas, con las repeticiones ya desplegadas. */
+async function listEvents(calendar: Awaited<ReturnType<typeof getCalendarClient>>, calendarId: string, from: Date, to: Date): Promise<GoogleEvent[]> {
+  const events: GoogleEvent[] = [];
+  let pageToken: string | undefined;
+  do {
+    const { data } = await calendar.events.list({
+      calendarId,
+      timeMin: from.toISOString(),
+      timeMax: to.toISOString(),
+      singleEvents: true,
+      maxResults: 2500,
+      pageToken,
+      // Sin título ni descripción: no hacen falta y pueden llevar datos de pacientes.
+      fields: 'nextPageToken,items(id,status,transparency,start,end,attendees(self,responseStatus))',
+    });
+    events.push(...((data.items ?? []) as GoogleEvent[]));
+    pageToken = data.nextPageToken ?? undefined;
+  } while (pageToken);
+  return events;
+}
+
+export type GoogleSyncResult =
+  | { ok: true; skipped: true }
+  | { ok: true; skipped: false; busy: number; pushed: number }
+  | { ok: false; error: 'reconnect' | 'unavailable' };
+
 /**
- * Pull events from Google Calendar and create/update appointments
+ * Sincroniza una clínica en las direcciones que tenga elegidas.
+ *
+ *  - Google → IAEVA: los eventos ocupados bloquean la agenda (`google-busy.ts`).
+ *  - IAEVA → Google: sube las citas futuras que no llegaron. Las que crea el asistente por
+ *    WhatsApp no se enviaban por ningún otro camino.
  */
-export async function pullEventsFromCalendar(shopId: string, startDate: Date, endDate: Date) {
+export async function syncGoogleCalendar(shopId: string, now: Date = new Date()): Promise<GoogleSyncResult> {
   const shop = await prisma.shop.findUnique({
     where: { id: shopId },
-    include: { services: true, professionals: true },
+    select: {
+      id: true, timezone: true, googleCalendarSyncEnabled: true, googleCalendarRefreshToken: true,
+      googleCalendarId: true, googleCalendarSyncDirection: true, googleCalendarProfessionalId: true,
+    },
   });
+  if (!shop?.googleCalendarSyncEnabled || !shop.googleCalendarRefreshToken) return { ok: true, skipped: true };
 
-  if (!shop) {
-    throw new Error('Shop not found');
+  try {
+    let busy = 0;
+    let pushed = 0;
+    if (shop.googleCalendarSyncDirection !== 'PUSH') {
+      const calendar = await getCalendarClient(shopId);
+      const events = await listEvents(
+        calendar, shop.googleCalendarId || 'primary', now, new Date(now.getTime() + GOOGLE_BUSY_HORIZON_DAYS * 86_400_000),
+      );
+      const r = await reconcileGoogleBusy(prisma, shop, events, now);
+      busy = r.busy;
+      if (shop.googleCalendarSyncDirection !== 'PULL') {
+        for (const id of r.cancelledAppointmentIds) {
+          await deleteAppointmentFromCalendar(id).catch(() => console.error('[google-calendar] No se pudo borrar un evento cancelado'));
+        }
+      }
+    }
+    if (shop.googleCalendarSyncDirection !== 'PULL') {
+      const pending = await prisma.appointment.findMany({
+        where: {
+          shopId, googleCalendarEventId: null, status: { in: ['SCHEDULED', 'CONFIRMED'] }, startTime: { gt: now },
+          // Las recién creadas las está subiendo su propia petición: esperar evita duplicarlas.
+          createdAt: { lt: new Date(now.getTime() - 2 * 60_000) },
+        },
+        select: { id: true }, orderBy: { startTime: 'asc' }, take: 20,
+      });
+      for (const a of pending) {
+        await pushAppointmentToCalendar(a.id);
+        pushed++;
+      }
+    }
+    await prisma.shop.update({ where: { id: shopId }, data: { googleCalendarSyncedAt: now, googleCalendarSyncError: null } });
+    return { ok: true, skipped: false, busy, pushed };
+  } catch (err) {
+    // `invalid_grant`: retiraron el permiso en Google. Solo lo arregla volver a conectar.
+    const error = /invalid_grant|not connected/i.test(err instanceof Error ? err.message : String(err)) ? 'reconnect' : 'unavailable';
+    console.error(`[google-calendar] Sincronización fallida (${error})`);
+    await prisma.shop.update({ where: { id: shopId }, data: { googleCalendarSyncError: error } });
+    return { ok: false, error };
   }
+}
 
-  if (!shop.googleCalendarSyncEnabled || !shop.googleCalendarRefreshToken) {
-    return { skipped: true, reason: 'Calendar sync not enabled' };
-  }
-
-  // Check sync direction
-  if (shop.googleCalendarSyncDirection === 'PUSH') {
-    return { skipped: true, reason: 'Sync direction is PUSH only' };
-  }
-
-  const calendar = await getCalendarClient(shopId);
-  const calendarId = shop.googleCalendarId || 'primary';
-
-  const response = await calendar.events.list({
-    calendarId,
-    timeMin: startDate.toISOString(),
-    timeMax: endDate.toISOString(),
-    singleEvents: true,
-    orderBy: 'startTime',
+/** Todas las clínicas conectadas, la que lleva más tiempo sin leerse primero. */
+export async function runGoogleCalendarCycle(now: Date = new Date(), budgetMs = 45_000) {
+  const shops = await prisma.shop.findMany({
+    where: { googleCalendarSyncEnabled: true, googleCalendarRefreshToken: { not: null } },
+    select: { id: true },
+    orderBy: { googleCalendarSyncedAt: { sort: 'asc', nulls: 'first' } },
   });
-
-  const events = response.data.items || [];
-  let created = 0;
-  let updated = 0;
-
-  for (const event of events) {
-    if (!event.id || !event.start?.dateTime || !event.end?.dateTime) {
-      continue;
-    }
-
-    // Check if event already exists
-    const existingAppointment = await prisma.appointment.findFirst({
-      where: { googleCalendarEventId: event.id },
-    });
-
-    const startTime = new Date(event.start.dateTime);
-    const endTime = new Date(event.end.dateTime);
-
-    // Try to extract info from event description
-    const summary = event.summary || '';
-    const description = event.description || '';
-
-    // Simple parsing - in production, you'd use AI or regex
-    const clientName = extractClientName(summary, description);
-    const clientWhatsApp = extractPhoneNumber(description);
-
-    // Default service and professional
-    const defaultService = shop.services[0];
-    const defaultProfessional = shop.professionals[0];
-
-    if (!defaultService || !defaultProfessional) {
-      continue;
-    }
-
-    if (existingAppointment) {
-      // Update existing appointment
-      await prisma.appointment.update({
-        where: { id: existingAppointment.id },
-        data: {
-          startTime,
-          endTime,
-          clientName: clientName || existingAppointment.clientName,
-          clientWhatsApp: clientWhatsApp || existingAppointment.clientWhatsApp,
-        },
-      });
-      updated++;
-    } else {
-      // Create new appointment.
-      //
-      // NOTA (T10): esta inserción NO pasa por `lib/booking/service.ts` a propósito. No es
-      // una reserva: es el reflejo de un evento que YA existe en el calendario del
-      // profesional, con su horario real. El servicio recalcularía `endTime` desde la
-      // duración del catálogo y falsearía el evento importado.
-      //
-      // La restricción de exclusión sí aplica aquí, así que un evento de Google que solape
-      // con una cita existente hará fallar esta importación. Ese caso debe convertirse en
-      // una incidencia de conciliación visible para la clínica, no en un error silencioso
-      // (pendiente en T18, sincronización de calendarios).
-      await prisma.appointment.create({
-        data: {
-          startTime,
-          endTime,
-          clientName: clientName || 'Cliente de Google Calendar',
-          clientWhatsApp: clientWhatsApp || 'N/A',
-          serviceId: defaultService.id,
-          professionalId: defaultProfessional.id,
-          shopId,
-          googleCalendarEventId: event.id,
-          status: 'SCHEDULED',
-        },
-      });
-      created++;
-    }
+  const startedAt = Date.now();
+  const result = { shops: shops.length, synced: 0, errors: 0, deferred: 0 };
+  for (const [i, s] of shops.entries()) {
+    if (Date.now() - startedAt > budgetMs) { result.deferred = shops.length - i; break; }
+    const r = await syncGoogleCalendar(s.id, now);
+    if (r.ok) result.synced++; else result.errors++;
   }
-
-  return {
-    processed: events.length,
-    created,
-    updated,
-  };
+  return result;
 }
 
 /**
@@ -328,36 +316,6 @@ export async function getCalendarList(shopId: string) {
   const response = await calendar.calendarList.list();
 
   return response.data.items || [];
-}
-
-// Helper functions
-function extractClientName(summary: string, description: string): string | null {
-  // Try to extract from summary (format: "Service - Client Name")
-  const match = summary.match(/-\s*(.+)$/);
-  if (match && match[1]) {
-    return match[1].trim();
-  }
-
-  // Try to extract from description
-  const clientMatch = description.match(/Cliente:\s*(.+)/);
-  if (clientMatch && clientMatch[1]) {
-    return clientMatch[1].trim();
-  }
-
-  return null;
-}
-
-function extractPhoneNumber(text: string): string | null {
-  // Extract phone number from text
-  const phoneMatch = text.match(/Teléfono:\s*(.+)/);
-  if (phoneMatch && phoneMatch[1]) {
-    return phoneMatch[1].trim();
-  }
-
-  // Try to find any phone number pattern
-  const phoneRegex = /(\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4})/;
-  const match = text.match(phoneRegex);
-  return match ? match[1] : null;
 }
 
 /**

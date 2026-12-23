@@ -35,6 +35,8 @@ export const MONITORED_JOBS: MonitoredJob[] = [
   { name: 'reminders', expectedIntervalMinutes: 30, graceMinutes: 30 },
   { name: 'resume-bot', expectedIntervalMinutes: 15, graceMinutes: 20 },
   { name: 'gap-fill', expectedIntervalMinutes: 5, graceMinutes: 15 },
+  // Si calla, el asistente puede dar citas encima de lo apuntado en Google.
+  { name: 'google-calendar', expectedIntervalMinutes: 5, graceMinutes: 15 },
   { name: 'recall', expectedIntervalMinutes: 60, graceMinutes: 60 },
   { name: 'owner-digest', expectedIntervalMinutes: 720, graceMinutes: 120 },
   { name: 'expire-memberships', expectedIntervalMinutes: 1440, graceMinutes: 180 },
