@@ -4,12 +4,18 @@ import { checkRateLimit, extractIP, hashIdentifier, rateLimitResponse } from '@/
 import { loadPublicShop } from '@/lib/public-booking/shop';
 import { bookPublicAppointment, parseBookRequest } from '@/lib/public-booking/book';
 import { notifyPublicBooking } from '@/lib/public-booking/notify';
+import { bookingOtpSecret, verifyBookingProof } from '@/lib/public-booking/otp';
+import { normalizePhone } from '@/lib/phone';
 
 /**
  * POST /api/public/booking/<slug>/book
  *
  * Reserva desde la página pública o el widget. El campo `website` es una trampa para bots:
  * una persona no lo ve ni lo rellena.
+ *
+ * Exige `verificationProof`: el justificante que da `otp/verify` cuando el paciente demuestra
+ * que recibe WhatsApp en ese número. Sin él no se crea la cita (403); si la clínica no puede
+ * enviar códigos, la reserva online está en pausa (409).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const ip = extractIP(req);
@@ -19,6 +25,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const shop = await loadPublicShop(db, slug);
   if (!shop) return NextResponse.json({ error: 'not_found', message: 'Esta clínica no acepta reservas online ahora mismo.' }, { status: 404 });
+  if (!shop.verificationEnabled) {
+    return NextResponse.json({ error: 'booking_paused', message: 'Esta clínica atiende las reservas por WhatsApp.' }, { status: 409 });
+  }
 
   let body: unknown;
   try {
@@ -36,6 +45,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const parsed = parseBookRequest(body);
   if ('ok' in parsed) {
     return NextResponse.json({ error: parsed.code, message: parsed.message, field: parsed.field }, { status: parsed.status });
+  }
+
+  const secret = bookingOtpSecret();
+  const proof = (body as Record<string, unknown>).verificationProof;
+  const verifiedPhone = normalizePhone(parsed.phone, shop.country);
+  if (!secret || !verifiedPhone || typeof proof !== 'string'
+    || !verifyBookingProof(proof, { shopId: shop.id, phone: verifiedPhone }, secret)) {
+    return NextResponse.json({
+      error: 'verification_required',
+      message: 'Confirma tu número con el código que te enviamos por WhatsApp.',
+    }, { status: 403 });
   }
 
   const phoneLimit = await checkRateLimit(`${shop.id}:${hashIdentifier(parsed.phone.replace(/\D/g, ''))}`, 'bookingWrite');

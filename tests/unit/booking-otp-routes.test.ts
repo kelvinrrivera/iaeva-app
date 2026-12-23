@@ -20,6 +20,11 @@ vi.mock('@/lib/public-booking/otp', async (orig) => ({
   findBookingOtpTemplate: vi.fn(),
 }));
 vi.mock('@/lib/whatsapp/sender', () => ({ sendWhatsAppAuthCode: vi.fn() }));
+vi.mock('@/lib/public-booking/book', async (orig) => ({
+  ...(await orig<typeof import('@/lib/public-booking/book')>()),
+  bookPublicAppointment: vi.fn(),
+}));
+vi.mock('@/lib/public-booking/notify', () => ({ notifyPublicBooking: vi.fn().mockResolvedValue(undefined) }));
 
 import { checkRateLimit } from '@/lib/rate-limit';
 import { loadPublicShop } from '@/lib/public-booking/shop';
@@ -27,6 +32,9 @@ import { issueBookingOtp, verifyBookingOtp, findBookingOtpTemplate } from '@/lib
 import { sendWhatsAppAuthCode } from '@/lib/whatsapp/sender';
 import { POST as sendPOST } from '@/app/api/public/booking/[slug]/otp/send/route';
 import { POST as verifyPOST } from '@/app/api/public/booking/[slug]/otp/verify/route';
+import { POST as bookPOST } from '@/app/api/public/booking/[slug]/book/route';
+import { bookPublicAppointment } from '@/lib/public-booking/book';
+import { signBookingProof } from '@/lib/public-booking/otp';
 
 const SHOP = { id: 'shop_1', slug: 'demo', name: 'Clínica Demo', country: 'ES', verificationEnabled: true } as any;
 const params = { params: Promise.resolve({ slug: 'demo' }) };
@@ -136,5 +144,56 @@ describe('POST otp/verify', () => {
     vi.mocked(loadPublicShop).mockResolvedValue({ ...SHOP, verificationEnabled: false });
     const res = await verifyPOST(req('otp/verify', { phone: '612345678', code: '000000' }), params);
     expect(res.status).toBe(409);
+  });
+});
+
+describe('POST book — exige el código verificado', () => {
+  const SECRET = 'test-secret';
+  const booking = { serviceId: 'svc_1', professionalId: null, date: '2027-01-10', time: '10:00', name: 'María Pérez', phone: '612 345 678' };
+  const proof = (over: Partial<{ shopId: string; phone: string; exp: number }> = {}) =>
+    signBookingProof({ shopId: 'shop_1', phone: '34612345678', exp: Date.now() + 60_000, ...over }, SECRET);
+
+  beforeEach(() => {
+    vi.stubEnv('BOOKING_OTP_SECRET', SECRET);
+    vi.mocked(bookPublicAppointment).mockResolvedValue({
+      ok: true, appointmentId: 'a1', start: 's', end: 'e', serviceName: 'Limpieza', professionalName: null,
+      durationMinutes: 30, priceMinor: 0, name: 'María Pérez',
+    } as any);
+  });
+
+  it('con la reserva en pausa responde 409 sin reservar', async () => {
+    vi.mocked(loadPublicShop).mockResolvedValue({ ...SHOP, verificationEnabled: false });
+    const res = await bookPOST(req('book', { ...booking, verificationProof: proof() }), params);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('booking_paused');
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
+
+  it('sin justificante responde 403', async () => {
+    const res = await bookPOST(req('book', booking), params);
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('verification_required');
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
+
+  it('con justificante del mismo teléfono, escrito de otra forma, reserva', async () => {
+    const res = await bookPOST(req('book', { ...booking, verificationProof: proof() }), params);
+    expect(res.status).toBe(201);
+    expect(bookPublicAppointment).toHaveBeenCalled();
+  });
+
+  it('con justificante de otra clínica, de otro teléfono o caducado responde 403', async () => {
+    for (const p of [proof({ shopId: 'shop_2' }), proof({ phone: '34600000000' }), proof({ exp: Date.now() - 1 })]) {
+      const res = await bookPOST(req('book', { ...booking, verificationProof: p }), params);
+      expect(res.status).toBe(403);
+    }
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
+
+  it('sin secreto configurado no reserva aunque traiga justificante', async () => {
+    vi.stubEnv('BOOKING_OTP_SECRET', '');
+    const res = await bookPOST(req('book', { ...booking, verificationProof: proof() }), params);
+    expect([403, 409]).toContain(res.status);
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
   });
 });
