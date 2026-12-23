@@ -234,7 +234,7 @@ export default function ChatbotConfigPage() {
                                     <input
                                         type="radio"
                                         name="supervised"
-                                        className="mt-1 h-4 w-4 accent-[var(--color-primary)]"
+                                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
                                         checked={supervised === o.value}
                                         disabled={o.value && !canSupervise && !supervised}
                                         onChange={() => setSupervised(o.value)}

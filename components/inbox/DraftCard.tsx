@@ -43,7 +43,7 @@ export default function DraftCard({ draft, canSend, onDecide }: Props) {
 
   return (
     <section aria-label="Respuesta por aprobar" className="border-t border-violet-200 bg-violet-50 px-4 py-3 space-y-2.5">
-      <p className="flex items-center gap-2 text-sm font-semibold text-violet-900">
+      <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-violet-900">
         <Bot className="w-4 h-4" aria-hidden="true" />
         Respuesta por aprobar
         <span className="font-normal text-violet-700">El paciente aún no la ha recibido.</span>
