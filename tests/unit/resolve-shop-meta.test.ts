@@ -97,3 +97,55 @@ describe('cableado', () => {
     expect(src).not.toMatch(/whatsappPhoneNumber:\s*data\.whatsappPhoneNumber/);
   });
 });
+
+describe('resolveShopForTwilio', () => {
+  type TRow = { id: string; whatsappPhoneNumber: string | null; whatsappProvider: string };
+  function twilioDb(rows: TRow[]) {
+    return {
+      shop: {
+        async findFirst(): Promise<{ id: string } | null> {
+          throw new Error('Twilio no debe usar findFirst: elegiría una clínica al azar entre varias');
+        },
+        async findMany(args: { where: { whatsappProvider: string; whatsappPhoneNumber: { in: string[] } }; take: number }) {
+          return rows
+            .filter((r) => r.whatsappProvider === args.where.whatsappProvider && args.where.whatsappPhoneNumber.in.includes(r.whatsappPhoneNumber ?? ''))
+            .slice(0, args.take)
+            .map((r) => ({ id: r.id }));
+        },
+      },
+    };
+  }
+
+  it('resuelve una única clínica Twilio con el número en cualquiera de sus formatos', async () => {
+    const { resolveShopForTwilio } = await import('@/lib/whatsapp/resolve-shop');
+    const db = twilioDb([{ id: 'a', whatsappPhoneNumber: '+18095550000', whatsappProvider: 'TWILIO' }]);
+    expect(await resolveShopForTwilio(db as never, '18095550000')).toEqual({ id: 'a' });
+  });
+
+  it('con dos coincidencias no elige ninguna', async () => {
+    const { resolveShopForTwilio } = await import('@/lib/whatsapp/resolve-shop');
+    const db = twilioDb([
+      { id: 'a', whatsappPhoneNumber: '+18095550000', whatsappProvider: 'TWILIO' },
+      { id: 'b', whatsappPhoneNumber: '18095550000', whatsappProvider: 'TWILIO' },
+    ]);
+    expect(await resolveShopForTwilio(db as never, '18095550000')).toBeNull();
+  });
+
+  it('ignora clínicas que no usan Twilio', async () => {
+    const { resolveShopForTwilio } = await import('@/lib/whatsapp/resolve-shop');
+    const db = twilioDb([{ id: 'm', whatsappPhoneNumber: '18095550000', whatsappProvider: 'META' }]);
+    expect(await resolveShopForTwilio(db as never, '18095550000')).toBeNull();
+  });
+});
+
+describe('cableado Twilio y alta', () => {
+  const root2 = resolve(__dirname, '../..');
+  it('el webhook de Twilio usa el resolvedor', () => {
+    const src = readFileSync(resolve(root2, 'app/api/twilio/webhook/route.ts'), 'utf8');
+    expect(src).toContain('resolveShopForTwilio');
+  });
+  it('el alta no guarda como número de WhatsApp lo que escribe la clínica', () => {
+    const src = readFileSync(resolve(root2, 'app/api/onboarding/complete/route.ts'), 'utf8');
+    expect(src).not.toMatch(/whatsappPhoneNumber:\s*validatedData\.whatsappPhone\b/);
+  });
+});

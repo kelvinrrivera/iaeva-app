@@ -7,6 +7,7 @@ import { attributeShop, parseRef, REF_COOKIE } from "@/lib/prospecting/attributi
 import { getProfileWithMembership } from "@/lib/auth-utils";
 import { homePathAfterLogin } from "@/lib/auth/home-path";
 import { isOwnerEmail } from "@/lib/admin-auth";
+import { toShopResponse } from "@/lib/security/shop-secrets";
 
 /**
  * GET — quién soy y en qué clínicas trabajo (solo membresías activas de personal).
@@ -202,6 +203,8 @@ export async function POST(request: Request) {
 
             return NextResponse.json({
                 ...dbUser,
+                // Sin secretos de la clínica: tokens ni enlace del calendario (seguridad, M2).
+                memberships: dbUser.memberships.map((m) => ({ ...m, shop: m.shop ? toShopResponse(m.shop) : m.shop })),
                 needsOnboarding: dbUser.memberships.length === 0,
                 // E2E-M10: el owner del SaaS va a /admin, no al alta de clínica.
                 home: homePathAfterLogin({ isOwner: isOwnerEmail(email), membershipCount: dbUser.memberships.length, roles: dbUser.memberships.map((m) => m.role) }),

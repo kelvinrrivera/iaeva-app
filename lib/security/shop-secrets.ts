@@ -39,6 +39,28 @@ export const ENCRYPTED_SHOP_FIELDS = [
 export type EncryptedShopField = (typeof ENCRYPTED_SHOP_FIELDS)[number];
 
 /**
+ * Campos de `Shop` que nunca salen en una respuesta de la API (seguridad 2026-12-22, M2).
+ *
+ * Los tokens van cifrados, pero no hay motivo para enviarlos. `icsToken` sí está en claro y
+ * es la llave del feed del calendario con las citas de todos los pacientes: solo lo
+ * entrega `/api/calendar/settings`, a dueños y responsables.
+ */
+export const SHOP_RESPONSE_HIDDEN_FIELDS = [
+  ...ENCRYPTED_SHOP_FIELDS,
+  'twilioAccountSid',
+  'googleOauthState',
+  'googleOauthStateExpiresAt',
+  'icsToken',
+] as const;
+
+/** Copia de la clínica sin los campos de `SHOP_RESPONSE_HIDDEN_FIELDS`. */
+export function toShopResponse<T extends object>(shop: T): Omit<T, (typeof SHOP_RESPONSE_HIDDEN_FIELDS)[number]> {
+  const out = { ...shop } as Record<string, unknown>;
+  for (const f of SHOP_RESPONSE_HIDDEN_FIELDS) delete out[f];
+  return out as Omit<T, (typeof SHOP_RESPONSE_HIDDEN_FIELDS)[number]>;
+}
+
+/**
  * Secretos heredados en claro encontrados al leer.
  *
  * Se registra el **campo y el tenant**, nunca el valor. Un contador a cero es la prueba de

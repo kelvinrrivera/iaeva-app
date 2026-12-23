@@ -41,3 +41,26 @@ export async function resolveShopForMetaEvent(
   });
   return candidates.length === 1 ? candidates[0] : null;
 }
+
+/**
+ * Igual criterio para el webhook de Twilio: el número que llega (sin `whatsapp:` ni `+`)
+ * contra `whatsappPhoneNumber` de clínicas con proveedor Twilio, en sus formatos habituales,
+ * y solo si coincide exactamente una. Antes era `findFirst`: con dos clínicas guardando el
+ * mismo número en formatos distintos, elegía una cualquiera.
+ */
+export async function resolveShopForTwilio(
+  db: ShopLookupDb,
+  businessNumber: string,
+): Promise<{ id: string } | null> {
+  const digits = businessNumber.replace(/\D/g, '');
+  if (!digits) return null;
+  const candidates = await db.shop.findMany({
+    where: {
+      whatsappProvider: 'TWILIO',
+      whatsappPhoneNumber: { in: [...new Set([businessNumber, digits, `+${digits}`, `+1${digits}`])] },
+    },
+    select: { id: true },
+    take: 2,
+  });
+  return candidates.length === 1 ? candidates[0] : null;
+}

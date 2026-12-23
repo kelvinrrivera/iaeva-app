@@ -35,11 +35,17 @@ export async function GET(request: NextRequest) {
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://iaeva.com';
 
+    // El enlace del feed da acceso a las citas de todos los pacientes: solo dueños y
+    // responsables (seguridad 2026-12-22, M2).
+    const canSeeFeed = !!user.role && CLINIC_MANAGER_ROLES.includes(user.role);
+    const icsToken = canSeeFeed ? shop?.icsToken || null : null;
+    const { icsToken: _omit, ...settings } = shop ?? { icsToken: null };
+
     return NextResponse.json({
       connected: !!shop?.googleCalendarSyncEnabled,
-      settings: shop,
-      icsToken: shop?.icsToken || null,
-      icsFeedUrl: shop?.icsToken ? `${baseUrl}/api/calendar/feed/${shop.icsToken}` : null,
+      settings: shop ? settings : null,
+      icsToken,
+      icsFeedUrl: icsToken ? `${baseUrl}/api/calendar/feed/${icsToken}` : null,
     });
   } catch (error) {
     const denied = authErrorResponse(error);

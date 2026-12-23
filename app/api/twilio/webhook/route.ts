@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveShopForTwilio, type ShopLookupDb } from '@/lib/whatsapp/resolve-shop';
 import { db } from "@/lib/database";
 import { handleMessage } from "@/lib/whatsapp/chatbot-handler";
 import { sendWhatsAppMessage } from "@/lib/whatsapp/sender";
@@ -103,20 +104,11 @@ export async function POST(request: NextRequest) {
 
         log.info('[Twilio] Received message', { from: maskPhone(from), voiceNote: numMedia > 0 && mediaType0.startsWith('audio/') });
 
-        // Find shop by WhatsApp number (with or without +1)
-        const shop = await db.shop.findFirst({
-            where: {
-                OR: [
-                    { whatsappPhoneNumber: businessNumber },
-                    { whatsappPhoneNumber: `+${businessNumber}` },
-                    { whatsappPhoneNumber: `+1${businessNumber}` },
-                ],
-                whatsappProvider: 'TWILIO'
-            },
-            include: {
-                memberships: true,
-            },
-        });
+        // Solo una clínica Twilio con ese número; si hay dos, ninguna (seguridad, A1).
+        const resolved = await resolveShopForTwilio(db as unknown as ShopLookupDb, businessNumber);
+        const shop = resolved
+            ? await db.shop.findUnique({ where: { id: resolved.id }, include: { memberships: true } })
+            : null;
 
         if (!shop) {
             log.warn('[Twilio] Shop not found', { businessNumber });

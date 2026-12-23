@@ -4,6 +4,7 @@ import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-mi
 import type { Role } from "@prisma/client";
 import { resolveShopLocale } from "@/lib/localization/countries";
 import { normalizePhone, phoneExample } from "@/lib/phone";
+import { toShopResponse } from "@/lib/security/shop-secrets";
 
 /**
  * GET /api/shop
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
                 );
             }
 
-            return NextResponse.json(shop);
+            return NextResponse.json(toShopResponse(shop));
         } catch (error) {
             console.error("Fetch Shop Error:", error);
             return NextResponse.json(
@@ -124,7 +125,7 @@ export async function PUT(request: Request) {
                 }
             });
 
-            return NextResponse.json(updatedShop);
+            return NextResponse.json(toShopResponse(updatedShop));
         } catch (error) {
             console.error("Update Shop Error:", error);
             return NextResponse.json(

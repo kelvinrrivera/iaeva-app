@@ -260,31 +260,10 @@ export async function POST(request: NextRequest) {
         }
         // Non-fatal: shop is created, user can retry WhatsApp from Settings
       }
-    } else if (validatedData.whatsappPhone) {
-      try {
-        await prisma.shop.update({
-          where: { id: shopId },
-          data: {
-            whatsappPhoneNumber: validatedData.whatsappPhone,
-            // T09: `whatsappEnabled` NO sale del payload.
-            //
-            // Antes se escribía `validatedData.whatsappVerified`, así que el cliente
-            // declaraba su propio número como verificado y el canal quedaba activo sin
-            // que Meta lo hubiera confirmado. La verificación llega por el flujo de
-            // Embedded Signup o por el webhook, nunca por el cuerpo de una petición.
-            whatsappEnabled: false,
-          },
-        });
-      } catch (err: any) {
-        if (err?.code === 'P2002') {
-          return NextResponse.json(
-            { error: 'Este numero de WhatsApp ya esta registrado en otro negocio.' },
-            { status: 409 }
-          );
-        }
-        throw err;
-      }
     }
+    // Sin Embedded Signup no se guarda ningún número: `whatsappPhoneNumber` enruta mensajes
+    // entrantes y solo lo fija el servidor al conectar con Meta (seguridad 2026-12-22). La
+    // pantalla de alta solo envía `whatsappPhone` junto con los datos de Meta.
 
     return NextResponse.json({
       success: true,
