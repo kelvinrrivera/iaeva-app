@@ -5,6 +5,8 @@ import crypto from 'crypto';
 const TWILIO_WHATSAPP_NUMBER = process.env.TWILIO_WHATSAPP_NUMBER;
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 3;
+/** La tabla también guarda los códigos de la reserva online; el login solo mira los suyos. */
+const LOGIN_PURPOSE = 'login';
 
 function generateCode(): string {
   return crypto.randomInt(100000, 999999).toString();
@@ -47,6 +49,7 @@ export async function sendWhatsAppOtp(phoneNumber: string): Promise<{
     await db.otpCode.deleteMany({
       where: {
         phoneNumber: normalized,
+        purpose: LOGIN_PURPOSE,
         expiresAt: { lt: new Date() },
       },
     });
@@ -55,6 +58,7 @@ export async function sendWhatsAppOtp(phoneNumber: string): Promise<{
     const recentCodes = await db.otpCode.count({
       where: {
         phoneNumber: normalized,
+        purpose: LOGIN_PURPOSE,
         createdAt: { gte: new Date(Date.now() - OTP_EXPIRY_MINUTES * 60 * 1000) },
       },
     });
@@ -70,6 +74,7 @@ export async function sendWhatsAppOtp(phoneNumber: string): Promise<{
     await db.otpCode.create({
       data: {
         phoneNumber: normalized,
+        purpose: LOGIN_PURPOSE,
         code: hashCode(code),
         expiresAt,
       },
@@ -129,6 +134,7 @@ export async function verifyWhatsAppOtp(
     const otpRecord = await db.otpCode.findFirst({
       where: {
         phoneNumber: normalized,
+        purpose: LOGIN_PURPOSE,
         code: hashedInput,
         verifiedAt: null,
         expiresAt: { gt: new Date() },
@@ -141,6 +147,7 @@ export async function verifyWhatsAppOtp(
       await db.otpCode.updateMany({
         where: {
           phoneNumber: normalized,
+          purpose: LOGIN_PURPOSE,
           verifiedAt: null,
         },
         data: {

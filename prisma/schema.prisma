@@ -735,6 +735,7 @@ model Shop {
   waitlistEntries       WaitlistEntry[]
   slotOffers            SlotOffer[]
   slotReleases          SlotRelease[]
+  otpCodes              OtpCode[]
 
   @@index([shopType])
   @@index([plan])
@@ -1305,8 +1306,14 @@ model OtpCode {
   verifiedAt  DateTime?
   attempts    Int       @default(0)
   createdAt   DateTime  @default(now())
+  /// 'login' (inicio de sesión de la app) o 'booking' (reserva online pública)
+  purpose     String    @default("login")
+  /// Clínica que envía el código; solo en los códigos de reserva
+  shopId      String?
+  shop        Shop?     @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@index([phoneNumber, expiresAt])
+  @@index([shopId, phoneNumber, purpose, createdAt])
 }
 
 // ==========================================

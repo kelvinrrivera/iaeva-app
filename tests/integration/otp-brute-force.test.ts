@@ -177,3 +177,26 @@ describe('SEC-06 — aislamiento entre teléfonos', () => {
     expect(otro).toBeNull();
   });
 });
+
+describe('Reserva online — códigos con clínica y finalidad', () => {
+  it('un código sin finalidad explícita es de inicio de sesión', async () => {
+    const row = await issueCode();
+    expect(row.purpose).toBe('login');
+    expect(row.shopId).toBeNull();
+  });
+
+  it('los códigos de reserva se borran con su clínica', async () => {
+    const shop = await prisma.shop.create({ data: { name: 'Clínica OTP' } });
+    await prisma.otpCode.create({
+      data: {
+        phoneNumber: PHONE,
+        code: 'x',
+        purpose: 'booking',
+        shopId: shop.id,
+        expiresAt: new Date(Date.now() + 10 * 60_000),
+      },
+    });
+    await prisma.shop.delete({ where: { id: shop.id } });
+    expect(await prisma.otpCode.count({ where: { purpose: 'booking' } })).toBe(0);
+  });
+});
