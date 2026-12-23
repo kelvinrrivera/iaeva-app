@@ -24,6 +24,10 @@ export interface McpDeps {
   book(req: BookRequest): Promise<BookOutcome>;
   /** Avisos tras reservar (confirmación al paciente, aviso a la clínica). No debe lanzar. */
   afterBook(outcome: Extract<BookOutcome, { ok: true }>): Promise<void>;
+  /** Envía al paciente, desde el WhatsApp de la clínica, el código de verificación. */
+  sendCode(phone: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
+  /** Comprueba el código que el paciente ha recibido (consume un intento). */
+  verifyCode(phone: string, code: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
 }
 
 type Id = string | number | null;
@@ -75,9 +79,23 @@ export function toolDefinitions(shop: PublicShop) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     {
+      name: 'send_verification_code',
+      title: 'Enviar código de verificación',
+      description: `Envía al WhatsApp del paciente, desde el número de ${shop.name}, un código de 6 dígitos. Es obligatorio antes de reservar: pide al usuario el código que le llegue y pásalo en book_appointment.`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          phone: { type: 'string', description: 'WhatsApp del paciente, mejor con prefijo internacional (+34…).' },
+        },
+        required: ['phone'],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    {
       name: 'book_appointment',
       title: 'Reservar cita',
-      description: 'Reserva una cita a nombre del paciente. Pide antes al usuario su nombre y su número de WhatsApp, y confírmale servicio, día y hora. La clínica envía la confirmación por WhatsApp a ese número.',
+      description: 'Reserva una cita a nombre del paciente. Pide antes al usuario su nombre y su número de WhatsApp, confírmale servicio, día y hora, y envíale el código con send_verification_code. La clínica envía la confirmación por WhatsApp a ese número.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -86,10 +104,11 @@ export function toolDefinitions(shop: PublicShop) {
           time: { type: 'string', description: 'HH:MM, una de las horas de get_availability para ese día.' },
           name: { type: 'string', description: 'Nombre y apellido del paciente.' },
           phone: { type: 'string', description: 'WhatsApp del paciente, mejor con prefijo internacional (+34…).' },
+          verificationCode: { type: 'string', description: 'Código de 6 dígitos que el paciente recibió por WhatsApp (send_verification_code).' },
           professionalId: { type: 'string', description: 'Opcional. Sin él, el primer profesional libre.' },
           notes: { type: 'string', description: 'Opcional: motivo de la consulta u observaciones.' },
         },
-        required: ['serviceId', 'date', 'time', 'name', 'phone'],
+        required: ['serviceId', 'date', 'time', 'name', 'phone', 'verificationCode'],
         additionalProperties: false,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -101,9 +120,15 @@ function serverInstructions(shop: PublicShop): string {
   return [
     `Reservas online de ${shop.name}${shop.address ? ` (${shop.address})` : ''}.`,
     `Las horas son locales de la clínica (${shop.timeZoneLabel}).`,
-    'Flujo: list_services → get_availability → confirma con el usuario → book_appointment.',
+    'Flujo: list_services → get_availability → confirma con el usuario → send_verification_code → pide el código al usuario → book_appointment.',
     'No inventes horarios: reserva solo uno que haya devuelto get_availability.',
   ].join(' ');
+}
+
+/** La clínica aún no puede enviar códigos: se reserva escribiéndole por WhatsApp. */
+function pausedError(shop: PublicShop) {
+  const wa = shop.whatsapp ? `: https://wa.me/${shop.whatsapp}` : '.';
+  return toolError('booking_paused', `${shop.name} atiende las reservas por WhatsApp${wa}`);
 }
 
 async function callTool(name: string, args: Record<string, unknown>, deps: McpDeps) {
@@ -144,7 +169,20 @@ async function callTool(name: string, args: Record<string, unknown>, deps: McpDe
       return toolResult({ timeZone: shop.timeZone, days: out });
     }
 
+    case 'send_verification_code': {
+      if (!shop.verificationEnabled) return pausedError(shop);
+      const phone = typeof args.phone === 'string' ? args.phone.trim().slice(0, 40) : '';
+      if (!phone) return toolError('validation_error', 'Falta el número de WhatsApp del paciente.', 'phone');
+      const sent = await deps.sendCode(phone);
+      if (!sent.ok) return toolError(sent.code, sent.message, sent.code === 'invalid_phone' ? 'phone' : undefined);
+      return toolResult({
+        sent: true,
+        message: `Código enviado por WhatsApp desde ${shop.name}. Pide al usuario los 6 dígitos y pásalos en book_appointment.`,
+      });
+    }
+
     case 'book_appointment': {
+      if (!shop.verificationEnabled) return pausedError(shop);
       // Los asistentes no reciben las casillas de consentimiento: nada de marketing por esta vía.
       const parsed = parseBookRequest({
         serviceId: args.serviceId,
@@ -160,6 +198,12 @@ async function callTool(name: string, args: Record<string, unknown>, deps: McpDe
         return toolError(f.code, f.message, f.field);
       }
       if (!(await deps.allowPhone(parsed.phone))) return toolError('rate_limited', 'Demasiados intentos con ese número. Prueba más tarde.');
+      const code = typeof args.verificationCode === 'string' ? args.verificationCode.trim() : '';
+      if (!code) {
+        return toolError('verification_required', 'Antes de reservar, envía el código con send_verification_code y pide al usuario los 6 dígitos.', 'verificationCode');
+      }
+      const verified = await deps.verifyCode(parsed.phone, code);
+      if (!verified.ok) return toolError(verified.code, verified.message, 'verificationCode');
       const outcome = await deps.book(parsed);
       if (!outcome.ok) return toolError(outcome.code, outcome.message, outcome.field);
       await deps.afterBook(outcome);

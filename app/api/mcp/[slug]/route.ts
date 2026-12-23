@@ -6,6 +6,7 @@ import { loadRangeAvailability } from '@/lib/public-booking/availability';
 import { bookPublicAppointment } from '@/lib/public-booking/book';
 import { notifyPublicBooking } from '@/lib/public-booking/notify';
 import { handleMcpMessage, type McpDeps } from '@/lib/mcp/booking-server';
+import { confirmBookingCode, requestBookingCode } from '@/lib/public-booking/otp-actions';
 
 /**
  * POST /api/mcp/<slug>
@@ -75,6 +76,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     },
     book: (request) => bookPublicAppointment(db, shop, request),
     afterBook: (outcome) => notifyPublicBooking(db, shop, outcome).catch((e) => console.error('[mcp] notify', e)),
+    // El mismo código por WhatsApp que exige la página pública: sin él no se reserva.
+    async sendCode(phone) {
+      const byIp = await checkRateLimit(`otp-send:${ip}`, 'bookingWrite');
+      if (!byIp.success) return { ok: false, code: 'rate_limited', message: 'Demasiados intentos seguidos. Prueba más tarde.' };
+      const r = await requestBookingCode(db, shop, phone);
+      return r.ok ? r : { ok: false, code: r.error, message: r.message };
+    },
+    async verifyCode(phone, code) {
+      const r = await confirmBookingCode(db, shop, phone, code);
+      return r.ok ? { ok: true } : { ok: false, code: r.error, message: r.message };
+    },
   };
 
   // Lotes (protocolo 2025-03-26) o un único mensaje.

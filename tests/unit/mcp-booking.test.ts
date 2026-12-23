@@ -21,6 +21,8 @@ function deps(over: Partial<McpDeps> = {}): McpDeps {
       serviceName: 'Limpieza', professionalName: 'Dra. Ruiz', durationMinutes: 30, priceMinor: 4000, name: 'Ana Pérez',
     } as never)),
     afterBook: vi.fn(async () => {}),
+    sendCode: vi.fn(async () => ({ ok: true as const })),
+    verifyCode: vi.fn(async () => ({ ok: true as const })),
     ...over,
   };
 }
@@ -50,10 +52,10 @@ describe('conector MCP de reservas', () => {
     expect((await call('nope', {}))!.error!.code).toBe(-32602);
   });
 
-  it('tools/list expone las tres herramientas', async () => {
+  it('tools/list expone las cuatro herramientas', async () => {
     const r = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, deps());
     const names = (r!.result as { tools: { name: string }[] }).tools.map((t) => t.name);
-    expect(names).toEqual(['list_services', 'get_availability', 'book_appointment']);
+    expect(names).toEqual(['list_services', 'get_availability', 'send_verification_code', 'book_appointment']);
   });
 
   it('list_services devuelve servicios y profesionales', async () => {
@@ -78,7 +80,7 @@ describe('conector MCP de reservas', () => {
 
   it('book_appointment reserva, avisa y no registra consentimientos', async () => {
     const d = deps();
-    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, d);
+    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222', verificationCode: '482913' }, d);
     const res = r!.result as { isError: boolean; structuredContent: { booked: boolean } };
     expect(res.isError).toBe(false);
     expect(res.structuredContent.booked).toBe(true);
@@ -90,12 +92,12 @@ describe('conector MCP de reservas', () => {
 
   it('book_appointment respeta el límite por teléfono y los errores de reserva', async () => {
     const limited = deps({ allowPhone: vi.fn(async () => false) });
-    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, limited);
+    const r = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222', verificationCode: '482913' }, limited);
     expect((r!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('rate_limited');
     expect(limited.book).not.toHaveBeenCalled();
 
     const taken = deps({ book: vi.fn(async () => ({ ok: false as const, status: 409, code: 'slot_unavailable', message: 'Ocupado' })) });
-    const r2 = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' }, taken);
+    const r2 = await call('book_appointment', { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222', verificationCode: '482913' }, taken);
     expect((r2!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('slot_unavailable');
     expect(taken.afterBook).not.toHaveBeenCalled();
 
@@ -107,5 +109,51 @@ describe('conector MCP de reservas', () => {
     const d = deps({ availability: vi.fn(async () => { throw new Error('db'); }) });
     const r = await call('get_availability', { serviceId: 'svc1' }, d);
     expect((r!.result as { structuredContent: { error: string } }).structuredContent.error).toBe('internal_error');
+  });
+});
+
+describe('conector MCP — verificación por WhatsApp', () => {
+  const booking = { serviceId: 'svc1', date: '2026-12-17', time: '10:00', name: 'Ana Pérez', phone: '+34600111222' };
+  const result = (r: Awaited<ReturnType<typeof call>>) =>
+    r!.result as { isError: boolean; structuredContent: { error?: string; sent?: boolean; message?: string } };
+
+  it('send_verification_code envía el código al número del paciente', async () => {
+    const d = deps();
+    const r = result(await call('send_verification_code', { phone: '+34600111222' }, d));
+    expect(r.isError).toBe(false);
+    expect(r.structuredContent.sent).toBe(true);
+    expect(d.sendCode).toHaveBeenCalledWith('+34600111222');
+  });
+
+  it('send_verification_code devuelve el error del envío', async () => {
+    const d = deps({ sendCode: vi.fn(async () => ({ ok: false as const, code: 'rate_limited', message: 'Espera' })) });
+    expect(result(await call('send_verification_code', { phone: '+34600111222' }, d)).structuredContent.error).toBe('rate_limited');
+  });
+
+  it('book_appointment sin código no reserva', async () => {
+    const d = deps();
+    const r = result(await call('book_appointment', booking, d));
+    expect(r.structuredContent.error).toBe('verification_required');
+    expect(d.verifyCode).not.toHaveBeenCalled();
+    expect(d.book).not.toHaveBeenCalled();
+  });
+
+  it('book_appointment con un código incorrecto no reserva', async () => {
+    const d = deps({ verifyCode: vi.fn(async () => ({ ok: false as const, code: 'invalid_code', message: 'El código no es correcto.' })) });
+    const r = result(await call('book_appointment', { ...booking, verificationCode: '000000' }, d));
+    expect(r.structuredContent.error).toBe('invalid_code');
+    expect(d.verifyCode).toHaveBeenCalledWith('+34600111222', '000000');
+    expect(d.book).not.toHaveBeenCalled();
+  });
+
+  it('con la clínica en pausa ni envía códigos ni reserva', async () => {
+    const d = deps({ shop: { ...shop, verificationEnabled: false, whatsapp: '34600000000' } });
+    const sent = result(await call('send_verification_code', { phone: '+34600111222' }, d));
+    expect(sent.structuredContent.error).toBe('booking_paused');
+    expect(sent.structuredContent.message).toContain('https://wa.me/34600000000');
+    const booked = result(await call('book_appointment', { ...booking, verificationCode: '482913' }, d));
+    expect(booked.structuredContent.error).toBe('booking_paused');
+    expect(d.sendCode).not.toHaveBeenCalled();
+    expect(d.book).not.toHaveBeenCalled();
   });
 });

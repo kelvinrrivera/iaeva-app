@@ -33,6 +33,7 @@ import { sendWhatsAppAuthCode } from '@/lib/whatsapp/sender';
 import { POST as sendPOST } from '@/app/api/public/booking/[slug]/otp/send/route';
 import { POST as verifyPOST } from '@/app/api/public/booking/[slug]/otp/verify/route';
 import { POST as bookPOST } from '@/app/api/public/booking/[slug]/book/route';
+import { POST as mcpPOST } from '@/app/api/mcp/[slug]/route';
 import { bookPublicAppointment } from '@/lib/public-booking/book';
 import { signBookingProof } from '@/lib/public-booking/otp';
 
@@ -195,5 +196,56 @@ describe('POST book — exige el código verificado', () => {
     const res = await bookPOST(req('book', { ...booking, verificationProof: proof() }), params);
     expect([403, 409]).toContain(res.status);
     expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/mcp/<slug> — el conector también exige el código', () => {
+  const mcp = (name: string, args: Record<string, unknown>) =>
+    mcpPOST(new Request('http://localhost/api/mcp/demo', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+    }), params);
+  const mcpShop = { ...SHOP, services: [{ id: 'svc_1', name: 'Limpieza', durationMinutes: 30 }], professionals: [] };
+
+  beforeEach(() => {
+    vi.mocked(loadPublicShop).mockResolvedValue(mcpShop);
+    vi.mocked(issueBookingOtp).mockImplementation(async (_db, _args, send) => {
+      await send('482913');
+      return { ok: true };
+    });
+  });
+
+  it('send_verification_code envía con la plantilla de la clínica y el teléfono normalizado', async () => {
+    const res = await mcp('send_verification_code', { phone: '612 345 678' });
+    const body = await res.json();
+    expect(body.result.isError).toBe(false);
+    expect(sendWhatsAppAuthCode).toHaveBeenCalledWith({
+      shopId: 'shop_1', to: '34612345678', templateName: 'codigo_reserva_demo', code: '482913', language: 'es',
+    });
+  });
+
+  it('book_appointment con un código incorrecto no reserva', async () => {
+    vi.mocked(verifyBookingOtp).mockResolvedValue({ ok: false, reason: 'invalid' });
+    const res = await mcp('book_appointment', {
+      serviceId: 'svc_1', date: '2027-01-10', time: '10:00', name: 'María Pérez', phone: '612 345 678', verificationCode: '000000',
+    });
+    const body = await res.json();
+    expect(body.result.structuredContent.error).toBe('invalid_code');
+    expect(vi.mocked(verifyBookingOtp).mock.calls[0][1]).toEqual({ shopId: 'shop_1', phone: '34612345678', code: '000000' });
+    expect(bookPublicAppointment).not.toHaveBeenCalled();
+  });
+
+  it('book_appointment con el código correcto reserva', async () => {
+    vi.mocked(verifyBookingOtp).mockResolvedValue({ ok: true, proof: 'p.s', expiresAt: new Date() });
+    vi.mocked(bookPublicAppointment).mockResolvedValue({
+      ok: true, appointmentId: 'a1', start: 's', end: 'e', serviceName: 'Limpieza', professionalName: 'X',
+      durationMinutes: 30, priceMinor: 0, name: 'María Pérez',
+    } as any);
+    const res = await mcp('book_appointment', {
+      serviceId: 'svc_1', date: '2027-01-10', time: '10:00', name: 'María Pérez', phone: '612 345 678', verificationCode: '482913',
+    });
+    const body = await res.json();
+    expect(body.result.structuredContent.booked).toBe(true);
   });
 });
