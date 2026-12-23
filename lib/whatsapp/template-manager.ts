@@ -31,6 +31,20 @@ export interface CreateTemplateInput {
   bodyText: string;
   variables?: Record<string, string>; // {"1": "Cliente", "2": "hora"}
   purpose?: string;
+  /** Solo AUTHENTICATION: minutos que Meta muestra como caducidad del código. */
+  codeExpirationMinutes?: number;
+}
+
+/**
+ * Componentes de una plantilla AUTHENTICATION. Meta genera el texto del cuerpo; solo se
+ * eligen el aviso de seguridad, la caducidad y el botón «copiar código».
+ */
+export function buildAuthTemplateComponents(codeExpirationMinutes: number): object[] {
+  return [
+    { type: 'BODY', add_security_recommendation: true },
+    { type: 'FOOTER', code_expiration_minutes: codeExpirationMinutes },
+    { type: 'BUTTONS', buttons: [{ type: 'OTP', otp_type: 'COPY_CODE' }] },
+  ];
 }
 
 export interface TemplateRecord {
@@ -217,7 +231,10 @@ async function metaCreateTemplate(
     name: cleanName,
     language: input.language || 'es',
     category: input.category,
-    components: [bodyComponent],
+    components:
+      input.category === 'AUTHENTICATION'
+        ? buildAuthTemplateComponents(input.codeExpirationMinutes ?? 10)
+        : [bodyComponent],
   };
 
   const res = await fetch(

@@ -23,4 +23,5 @@ export const PURPOSE_LABELS: Record<string, string> = {
   appointment_confirm_request: 'Petición de confirmación',
   recall_due: 'Aviso de revisión periódica',
   team_invitation: 'Invitación al equipo',
+  booking_otp: 'Código de la reserva online',
 };

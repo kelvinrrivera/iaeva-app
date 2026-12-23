@@ -232,6 +232,13 @@ export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 
       variables: { '1': '12', '2': '8:00 a. m.', '3': '5:30 p. m.' },
     },
     {
+      // Código de la reserva online. Categoría AUTHENTICATION: Meta impone el texto
+      // («*123456* es tu código de verificación.»); este cuerpo es solo referencia local.
+      name: `codigo_reserva_${slug}`, category: 'AUTHENTICATION', purpose: 'booking_otp',
+      bodyText: '*{{1}}* es tu código de verificación.',
+      variables: { '1': '123456' },
+    },
+    {
       name: `resumen_noche_${slug}`, category: 'UTILITY', purpose: 'owner_evening_digest',
       bodyText: `Cierre del día en ${safeName}: {{1}} de {{2}} citas atendidas, {{3}} ausencias sin aviso y {{4}} ${v.clientWord}s nuevos. Hoy se cobraron {{5}} en total. Buen trabajo.`,
       variables: { '1': '10', '2': '12', '3': '1', '4': '2', '5': 'RD$ 18,500' },

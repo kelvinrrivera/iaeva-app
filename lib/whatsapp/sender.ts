@@ -421,6 +421,81 @@ export async function sendWhatsAppTemplate({
 }
 
 /**
+ * Envía un código de verificación con la plantilla AUTHENTICATION de la clínica.
+ * Meta exige el código dos veces: en el cuerpo y en el botón «copiar código».
+ * Solo funciona con el número propio de la clínica en Meta (sin respaldo global).
+ */
+export async function sendWhatsAppAuthCode({
+  shopId,
+  to,
+  templateName,
+  code,
+  language = 'es',
+}: {
+  shopId: string;
+  to: string;
+  templateName: string;
+  code: string;
+  language?: string;
+}): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  try {
+    const shop = await db.shop.findUnique({
+      where: { id: shopId },
+      select: {
+        id: true,
+        whatsappProvider: true,
+        twilioAccountSid: true,
+        twilioAuthToken: true,
+        metaAccessToken: true,
+        metaPhoneNumberId: true,
+      },
+    });
+    if (!shop || shop.whatsappProvider !== 'META') {
+      return { success: false, error: 'provider_not_supported' };
+    }
+    const token = decryptShopSecrets(shop).metaAccessToken;
+    if (!token || !shop.metaPhoneNumberId) {
+      return { success: false, error: 'meta_not_configured' };
+    }
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: language },
+        components: [
+          { type: 'body', parameters: [{ type: 'text', text: code }] },
+          { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: code }] },
+        ],
+      },
+    };
+
+    const response = await fetch(
+      `https://graph.facebook.com/v22.0/${shop.metaPhoneNumberId}/messages`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // Nunca se registra el payload: lleva el código.
+      console.error('[sendWhatsAppAuthCode] Meta rejected', data?.error?.code, data?.error?.message);
+      return { success: false, error: data?.error?.message || 'send_failed' };
+    }
+    return { success: true, messageId: data.messages?.[0]?.id };
+  } catch (error: any) {
+    console.error('[sendWhatsAppAuthCode] Error:', error?.message || error);
+    return { success: false, error: 'send_failed' };
+  }
+}
+
+/**
  * Send a message using an approved template by purpose
  *
  * Looks up the approved template in the DB and sends via the appropriate provider.
