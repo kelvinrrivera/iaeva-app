@@ -21,6 +21,7 @@ import { buildAgentContext } from './context-builder';
 import { buildSystemPrompt } from './system-prompt';
 import { buildTools, type ToolContext, type ScratchState, type PendingInteractive } from './tools';
 import type { ModelMessage } from 'ai';
+import type { ProposedAction } from './proposed-actions';
 
 // El agent SIEMPRE usa OpenAI. Si un shop tiene un modelId Gemini guardado
 // (legado), lo ignoramos y usamos el default OpenAI.
@@ -37,6 +38,11 @@ export interface AgentInput {
    * `interactive.*_reply`. Un texto que imite el formato interno no lo produce.
    */
   verifiedPayloadId?: string;
+  /**
+   * Modo de aprobación: el turno se prepara pero no se aplica. `prior` es el borrador que
+   * seguía pendiente, para no perder lo que el paciente ya había elegido.
+   */
+  supervised?: { prior: { body: string; state: ScratchState; labels: string[] } | null };
 }
 
 export interface AgentResponse {
@@ -50,6 +56,8 @@ export interface AgentResponse {
    * clínica no se resuelven con una respuesta automática.
    */
   policyAction?: PolicyAction;
+  /** Solo en modo de aprobación: lo que hay que guardar como borrador en vez de enviar. */
+  draft?: { state: ScratchState; actions: ProposedAction[] };
 }
 
 const MAX_STEPS = 10; // Booking flow can need: picker → slots → picker → confirmation → create
@@ -152,6 +160,8 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   } catch {
     /* keep empty scratch on parse failure */
   }
+  const prior = input.supervised?.prior ?? null;
+  if (prior) scratch = { ...prior.state };
 
   // DEF-019 / AI-01: la confirmación depende de la PROCEDENCIA del evento, no del texto.
   //
@@ -195,6 +205,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     shopCurrency: ctx.currency,
     scratch,
     pendingInteractive: null,
+    proposed: input.supervised ? [] : undefined,
   };
   const tools = buildTools(toolCtx);
 
@@ -203,7 +214,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   const model = getModelInstance(modelId);
 
   // 5. Build the messages array: history + current user message
-  const systemPrompt = buildSystemPrompt(ctx, scratch);
+  const systemPrompt = buildSystemPrompt(ctx, scratch) + (prior ? unseenDraftNote(prior) : '');
   const messages: ModelMessage[] = [
     ...ctx.history.map<ModelMessage>(h => ({ role: h.role, content: h.content })),
     { role: 'user', content: message },
@@ -300,7 +311,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   // 8. If a UI tool fired, the orchestrator returns it instead of the text.
   // The `bodyText` inside the interactive IS the message; we don't send
   // additional text in the same turn.
-  const interactive = toolCtx.pendingInteractive;
+  let interactive = toolCtx.pendingInteractive;
   // If the model finished without writing any text and without firing a UI
   // tool, but DID make data tool calls (e.g. find_available_slots), surface
   // the most useful piece we can from the scratch state so the client gets
@@ -321,7 +332,28 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   }
 
   // AI Act art. 50.1: el primer mensaje siempre dice que es una IA, lo escriba o no el modelo.
-  if (mustDisclose) responseText = withOpeningDisclosure(responseText, ctx.shopName);
+  if (mustDisclose) {
+    // Un pin de mapa no lleva texto: el aviso se perdería. Ese primer mensaje va escrito.
+    if (interactive?.kind === 'location') {
+      responseText = [
+        responseText,
+        interactive.address && !responseText.includes(interactive.address) ? interactive.address : null,
+        `https://maps.google.com/?q=${interactive.latitude},${interactive.longitude}`,
+      ].filter(Boolean).join('\n');
+      interactive = null;
+    }
+    responseText = withOpeningDisclosure(responseText, ctx.shopName);
+  }
+
+  // Modo de aprobación: ni el estado ni la respuesta se dan por hechos hasta que alguien
+  // la apruebe (lib/inbox/drafts.ts). El mensaje del paciente ya quedó guardado arriba.
+  if (toolCtx.proposed) {
+    return {
+      message: responseText,
+      interactive: interactive ?? undefined,
+      draft: { state: toolCtx.scratch, actions: toolCtx.proposed },
+    };
+  }
 
   // 9. Persist scratch back to conversation so the next turn inherits collected fields
   const stateToSave = {
@@ -368,6 +400,23 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     appointmentCreated: !!createdApptId,
     appointmentId: createdApptId,
   };
+}
+
+/** Lo que el modelo debe saber del borrador que el paciente todavía no ha recibido. */
+function unseenDraftNote(prior: { body: string; labels: string[] }): string {
+  return [
+    '\n\n# RESPUESTA PENDIENTE',
+    'Preparaste esta respuesta, pero el paciente NO ha visto nada de ella y la que escribas ahora la sustituye:',
+    JSON.stringify(prior.body),
+    ...(prior.labels.length
+      ? [
+          'También ibas a hacer lo siguiente, y NO está hecho:',
+          ...prior.labels.map((l) => `- ${l}`),
+          'Si el paciente no ha cambiado de idea, vuelve a llamar a las mismas herramientas en este turno.',
+        ]
+      : []),
+    'Incluye en tu respuesta lo que siga haciendo falta de la anterior.',
+  ].join('\n');
 }
 
 /**

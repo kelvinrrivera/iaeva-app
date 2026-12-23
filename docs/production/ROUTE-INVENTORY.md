@@ -104,6 +104,7 @@ Columna **Control** = guard detectado en el fichero y verificado contra
 | 96 | `public/booking/[slug]/otp/verify` | POST | público: límite por IP y 5 intentos por código (2026-12-23) |
 | 97 | `cron/google-calendar` | GET | cron |
 | 98 | `import` | POST | dueños y responsables |
+| 99 | `inbox/conversations/[id]/draft` | GET, POST | equipo con acceso a la bandeja; POST exige poder responder |
 
 ---
 

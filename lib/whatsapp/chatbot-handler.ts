@@ -17,7 +17,7 @@
  * inside lib/whatsapp/agent/run.ts.
  */
 
-import { runAgent, type AgentResponse } from './agent/run';
+import { runAgent, type AgentInput, type AgentResponse } from './agent/run';
 
 export interface MessageContext {
   message: string;
@@ -30,6 +30,8 @@ export interface MessageContext {
    * verificada por la plataforma. Un texto que imite el formato interno no lo rellena.
    */
   verifiedPayloadId?: string;
+  /** Modo de aprobación (ver `AgentInput`). */
+  supervised?: AgentInput['supervised'];
 }
 
 export type ChatbotResponse = AgentResponse;
@@ -43,6 +45,7 @@ export async function handleMessage(context: MessageContext): Promise<ChatbotRes
     return await runAgent({
       shopId, phoneNumber, clientName, message,
       verifiedPayloadId: context.verifiedPayloadId,
+      supervised: context.supervised,
     });
   } catch (err: any) {
     console.error('[chatbot-handler] runAgent threw:', err?.message);

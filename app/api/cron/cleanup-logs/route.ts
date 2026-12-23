@@ -7,6 +7,7 @@
  *  - CronRun rows older than 90 days
  *  - InboundEvent ya cerrados (processed/dead) de más de 30 días (T15). Solo sirven
  *    para deduplicar reintentos de Meta, que llegan en minutos, no en semanas.
+ *  - Borradores del asistente de más de 30 días: sin decidir ya no se podían enviar (24 h).
  *
  * Runs daily. Keeps the DB lean without losing recent diagnostic info.
  */
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   const d90 = new Date(Date.now() - 90 * day);
 
   try {
-    const [toolDeleted, systemDeleted, cronDeleted, inboundDeleted, webhookDeleted] = await Promise.all([
+    const [toolDeleted, systemDeleted, cronDeleted, inboundDeleted, webhookDeleted, draftsDeleted] = await Promise.all([
       prisma.toolCall.deleteMany({ where: { createdAt: { lt: d30 } } }),
       prisma.systemLog.deleteMany({ where: { createdAt: { lt: d90 } } }),
       prisma.cronRun.deleteMany({ where: { startedAt: { lt: d90 } } }),
@@ -48,10 +49,12 @@ export async function GET(request: NextRequest) {
       prisma.webhookDelivery.deleteMany({
         where: { createdAt: { lt: d30 }, status: { in: ['delivered', 'failed'] } },
       }),
+      prisma.assistantDraft.deleteMany({ where: { createdAt: { lt: d30 } } }),
     ]);
 
     const total =
-      toolDeleted.count + systemDeleted.count + cronDeleted.count + inboundDeleted.count + webhookDeleted.count;
+      toolDeleted.count + systemDeleted.count + cronDeleted.count + inboundDeleted.count + webhookDeleted.count +
+      draftsDeleted.count;
 
     await finishCronRun(runId, {
       status: 'success',
@@ -62,6 +65,7 @@ export async function GET(request: NextRequest) {
         cronRunDeleted: cronDeleted.count,
         inboundEventDeleted: inboundDeleted.count,
         webhookDeliveryDeleted: webhookDeleted.count,
+        assistantDraftDeleted: draftsDeleted.count,
       },
     });
 
@@ -73,6 +77,7 @@ export async function GET(request: NextRequest) {
         cronRun: cronDeleted.count,
         inboundEvent: inboundDeleted.count,
         webhookDelivery: webhookDeleted.count,
+        assistantDraft: draftsDeleted.count,
       },
     });
   } catch (err: any) {

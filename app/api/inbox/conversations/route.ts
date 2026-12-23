@@ -16,7 +16,7 @@ import { listConversations } from '@/lib/inbox/queries';
 import type { ConversationFilter } from '@/lib/inbox/types';
 
 const FILTERS: ReadonlySet<string> = new Set([
-  'ai_handling', 'waiting_human', 'mine', 'team', 'resolved',
+  'ai_handling', 'waiting_human', 'mine', 'team', 'needs_approval', 'resolved',
 ]);
 
 export async function GET(request: NextRequest) {

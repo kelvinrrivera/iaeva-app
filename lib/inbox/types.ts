@@ -58,6 +58,7 @@ export type ConversationFilter =
   | 'waiting_human'    // se pidió recepción y nadie ha aceptado
   | 'mine'             // aceptadas por quien mira
   | 'team'             // aceptadas por otra persona
+  | 'needs_approval'   // hay una respuesta de la IA sin aprobar
   | 'resolved';
 
 export interface ConversationListItem {
@@ -75,6 +76,26 @@ export interface ConversationListItem {
   unreadCount: number;
   /** Extracto del último mensaje, recortado. */
   preview: string | null;
+  /** Hay una respuesta del asistente esperando aprobación. */
+  hasDraft: boolean;
+}
+
+/** Respuesta del asistente a la espera de aprobación. */
+export interface DraftView {
+  id: string;
+  body: string;
+  /** Lo que se hará en la agenda al aprobar, en palabras. */
+  actions: string[];
+  /** Lo que proponía el borrador anterior y este ya no incluye. */
+  dropped: string[];
+  /** Opciones que verá el paciente (botones o lista). */
+  options: string[];
+  /** Límite de caracteres del texto. */
+  maxLength: number;
+  failureReason: string | null;
+  /** Se quedó a medio enviar: no se sabe si el paciente lo recibió. */
+  uncertain: boolean;
+  createdAt: string;
 }
 
 /**

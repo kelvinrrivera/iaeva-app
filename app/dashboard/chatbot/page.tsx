@@ -41,6 +41,8 @@ export default function ChatbotConfigPage() {
     const [jergaDefault, setJergaDefault] = useState("");
     const [faqs, setFaqs] = useState<FAQ[]>([]);
     const [chatbotModelId, setChatbotModelId] = useState<string | null>(null);
+    const [supervised, setSupervised] = useState(false);
+    const [canSupervise, setCanSupervise] = useState(false);
     const [shopName, setShopName] = useState("");
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -81,6 +83,8 @@ export default function ChatbotConfigPage() {
             setJergaDefault(data.defaultJerga || data.jerga || "");
             setFaqs(data.faqs || []);
             setChatbotModelId(data.chatbotModelId || null);
+            setSupervised(data.assistantSupervised === true);
+            setCanSupervise(data.canSupervise === true);
             // Fetch shop name for simulator
             try {
                 const shopRes = await fetch("/api/shop", { credentials: 'include' });
@@ -121,7 +125,7 @@ export default function ChatbotConfigPage() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: 'include',
-                body: JSON.stringify({ personality, jerga, faqs, chatbotModelId })
+                body: JSON.stringify({ personality, jerga, faqs, chatbotModelId, assistantSupervised: supervised })
             });
 
             const data = await res.json();
@@ -218,6 +222,39 @@ export default function ChatbotConfigPage() {
                 <div className="grid gap-6 lg:grid-cols-3">
                     {/* Left Column - General Settings */}
                     <div className="lg:col-span-2 space-y-6">
+                        {/* Modo de aprobación */}
+                        <fieldset className="card-luxury p-8 space-y-4">
+                            <legend className="sr-only">Quién envía las respuestas</legend>
+                            <h2 className="text-xl font-black text-charcoal">Quién envía las respuestas</h2>
+                            {[
+                                { value: false, title: 'El asistente responde solo', desc: 'El paciente recibe la respuesta al momento, a cualquier hora.' },
+                                { value: true, title: 'Tu equipo aprueba cada respuesta', desc: 'El asistente la prepara y alguien la envía desde la Bandeja. Las citas tampoco se crean ni se cancelan hasta entonces.' },
+                            ].map((o) => (
+                                <label key={String(o.value)} className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 cursor-pointer has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+                                    <input
+                                        type="radio"
+                                        name="supervised"
+                                        className="mt-1 h-4 w-4 accent-[var(--color-primary)]"
+                                        checked={supervised === o.value}
+                                        disabled={o.value && !canSupervise && !supervised}
+                                        onChange={() => setSupervised(o.value)}
+                                    />
+                                    <span className="text-sm">
+                                        <span className="block font-semibold text-gray-800">{o.title}</span>
+                                        <span className="block text-gray-500 mt-0.5">{o.desc}</span>
+                                    </span>
+                                </label>
+                            ))}
+                            {supervised && (
+                                <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                                    El paciente espera hasta que alguien apruebe, también de noche y en fin de semana. Pasadas 24 h, WhatsApp ya no deja enviar la respuesta. Los avisos de urgencia salen siempre al momento.
+                                </p>
+                            )}
+                            {!canSupervise && !supervised && (
+                                <p className="text-sm text-gray-500">Para aprobar las respuestas, conecta primero el WhatsApp de la clínica en Ajustes.</p>
+                            )}
+                        </fieldset>
+
                         {/* Personality Config */}
                         <div className="card-luxury p-8 space-y-6 relative overflow-hidden group">
                             <div className="absolute top-0 right-0 p-8 opacity-5">

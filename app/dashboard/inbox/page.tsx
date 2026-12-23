@@ -18,6 +18,7 @@ import ConversationList from '@/components/inbox/ConversationList';
 import ConversationThread from '@/components/inbox/ConversationThread';
 import ContextPanel, { type ContextData } from '@/components/inbox/ContextPanel';
 import Composer from '@/components/inbox/Composer';
+import DraftCard from '@/components/inbox/DraftCard';
 import ContactAvatar, { contactLabel } from '@/components/inbox/ContactAvatar';
 import HandoffBar from '@/components/inbox/HandoffBar';
 import { formatPhoneDisplay } from '@/lib/phone';
@@ -28,6 +29,7 @@ import type {
   InboxMessageView,
   MessageCursor,
   ConversationNoteView,
+  DraftView,
 } from '@/lib/inbox/types';
 
 export default function InboxPage() {
@@ -48,6 +50,7 @@ function InboxContent() {
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [messages, setMessages] = useState<InboxMessageView[]>([]);
   const [notes, setNotes] = useState<ConversationNoteView[]>([]);
+  const [draft, setDraft] = useState<DraftView | null>(null);
   const [cursor, setCursor] = useState<MessageCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [context, setContext] = useState<(ContextData & { assigneeId: string | null }) | null>(null);
@@ -136,6 +139,12 @@ function InboxContent() {
     return () => { cancelado = true; };
   }, [selectedId, loadMessages, loadNotes, refetchToken]);
 
+  // Respuesta de la IA por aprobar. Se relee con cada evento de esta conversación.
+  const loadDraft = useCallback(async (id: string): Promise<DraftView | null> => {
+    const r = await fetch(`/api/inbox/conversations/${id}/draft`);
+    return r.ok ? (await r.json()).draft ?? null : null;
+  }, []);
+
   // Un evento de **esta** conversación recarga el hilo. Uno de otra, solo la lista.
   const eventosDeEsta = useMemo(
     () => events.filter((e) => e.conversationId === selectedId).length,
@@ -148,6 +157,17 @@ function InboxContent() {
       if (page) setMessages([...page.messages].reverse());
     });
   }, [eventosDeEsta, selectedId, loadMessages]);
+
+  useEffect(() => {
+    setDraft(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelado = false;
+    loadDraft(selectedId).then((d) => { if (!cancelado) setDraft(d); }).catch(() => {});
+    return () => { cancelado = true; };
+  }, [selectedId, eventosDeEsta, refetchToken, loadDraft]);
 
   const onLoadMore = useCallback(async () => {
     if (!selectedId || !cursor || loadingMore) return;
@@ -177,12 +197,28 @@ function InboxContent() {
     if (r.ok) {
       const page = await loadMessages(selectedId);
       if (page) setMessages([...page.messages].reverse());
+      setDraft(await loadDraft(selectedId));
       return { ok: true };
     }
 
     const err = await r.json().catch(() => ({}));
     return { ok: false, detail: err?.detail ?? 'No se pudo enviar.' };
-  }, [selectedId, loadMessages]);
+  }, [selectedId, loadMessages, loadDraft]);
+
+  const onDecideDraft = useCallback(async (action: 'approve' | 'discard', body?: string) => {
+    if (!selectedId || !draft) return { ok: false, detail: 'Este borrador ya no está pendiente.' };
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/draft`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, draftId: draft.id, body }),
+    });
+    const err = r.ok ? null : await r.json().catch(() => ({}));
+    const [page, next] = await Promise.all([loadMessages(selectedId), loadDraft(selectedId)]);
+    if (page) setMessages([...page.messages].reverse());
+    setDraft(next);
+    loadList();
+    return r.ok ? { ok: true } : { ok: false, detail: err?.detail };
+  }, [selectedId, draft, loadMessages, loadDraft, loadList]);
 
   const onAddNote = useCallback(async (body: string) => {
     if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
@@ -325,6 +361,10 @@ function InboxContent() {
               notes={notes}
               authorNames={Object.fromEntries((context?.team ?? []).map((t) => [t.id, t.name]))}
             />
+            {draft && (
+              // La clave descarta lo que se estaba corrigiendo si llega una respuesta nueva.
+              <DraftCard key={draft.id} draft={draft} canSend={canSend && windowOpen} onDecide={onDecideDraft} />
+            )}
             <Composer
               windowOpen={windowOpen}
               canSend={canSend}

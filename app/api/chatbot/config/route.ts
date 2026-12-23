@@ -26,7 +26,7 @@ export async function GET(request: Request) {
                 }),
                 db.shop.findUnique({
                     where: { id: shopId },
-                    select: { chatbotPersonality: true, chatbotJerga: true, chatbotModelId: true, country: true }
+                    select: { chatbotPersonality: true, chatbotJerga: true, chatbotModelId: true, country: true, assistantSupervised: true, whatsappProvider: true }
                 })
             ]);
 
@@ -38,6 +38,8 @@ export async function GET(request: Request) {
                 chatbotModelId: shop?.chatbotModelId || null,
                 defaultJerga,
                 country: shop?.country || "DO",
+                assistantSupervised: shop?.assistantSupervised ?? false,
+                canSupervise: shop?.whatsappProvider === 'META',
                 faqs: (faqs || []).map(f => ({ q: f.question, a: f.answer }))
             });
         } catch (error) {
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
     // Cambia cómo habla el asistente con los pacientes: dueño o líder (E2E-H1).
     return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
-            const { faqs, personality, jerga, chatbotModelId } = await request.json();
+            const { faqs, personality, jerga, chatbotModelId, assistantSupervised } = await request.json();
 
             // AI Act art. 50.1 (T21): la clínica ajusta el tono, pero no puede pedir que el
             // asistente oculte que es una IA ni que se presente como personal sanitario.
@@ -78,6 +80,18 @@ export async function POST(request: Request) {
                 );
             }
 
+            // El modo de aprobación solo existe en la conexión directa con Meta. Activarlo en
+            // otra haría creer que alguien revisa respuestas que en realidad salen solas.
+            if (assistantSupervised === true) {
+                const shop = await db.shop.findUnique({ where: { id: shopId }, select: { whatsappProvider: true } });
+                if (shop?.whatsappProvider !== 'META') {
+                    return NextResponse.json(
+                        { error: 'Para aprobar las respuestas antes de enviarlas, conecta primero el WhatsApp de la clínica en Ajustes.' },
+                        { status: 400 }
+                    );
+                }
+            }
+
             // Save personality, jerga and FAQs in parallel
             await Promise.all([
                 db.shop.update({
@@ -85,6 +99,7 @@ export async function POST(request: Request) {
                     data: {
                         chatbotPersonality: personality || null,
                         chatbotJerga: jerga || null,
+                        ...(typeof assistantSupervised === 'boolean' && { assistantSupervised }),
                         ...(chatbotModelId !== undefined && { chatbotModelId: chatbotModelId || null }),
                     }
                 }),

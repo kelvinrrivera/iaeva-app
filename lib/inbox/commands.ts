@@ -28,6 +28,7 @@ import { enqueueMessage } from '@/lib/messaging/outbox';
 import { decideSendMode, type TemplateCandidate } from '@/lib/whatsapp/session-window';
 import { canSendOnOfficialChannel } from '@/lib/whatsapp/connection-health';
 import { checkKillSwitch } from '@/lib/monitoring/kill-switch';
+import { supersedeDrafts } from './drafts';
 
 export type CommandError =
   | 'NOT_FOUND'
@@ -380,6 +381,9 @@ export async function sendHumanReply(
       actorId: ctx.actorId,
     },
   });
+
+  // Ya contestó una persona: el borrador del asistente no debe salir después.
+  await supersedeDrafts(prisma, ctx.shopId, input.conversationId);
 
   return { ok: true, messageId: message.id, outboxId: outbox.id, duplicate: false };
 }

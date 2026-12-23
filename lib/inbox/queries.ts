@@ -20,6 +20,9 @@ import {
   type ConversationNoteView,
 } from './types';
 
+/** Un borrador sigue abierto mientras espera decisión o se está enviando. */
+export const OPEN_DRAFT_STATUSES = ['PENDING', 'SENDING'];
+
 const PREVIEW_LENGTH = 80;
 const DEFAULT_PAGE_SIZE = 30;
 const MAX_PAGE_SIZE = 100;
@@ -55,6 +58,15 @@ export async function listConversations(
     case 'team':
       where.humanTakerId = { not: null, notIn: [ctx.userId] };
       break;
+    case 'needs_approval': {
+      const open = await prisma.assistantDraft.findMany({
+        where: { shopId: ctx.shopId, status: { in: OPEN_DRAFT_STATUSES } },
+        select: { conversationId: true },
+        distinct: ['conversationId'],
+      });
+      where.id = { in: open.map((d) => d.conversationId) };
+      break;
+    }
     case 'resolved':
       where.controlMode = 'BOT';
       where.humanTookOverAt = { not: null };
@@ -90,7 +102,7 @@ export async function listConversations(
     for (const v of phoneLookupVariants(c.phoneNumber)) variantesDe.set(v, c.phoneNumber);
   }
 
-  const [cursores, ultimos, clientes] = await Promise.all([
+  const [cursores, ultimos, clientes, borradores] = await Promise.all([
     prisma.inboxReadCursor.findMany({
       where: { shopId: ctx.shopId, userId: ctx.userId, conversationId: { in: ids } },
       select: { conversationId: true, lastReadAt: true },
@@ -107,7 +119,12 @@ export async function listConversations(
       where: { shopId: ctx.shopId, phoneNumber: { in: [...variantesDe.keys()] } },
       select: { phoneNumber: true, name: true },
     }),
+    prisma.assistantDraft.findMany({
+      where: { shopId: ctx.shopId, conversationId: { in: ids }, status: { in: OPEN_DRAFT_STATUSES } },
+      select: { conversationId: true },
+    }),
   ]);
+  const conBorrador = new Set(borradores.map((b) => b.conversationId));
 
   const porCursor = new Map(cursores.map((c) => [c.conversationId, c.lastReadAt]));
   const porUltimo = new Map(ultimos.map((m) => [m.conversationId, m]));
@@ -165,6 +182,7 @@ export async function listConversations(
       lastActivityAt: c.lastActivityAt.toISOString(),
       unreadCount: unread,
       preview: ultimo?.body ? truncate(ultimo.body, PREVIEW_LENGTH) : null,
+      hasDraft: conBorrador.has(c.id),
     };
   });
 }

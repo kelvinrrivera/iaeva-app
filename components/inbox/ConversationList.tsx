@@ -7,7 +7,7 @@
 
 'use client';
 
-import { Bot, UserCircle2, Clock, CheckCircle2, Users } from 'lucide-react';
+import { Bot, UserCircle2, Clock, CheckCircle2, ClipboardCheck, Users } from 'lucide-react';
 import type { ConversationFilter, ConversationListItem } from '@/lib/inbox/types';
 import ContactAvatar, { contactLabel } from '@/components/inbox/ContactAvatar';
 
@@ -22,6 +22,7 @@ interface Props {
 
 const FILTERS: Array<{ key: ConversationFilter | null; label: string; icon: typeof Bot }> = [
   { key: null, label: 'Todas', icon: Users },
+  { key: 'needs_approval', label: 'Por aprobar', icon: ClipboardCheck },
   { key: 'waiting_human', label: 'Esperando', icon: Clock },
   { key: 'mine', label: 'Mías', icon: UserCircle2 },
   { key: 'ai_handling', label: 'IA', icon: Bot },
@@ -69,6 +70,8 @@ export default function ConversationList({
           <p className="p-4 text-sm text-gray-500">
             {filter === 'waiting_human'
               ? 'No hay nadie esperando. La IA está atendiendo.'
+              : filter === 'needs_approval'
+              ? 'No hay respuestas por aprobar.'
               : 'No hay conversaciones en este filtro.'}
           </p>
         )}
@@ -110,9 +113,14 @@ export default function ConversationList({
                   ) : (
                     <UserCircle2 className="w-3 h-3 text-emerald-600 shrink-0" aria-label="Atiende una persona" />
                   )}
-                  <p className="text-xs text-gray-500 truncate">
+                  <p className="flex-1 text-xs text-gray-500 truncate">
                     {c.preview ?? 'Sin mensajes'}
                   </p>
+                  {c.hasDraft && (
+                    <span className="shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 text-[11px] font-medium text-violet-800">
+                      Por aprobar
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

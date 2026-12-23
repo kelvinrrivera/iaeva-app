@@ -617,6 +617,8 @@ model Shop {
   ownerNotificationPhone    String? // Personal number for owner notifications (E.164 format)
   /// El dueño gestiona la agenda escribiendo a IAEVA desde ownerNotificationPhone.
   ownerAssistantEnabled     Boolean           @default(false)
+  /// Modo de aprobación: el asistente prepara la respuesta y una persona la envía.
+  assistantSupervised       Boolean           @default(false)
 
   plan                 Plan                  @default(TEAM)
   shopType             ShopType              @default(DENTAL_CLINIC)
@@ -726,6 +728,7 @@ model Shop {
   usageReservations     UsageReservation[]
   inboxMessages         InboxMessage[]
   conversationNotes     ConversationNote[]
+  assistantDrafts       AssistantDraft[]
   membershipPlans       MembershipPlan[]
   clientMemberships     ClientMembership[]
   botSchedule           BotSchedule?
@@ -1614,6 +1617,41 @@ model ConversationNote {
   updatedAt DateTime @updatedAt
 
   @@index([shopId, conversationId, createdAt])
+}
+
+/// Respuesta del asistente a la espera de aprobación (modo de aprobación).
+///
+/// Mientras está pendiente, el paciente no ha recibido nada y la agenda no ha cambiado:
+/// `actions` guarda lo que se hará al aprobar. Ver `lib/inbox/drafts.ts`.
+model AssistantDraft {
+  id             String @id @default(cuid())
+  shopId         String
+  shop           Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  conversationId String
+
+  body        String
+  /// Lo que envió la persona, si corrigió el texto.
+  sentBody    String?
+  interactive Json?
+  actions     Json     @default("[]")
+  /// Estado de la conversación que se guarda al aprobar.
+  state       Json     @default("{}")
+  /// Acciones de borradores anteriores que este ya no incluye. Se avisa a quien aprueba.
+  dropped     String[] @default([])
+
+  status        String    @default("PENDING") // PENDING | SENDING | SENT | DISCARDED | SUPERSEDED
+  failureReason String?
+  decidedById   String?
+  decidedAt     DateTime?
+  /// Cuándo empezó el turno: entre dos borradores a la vez vale el del mensaje más nuevo.
+  turnStartedAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([shopId, status])
+  @@index([conversationId, status])
+  @@index([createdAt])
 }
 
 /// Hasta dónde ha leído cada persona del equipo (T45).

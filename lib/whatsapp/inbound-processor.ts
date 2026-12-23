@@ -25,6 +25,8 @@ export type InboundOutcome =
   | 'no_reply'
   | 'send_failed'
   | 'sent'
+  /** Modo de aprobación: la respuesta espera a que alguien del equipo la envíe. */
+  | 'draft_pending'
   /** Respuesta a una oferta de hueco (llenado de huecos): la atiende el motor, no el agente. */
   | 'gapfill_reply'
   /** «Sí» a la petición de confirmación del día antes. */
@@ -353,8 +355,13 @@ export async function processInboundMessage(
   }
 
   // Process with AI chatbot
+  const turnStartedAt = new Date();
   let chatbotResponse;
   try {
+    const { priorDraft } = await import('@/lib/inbox/drafts');
+    const supervised = shop.assistantSupervised
+      ? { prior: conversation?.id ? await priorDraft(db as never, shop.id, conversation.id) : null }
+      : undefined;
     chatbotResponse = await handleMessage({
       message: messageText,
       shopId: shop.id,
@@ -363,6 +370,7 @@ export async function processInboundMessage(
       shop,
       // Solo presente si vino de una interacción real con la plataforma (DEF-019).
       verifiedPayloadId: verifiedPayloadId ?? undefined,
+      supervised,
     });
   } catch (aiErr: any) {
     log.error('[Meta] Chatbot handler error', { error: aiErr?.message, shopId: shop.id });
@@ -389,47 +397,30 @@ export async function processInboundMessage(
     });
   }
 
-  const sender = await import('@/lib/whatsapp/sender');
-
-  // If the chatbot response includes an interactive payload, send via the
-  // matching helper. Each helper falls back to plain text on Twilio shops or
-  // if Meta rejects the payload — the customer always sees something.
-  let sendResult: { success: boolean; messageId?: string; error?: string };
-
-  if (chatbotResponse.interactive?.kind === 'list') {
-    const i = chatbotResponse.interactive;
-    sendResult = await sender.sendInteractiveList({
-      to: from,
+  // Modo de aprobación: la respuesta espera a que alguien del equipo la envíe.
+  if (chatbotResponse.draft) {
+    // Sin conversación no hay dónde mostrarlo: lanzar hace que el cron lo reintente.
+    if (!conversation?.id) throw new Error('Sin conversación para guardar el borrador');
+    const { createDraft } = await import('@/lib/inbox/drafts');
+    await createDraft(db as never, {
       shopId: shop.id,
-      bodyText: i.bodyText,
-      buttonLabel: i.buttonLabel,
-      sections: i.sections,
+      conversationId: conversation.id,
+      body: chatbotResponse.message,
+      interactive: chatbotResponse.interactive,
+      ...chatbotResponse.draft,
+      turnStartedAt,
     });
-  } else if (chatbotResponse.interactive?.kind === 'buttons') {
-    const i = chatbotResponse.interactive;
-    sendResult = await sender.sendInteractiveButtons({
-      to: from,
-      shopId: shop.id,
-      bodyText: i.bodyText,
-      buttons: i.buttons,
-    });
-  } else if (chatbotResponse.interactive?.kind === 'location') {
-    const i = chatbotResponse.interactive;
-    sendResult = await sender.sendLocation({
-      to: from,
-      shopId: shop.id,
-      latitude: i.latitude,
-      longitude: i.longitude,
-      name: i.name,
-      address: i.address,
-    });
-  } else {
-    sendResult = await sender.sendWhatsAppMessage({
-      to: from,
-      message: chatbotResponse.message,
-      shopId: shop.id,
-    });
+    log.info('[Meta] Respuesta a la espera de aprobación', { shopId: shop.id });
+    return 'draft_pending';
   }
+
+  const { sendAgentReply } = await import('@/lib/whatsapp/send-agent-reply');
+  const sendResult = await sendAgentReply({
+    to: from,
+    shopId: shop.id,
+    message: chatbotResponse.message,
+    interactive: chatbotResponse.interactive,
+  });
 
   if (!sendResult.success) {
     log.error('[Meta] Failed to send response', { error: sendResult.error, shopId: shop.id });

@@ -288,6 +288,7 @@ export async function eraseSubjectData(
       if (convs.length > 0) {
         const ids = convs.map((c) => c.id);
         add('inbox_messages', (await tx.inboxMessage.deleteMany({ where: { shopId, conversationId: { in: ids } } })).count);
+        add('assistant_drafts', (await tx.assistantDraft.deleteMany({ where: { shopId, conversationId: { in: ids } } })).count);
         await tx.whatsAppConversation.updateMany({
           where: { id: { in: ids } },
           data: { phoneNumber: anonPhone, contactName: null, stateJson: '{}' },

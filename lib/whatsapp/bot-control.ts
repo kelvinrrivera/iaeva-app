@@ -186,6 +186,16 @@ export async function markHumanTakeover(
         },
     });
 
+    // Alguien contestó desde el móvil de la clínica: el borrador del asistente ya no vale.
+    if (reason === 'manual_reply') {
+        const { supersedeDrafts } = await import('@/lib/inbox/drafts');
+        const conv = await db.whatsAppConversation.findUnique({
+            where: { phoneNumber_shopId: { phoneNumber, shopId } },
+            select: { id: true },
+        });
+        if (conv) await supersedeDrafts(db as never, shopId, conv.id);
+    }
+
     if (reason === 'sentiment') {
         notifyOwnerSentimentEscalation({ shopId, clientPhone: phoneNumber }).catch((err) =>
             console.error('[owner-notifier] sentiment escalation error:', err)

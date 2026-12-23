@@ -25,7 +25,8 @@ import { to12h, formatHHmm, formatYMD } from '@/lib/whatsapp/time-format';
 import { formatDateTime, resolveDateTimeLocale } from '@/lib/localization/datetime';
 import { isSlotOverlapError } from '@/lib/booking/errors';
 import { createBooking } from '@/lib/booking/service';
-import { releaseSlot, setAdvanceOptIn } from '@/lib/gapfill/engine';
+import { setAdvanceOptIn } from '@/lib/gapfill/engine';
+import { cancelPatientAppointment, clearBookingScratch, propose, type ProposedAction } from './proposed-actions';
 import { logToolCall } from '@/lib/tool-tracker';
 import { formatMoney, formatMinorUnits } from '@/lib/localization/money';
 
@@ -56,6 +57,11 @@ export interface ToolContext {
   scratch: ScratchState;
   /** Side-channel: tools push interactive payloads here to be returned upstream. */
   pendingInteractive: PendingInteractive | null;
+  /**
+   * Modo de aprobación. Si existe, las herramientas que cambian la agenda comprueban lo
+   * mismo pero solo apuntan aquí lo que harían; se ejecuta cuando una persona aprueba.
+   */
+  proposed?: ProposedAction[];
 }
 
 export interface ScratchState {
@@ -486,6 +492,34 @@ export function buildTools(ctx: ToolContext) {
           });
           if (conflict) return { ok: false, error: 'slot_taken' };
 
+          // Cola de adelanto: si la cita queda a más de 24 h, el agente pregunta UNA vez
+          // si el paciente quiere que le avisen cuando se libere un hueco antes.
+          const askAdvance = start.getTime() - Date.now() > 24 * 60 * 60 * 1000;
+          const done = {
+            ok: true,
+            dateLabel: patientDateLabel(start, ctx),
+            service: service.name,
+            professional: professionalRes.professional.name,
+            ...(askAdvance
+              ? {
+                  nextStep:
+                    'Tras confirmar la cita, pregunta UNA sola vez y en una frase corta si quiere que le avises por WhatsApp si se libera un horario antes para adelantarla. Si dice que sí, llama a set_advance_preference con optIn=true. Si dice que no o no contesta a eso, no insistas.',
+                }
+              : {}),
+          };
+
+          if (ctx.proposed) {
+            propose(ctx.proposed, {
+              type: 'create',
+              serviceId: service.id,
+              professionalId: professionalRes.professional.id,
+              startTime: start.toISOString(),
+              clientName,
+              label: `Crear cita: ${service.name}, ${done.dateLabel}, con ${done.professional}, a nombre de ${clientName}`,
+            });
+            return done;
+          }
+
           // Reserva a través del servicio único (T10). El servicio recalcula el fin con
           // la duración del catálogo y devuelve SLOT_TAKEN si la restricción de exclusión
           // detecta que el hueco se ocupó entre la guarda de arriba y el insert.
@@ -518,31 +552,9 @@ export function buildTools(ctx: ToolContext) {
           });
 
           // Clear scratch — appointment lifecycle is done
-          ctx.scratch.lastSlotsOffered = undefined;
-          ctx.scratch.lastSlotsDate = undefined;
-          ctx.scratch.serviceConfirmedByClient = false;
-          ctx.scratch.serviceId = undefined;
-          ctx.scratch.serviceName = undefined;
-          ctx.scratch.serviceDuration = undefined;
-          ctx.scratch.servicePriceMinor = undefined;
+          clearBookingScratch(ctx.scratch);
 
-          // Cola de adelanto: si la cita queda a más de 24 h, el agente pregunta UNA vez
-          // si el paciente quiere que le avisen cuando se libere un hueco antes.
-          const askAdvance = start.getTime() - Date.now() > 24 * 60 * 60 * 1000;
-
-          return {
-            ok: true,
-            appointmentId: appt.id,
-            dateLabel: patientDateLabel(start, ctx),
-            service: service.name,
-            professional: professionalRes.professional.name,
-            ...(askAdvance
-              ? {
-                  nextStep:
-                    'Tras confirmar la cita, pregunta UNA sola vez y en una frase corta si quiere que le avises por WhatsApp si se libera un horario antes para adelantarla. Si dice que sí, llama a set_advance_preference con optIn=true. Si dice que no o no contesta a eso, no insistas.',
-                }
-              : {}),
-          };
+          return { ...done, appointmentId: appt.id };
         } catch (err: any) {
           // DEF-001. La guarda de conflicto de arriba deja una ventana de carrera; la
           // restricción de exclusión en BD la cierra. Cuando dispara, el resultado de
@@ -602,20 +614,14 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
           if (appt.status === 'CANCELLED') return { ok: true, alreadyCancelled: true };
-          await db.appointment.update({ where: { id: appointmentId }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
-          // Llenado de huecos: el hueco liberado se ofrece a la lista de espera y a la
-          // cola de adelanto. releaseSlot nunca lanza.
-          if (appt.startTime > new Date()) {
-            await releaseSlot(db as never, {
-              shopId: ctx.shopId,
-              professionalId: appt.professionalId,
-              serviceId: appt.serviceId,
-              locationId: appt.locationId,
-              startTime: appt.startTime,
-              endTime: appt.endTime,
-              reason: 'cancellation',
-              sourceAppointmentId: appt.id,
+          if (ctx.proposed) {
+            propose(ctx.proposed, {
+              type: 'cancel',
+              appointmentId: appt.id,
+              label: `Cancelar cita: ${patientDateLabel(appt.startTime, ctx)}`,
             });
+          } else {
+            await cancelPatientAppointment(db, { shopId: ctx.shopId, phone: ctx.phoneNumber }, appt.id);
           }
           return {
             ok: true,
@@ -641,6 +647,16 @@ export function buildTools(ctx: ToolContext) {
             select: { id: true, startTime: true },
           });
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
+          if (ctx.proposed) {
+            const dateLabel = patientDateLabel(appt.startTime, ctx);
+            propose(ctx.proposed, {
+              type: 'advance',
+              appointmentId: appt.id,
+              optIn,
+              label: `${optIn ? 'Avisar' : 'Dejar de avisar'} si se libera un horario antes de la cita: ${dateLabel}`,
+            });
+            return { ok: true, optIn, dateLabel };
+          }
           const updated = await setAdvanceOptIn(db as never, ctx.shopId, appt.id, optIn);
           if (!updated) return { ok: false, error: 'appointment_not_active' };
           return { ok: true, optIn, dateLabel: patientDateLabel(appt.startTime, ctx) };
