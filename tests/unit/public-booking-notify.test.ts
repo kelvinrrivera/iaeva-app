@@ -20,3 +20,33 @@ describe('confirmación de reserva online', () => {
     expect((send.mock.calls[0] as any)[0].strictTemplate).toBe(true);
   });
 });
+
+describe('demo guiada de IAEVA', () => {
+  const shop = { id: 's9', slug: 'demo-iaeva', name: 'IAEVA', locale: 'es-ES', timeZone: 'Europe/Madrid', hour12: false } as any;
+  const booked = { appointmentId: 'a9', start: '2027-01-12T13:00:00+01:00', serviceName: 'Demo de IAEVA', professionalName: 'Kelvin', phone: '18095550100', name: 'Laura' };
+
+  it('confirma en la hora de quien reserva y dice de dónde es', async () => {
+    send.mockClear();
+    await notifyPublicBooking({} as any, shop, { ...booked, visitorTimeZone: 'America/Santo_Domingo' });
+    expect((send.mock.calls[0] as any)[0].variables['3']).toBe('8:00 (hora de Santo Domingo)');
+  });
+
+  it('sin zona del visitante, la de Madrid, también escrita', async () => {
+    send.mockClear();
+    await notifyPublicBooking({} as any, shop, booked);
+    expect((send.mock.calls[0] as any)[0].variables['3']).toBe('13:00 (hora de Madrid)');
+  });
+
+  it('el aviso al equipo lleva el número, para mandar el enlace', async () => {
+    const { notifyOwnerNewBooking } = await import('@/lib/whatsapp/owner-notifier');
+    vi.mocked(notifyOwnerNewBooking).mockClear();
+    await notifyPublicBooking({} as any, shop, booked);
+    expect(vi.mocked(notifyOwnerNewBooking).mock.calls[0][0].clientName).toBe('Laura (+18095550100)');
+  });
+
+  it('una clínica normal no cambia: hora de la clínica y nombre solo', async () => {
+    send.mockClear();
+    await notifyPublicBooking({} as any, { ...shop, slug: 'mi-clinica' }, { ...booked, visitorTimeZone: 'America/Bogota' });
+    expect((send.mock.calls[0] as any)[0].variables['3']).toBe('13:00');
+  });
+});

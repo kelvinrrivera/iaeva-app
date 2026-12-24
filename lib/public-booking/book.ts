@@ -23,6 +23,7 @@ import { normalizePhone, phoneExample, phoneLookupVariants } from '@/lib/phone';
 import { zonedTimeToInstant, toZonedIso } from '@/lib/time/zoned';
 import { loadRangeAvailability } from './availability';
 import type { PublicShop } from './shop';
+import { isGuidedDemo, safeTimeZone } from './online';
 
 /** Texto exacto de la casilla de revisión, versionado: el permiso queda ligado a lo que se mostró. */
 export const RECALL_NOTICE_VERSION = 'booking-recall-2026-12';
@@ -44,6 +45,8 @@ export interface BookRequest {
   /** Permiso para avisarle cuando le toque la próxima revisión (marketing, WhatsApp). */
   recallOptIn?: boolean;
   idempotencyKey?: string;
+  /** Zona horaria del navegador. Solo se usa en la demo guiada, que es por videollamada. */
+  visitorTimeZone?: string | null;
 }
 
 export type BookOutcome =
@@ -102,7 +105,7 @@ export function parseBookRequest(body: unknown): BookRequest | BookFailure {
   const advanceOptIn = b.advanceOptIn === true;
   const recallOptIn = b.recallOptIn === true;
 
-  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, recallOptIn, idempotencyKey };
+  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, recallOptIn, idempotencyKey, visitorTimeZone: safeTimeZone(b.visitorTimeZone) };
 }
 
 export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, req: BookRequest, now = new Date()): Promise<BookOutcome> {
@@ -180,7 +183,11 @@ export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, 
       clientName: req.name,
       clientPhone,
       startTime,
-      notes: req.notes ? `Reserva online. ${req.notes}` : 'Reserva online.',
+      notes: [
+        'Reserva online.',
+        isGuidedDemo(shop.slug) && req.visitorTimeZone ? `Zona horaria: ${req.visitorTimeZone}.` : '',
+        req.notes ?? '',
+      ].filter(Boolean).join(' '),
       source: 'web',
       idempotencyKey,
       advanceOptIn: req.advanceOptIn === true,

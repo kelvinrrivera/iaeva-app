@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Globe, MapPin,
-  MessageCircle, Stethoscope, User, Users,
+  MessageCircle, Stethoscope, User, Users, Video,
 } from 'lucide-react';
 import {
   dateLabel, durationLabel, googleCalendarUrl, groupByDayPart, icsFile, monthGrid, monthLabel,
   onAccent, phoneDisplay, priceLabel, shiftMonth, timeLabel, weekdayInitials,
 } from './format';
+import { isGuidedDemo, zoneCity } from '@/lib/public-booking/online';
+import { zonedDate, zonedTimeToInstant } from '@/lib/time/zoned';
 
 export interface BookingShop {
   slug: string;
@@ -17,6 +19,7 @@ export interface BookingShop {
   address: string | null;
   logoUrl: string | null;
   locale: string;
+  timeZone: string;
   timeZoneLabel: string;
   hour12: boolean;
   currency: string;
@@ -59,6 +62,14 @@ function newKey(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Una hora de la clínica (HH:mm) vista en otra zona, o `null` si allí ya es otro día. */
+function timeInZone(date: string, time: string, from: string, to: string): string | null {
+  const [h, m] = time.split(':').map(Number);
+  const at = zonedTimeToInstant(date, h * 60 + m, from);
+  if (zonedDate(at, to) !== date) return null;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: to, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 
 /** Avisa a la página que incrusta el widget (altura y reserva hecha). */
@@ -105,6 +116,23 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
   const [nowTick, setNowTick] = useState(0);
   const idemKey = useRef(newKey());
   const [booked, setBooked] = useState<Booked | null>(null);
+
+  // Demo guiada de IAEVA: videollamada, así que cada persona ve las horas de su país. En una
+  // clínica se enseña siempre la hora de la clínica, que es a la que hay que ir.
+  const demo = isGuidedDemo(shop.slug);
+  const [visitor, setVisitor] = useState<{ zone: string; hour12: boolean } | null>(null);
+  useEffect(() => {
+    if (!demo) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) return;
+    setVisitor({ zone, hour12: new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions().hour12 ?? false });
+  }, [demo]);
+  const local = (t: string) => (visitor && date ? timeInZone(date, t, shop.timeZone, visitor.zone) : null);
+  const useLocal = !!visitor && (days[date ?? ''] ?? (time ? [time] : [])).every((t) => local(t) !== null);
+  const show = (t: string) => (useLocal && local(t)) || t;
+  const hour12 = useLocal ? visitor!.hour12 : shop.hour12;
+  const zoneLabel = useLocal ? zoneCity(visitor!.zone) : shop.timeZoneLabel;
+  const showTime = (t: string) => timeLabel(show(t), hour12);
 
   const service = shop.services.find((s) => s.id === serviceId) ?? null;
   const professional = shop.professionals.find((p) => p.id === professionalId) ?? null;
@@ -305,6 +333,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
           recallOptIn: recallOptIn && !!service?.recallDays,
           website: trap, idempotencyKey: idemKey.current,
           verificationProof: proof,
+          visitorTimeZone: useLocal ? visitor!.zone : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -361,7 +390,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
       <div className="bk-page">
         <div className="bk-card">
           {/* ── Resumen ─────────────────────────────────────────────────── */}
-          <aside className="bk-rail" aria-label="Tu cita">
+          <aside className="bk-rail" aria-label={demo ? 'Tu demo' : 'Tu cita'}>
             <div className="bk-clinic">
               {shop.logoUrl
                 // eslint-disable-next-line @next/next/no-img-element
@@ -369,13 +398,13 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                 : <span className="bk-logo" aria-hidden="true">{initials(shop.name)}</span>}
               <div>
                 <h1 className="bk-clinic-name">{shop.name}</h1>
-                <p className="bk-clinic-sub">Reserva tu cita online</p>
+                <p className="bk-clinic-sub">{demo ? 'Reserva una demo con el equipo' : 'Reserva tu cita online'}</p>
               </div>
             </div>
 
             <ul className="bk-summary">
               <li>
-                <Stethoscope aria-hidden="true" />
+                {demo ? <Video aria-hidden="true" /> : <Stethoscope aria-hidden="true" />}
                 {service ? (
                   <span>
                     <span className="bk-sum-main">{service.name}</span>
@@ -399,7 +428,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                 <CalendarDays aria-hidden="true" />
                 {date && time && (step === 'details' || step === 'done') ? (
                   <span>
-                    <span className="bk-sum-main" style={{ textTransform: 'none' }}>{timeLabel(time, shop.hour12)}</span>
+                    <span className="bk-sum-main" style={{ textTransform: 'none' }}>{showTime(time)}</span>
                     <span className="bk-sum-sub"><br />{dateLabel(date, shop.locale)}</span>
                   </span>
                 ) : <span className="bk-sum-empty">Día y hora</span>}
@@ -410,7 +439,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
             </ul>
 
             <div className="bk-rail-foot">
-              <p><Globe aria-hidden="true" />Horas de {shop.timeZoneLabel}</p>
+              <p><Globe aria-hidden="true" />Horas de {zoneLabel}</p>
               {shop.address && <p><MapPin aria-hidden="true" />{shop.address}</p>}
             </div>
           </aside>
@@ -478,11 +507,13 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
 
             {step === 'when' && service && (
               <section className="bk-step" key="when">
-                <button type="button" className="bk-back" onClick={() => goTo(singlePro ? 'service' : 'professional')}>
-                  <ArrowLeft aria-hidden="true" />{singlePro ? 'Servicios' : 'Profesional'}
-                </button>
+                {!(singlePro && shop.services.length === 1) && (
+                  <button type="button" className="bk-back" onClick={() => goTo(singlePro ? 'service' : 'professional')}>
+                    <ArrowLeft aria-hidden="true" />{singlePro ? 'Servicios' : 'Profesional'}
+                  </button>
+                )}
                 <h2 className="bk-title" tabIndex={-1} data-step-title>Elige día y hora</h2>
-                <p className="bk-lead">{service.name}, {durationLabel(service.durationMinutes)}.</p>
+                <p className="bk-lead">{demo && service.description ? service.description : `${service.name}, ${durationLabel(service.durationMinutes)}.`}</p>
                 {notice && <div className="bk-alert" role="alert">{notice}</div>}
 
                 <div className="bk-when">
@@ -516,7 +547,8 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     ) : date ? (
                       <SlotList
                         times={days[date] ?? []}
-                        hour12={shop.hour12}
+                        show={show}
+                        hour12={hour12}
                         selected={time}
                         onSelect={setTime}
                         onContinue={() => setStep('details')}
@@ -527,7 +559,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                 {time && date && (
                   <div className="bk-mobile-go">
                     <button type="button" className="bk-primary" onClick={() => setStep('details')}>
-                      Continuar con {timeLabel(time, shop.hour12)}
+                      Continuar con {showTime(time)}
                     </button>
                   </div>
                 )}
@@ -539,7 +571,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                 <button type="button" className="bk-back" onClick={() => goTo('when')}><ArrowLeft aria-hidden="true" />Día y hora</button>
                 <h2 className="bk-title" tabIndex={-1} data-step-title>Tus datos</h2>
                 <p className="bk-lead">
-                  {service.name}, el {dateLabel(date, shop.locale)} a las {timeLabel(time, shop.hour12)}
+                  {service.name}, el {dateLabel(date, shop.locale)} a las {showTime(time)}{demo ? ` (hora de ${zoneLabel})` : ''}
                 </p>
                 {formError && !formError.field && <div className="bk-alert" role="alert">{formError.message}</div>}
                 <form className="bk-form" onSubmit={submit} noValidate>
@@ -562,7 +594,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     />
                     {formError?.field === 'phone'
                       ? <p className="bk-error" id="bk-phone-hint">{formError.message}</p>
-                      : <p className="bk-hint" id="bk-phone-hint">Te enviaremos un código por WhatsApp para confirmar que es tu número. Si no es de aquí, ponle el prefijo (+34, +1…).</p>}
+                      : <p className="bk-hint" id="bk-phone-hint">Te enviaremos un código por WhatsApp para confirmar que es tu número. {demo ? 'Si no es de España, ponle el prefijo (+52, +57, +1…).' : 'Si no es de aquí, ponle el prefijo (+34, +1…).'}</p>}
                   </div>
                   {codeSent && (
                     <div className="bk-field">
@@ -594,10 +626,11 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     </div>
                   )}
                   <div className="bk-field">
-                    <label htmlFor="bk-notes">Motivo o comentario <span className="bk-optional">(opcional)</span></label>
+                    <label htmlFor="bk-notes">{demo ? '¿Qué clínica tienes y qué te gustaría ver?' : 'Motivo o comentario'} <span className="bk-optional">(opcional)</span></label>
                     <textarea id="bk-notes" className="bk-input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
-                    <p className="bk-hint">No incluyas datos médicos sensibles: la clínica los pedirá en consulta.</p>
+                    {!demo && <p className="bk-hint">No incluyas datos médicos sensibles: la clínica los pedirá en consulta.</p>}
                   </div>
+                  {!demo && (
                   <label className="bk-check">
                     <input type="checkbox" checked={advanceOptIn} onChange={(e) => setAdvanceOptIn(e.target.checked)} />
                     <span>
@@ -605,6 +638,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                       <span className="bk-hint">Si alguien cancela, te escribimos por WhatsApp para proponerte adelantar la cita. Tú decides si la cambias.</span>
                     </span>
                   </label>
+                  )}
                   {service.recallDays ? (
                     <label className="bk-check">
                       <input type="checkbox" checked={recallOptIn} onChange={(e) => setRecallOptIn(e.target.checked)} />
@@ -622,13 +656,13 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     <p className="bk-hint"><strong>Antes de tu cita:</strong> {service.prepInstructions}</p>
                   )}
                   <p className="bk-consent">
-                    Al reservar, {shop.name} te escribirá por WhatsApp sobre esta cita. <a href="/privacidad" target="_blank" rel="noopener">Privacidad</a>
+                    Al reservar, {shop.name} te escribirá por WhatsApp sobre {demo ? 'esta demo' : 'esta cita'}. <a href="/privacidad" target="_blank" rel="noopener">Privacidad</a>
                   </p>
                   <div>
                     <button type="submit" className="bk-primary" disabled={submitting}>
                       {submitting
                         ? (codeSent ? 'Confirmando…' : 'Enviando…')
-                        : (codeSent ? 'Confirmar cita' : 'Enviarme el código')}
+                        : (codeSent ? (demo ? 'Confirmar demo' : 'Confirmar cita') : 'Enviarme el código')}
                     </button>
                   </div>
                 </form>
@@ -636,7 +670,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
             )}
 
             {step === 'done' && booked && date && time && (
-              <Done shop={shop} booked={booked} date={date} time={time} phone={phone} onAgain={restart} />
+              <Done shop={shop} booked={booked} date={date} time={time} timeText={showTime(time)} demo={demo} zoneLabel={zoneLabel} phone={phone} onAgain={restart} />
             )}
           </main>
         </div>
@@ -695,20 +729,22 @@ function MonthCalendar({ month, today, lastMonth, locale, days, loading, selecte
 
 // ── Horas ───────────────────────────────────────────────────────────────────
 
-function SlotList({ times, hour12, selected, onSelect, onContinue }: {
-  times: string[]; hour12: boolean; selected: string | null; onSelect: (t: string) => void; onContinue: () => void;
+function SlotList({ times, show, hour12, selected, onSelect, onContinue }: {
+  times: string[]; show: (t: string) => string; hour12: boolean; selected: string | null; onSelect: (t: string) => void; onContinue: () => void;
 }) {
   if (!times.length) return <p className="bk-slots-none">No quedan horas libres este día.</p>;
+  // `real` es la hora de la clínica, la que se reserva; se agrupa y enseña la del visitante.
+  const real = new Map(times.map((t) => [show(t), t]));
   return (
     <div className="bk-slots">
-      {groupByDayPart(times).map((g) => (
+      {groupByDayPart([...real.keys()]).map((g) => (
         <div key={g.part}>
           <p className="bk-part">{g.part}</p>
           <div className="bk-part-list">
-            {g.times.map((t) => (
+            {g.times.map((shown) => ({ shown, t: real.get(shown)! })).map(({ shown, t }) => (
               <div key={t} className="bk-slot" data-selected={selected === t}>
                 <button type="button" className="bk-slot-time" aria-pressed={selected === t} onClick={() => onSelect(t)}>
-                  {timeLabel(t, hour12)}
+                  {timeLabel(shown, hour12)}
                 </button>
                 <button type="button" className="bk-slot-go" tabIndex={selected === t ? 0 : -1} onClick={onContinue}>
                   Continuar
@@ -724,14 +760,14 @@ function SlotList({ times, hour12, selected, onSelect, onContinue }: {
 
 // ── Confirmación ────────────────────────────────────────────────────────────
 
-function Done({ shop, booked, date, time, phone, onAgain }: {
-  shop: BookingShop; booked: Booked; date: string; time: string; phone: string; onAgain: () => void;
+function Done({ shop, booked, date, timeText, demo, zoneLabel, phone, onAgain }: {
+  shop: BookingShop; booked: Booked; date: string; time: string; timeText: string; demo: boolean; zoneLabel: string; phone: string; onAgain: () => void;
 }) {
   const fecha = dateLabel(date, shop.locale);
-  const hora = timeLabel(time, shop.hour12);
+  const hora = demo ? `${timeText} (hora de ${zoneLabel})` : timeText;
   const first = booked.name.split(/\s+/)[0] || booked.name;
   const event = {
-    title: `${booked.serviceName} en ${shop.name}`,
+    title: demo ? booked.serviceName : `${booked.serviceName} en ${shop.name}`,
     start: booked.start,
     end: booked.end,
     location: shop.address,
@@ -746,10 +782,11 @@ function Done({ shop, booked, date, time, phone, onAgain }: {
   return (
     <section className="bk-step bk-done" key="done">
       <div className="bk-done-mark" aria-hidden="true"><Check /></div>
-      <h2 className="bk-title" tabIndex={-1} data-step-title>Cita reservada</h2>
+      <h2 className="bk-title" tabIndex={-1} data-step-title>{demo ? 'Demo reservada' : 'Cita reservada'}</h2>
       <p className="bk-lead" style={{ marginBottom: 0 }}>
         {booked.serviceName} con {booked.professionalName}, el {fecha} a las {hora}
       </p>
+      {demo && <p className="bk-hint">{booked.professionalName} te mandará el enlace de la videollamada por WhatsApp.</p>}
 
       {shop.whatsapp ? (
         <div className="bk-wa">
@@ -773,11 +810,11 @@ function Done({ shop, booked, date, time, phone, onAgain }: {
       </div>
       {shop.whatsapp && (
         <p className="bk-hint" style={{ marginTop: 16 }}>
-          ¿Necesitas cambiarla? <a className="bk-link-btn" style={{ fontSize: 'inherit' }} href={`https://wa.me/${shop.whatsapp}`} target="_blank" rel="noopener noreferrer">Escribe a la clínica por WhatsApp</a> ({phoneDisplay(shop.whatsapp)}).
+          ¿Necesitas cambiarla? <a className="bk-link-btn" style={{ fontSize: 'inherit' }} href={`https://wa.me/${shop.whatsapp}`} target="_blank" rel="noopener noreferrer">{demo ? 'Escríbenos por WhatsApp' : 'Escribe a la clínica por WhatsApp'}</a> ({phoneDisplay(shop.whatsapp)}).
         </p>
       )}
       <div className="bk-again">
-        <button type="button" className="bk-link-btn" onClick={onAgain}>Reservar otra cita</button>
+        <button type="button" className="bk-link-btn" onClick={onAgain}>{demo ? 'Reservar otra demo' : 'Reservar otra cita'}</button>
       </div>
     </section>
   );

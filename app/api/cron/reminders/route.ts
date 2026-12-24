@@ -17,6 +17,7 @@ import { sendWhatsAppMessage, sendTemplateByPurpose, sanitizeUserText } from '@/
 import { isWithinQuietHours, type MessageCategory } from '@/lib/whatsapp/quiet-hours';
 import { startCronRun, finishCronRun } from '@/lib/cron-run';
 import { uses24hClock } from '@/lib/localization/datetime';
+import { isGuidedDemo, withZone } from '@/lib/public-booking/online';
 import { loadRisks, type Risk } from '@/lib/noshow/risk';
 import { sendConfirmationRequest } from '@/lib/noshow/confirm';
 
@@ -120,6 +121,7 @@ export async function GET(request: NextRequest) {
             whatsappPhoneNumber: true,
             timezone: true,
             country: true,
+            bookingSlug: true,
             reminderConfig: true,
           },
         },
@@ -169,15 +171,18 @@ export async function GET(request: NextRequest) {
           // Formato de la clínica: 12 h en RD, México o Colombia; 24 h en España, Argentina
           // o Chile. Antes salía siempre «2:30 PM».
           const country = appt.shop.country ?? 'DO';
-          const timeStr = new Intl.DateTimeFormat(`es-${country}`, {
+          const demo = isGuidedDemo(appt.shop.bookingSlug);
+          const clock = new Intl.DateTimeFormat(`es-${country}`, {
             hour: 'numeric',
             minute: '2-digit',
             hour12: !uses24hClock(country),
             timeZone: shopTz,
           }).format(appt.startTime);
+          // La demo guiada es por videollamada con gente de otros países: hora con su zona.
+          const timeStr = demo ? withZone(clock, shopTz) : clock;
 
           const risk = risks.get(appt.id);
-          if (risk && risk.level !== 'low') {
+          if (!demo && risk && risk.level !== 'low') {
             const asked = await sendConfirmationRequest(prisma as never, {
               shopId: appt.shopId,
               shopName: appt.shop.name,

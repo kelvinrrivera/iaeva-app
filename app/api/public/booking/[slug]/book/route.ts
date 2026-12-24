@@ -68,7 +68,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
   // Confirmación al paciente y aviso a la clínica. Esperados (una función serverless puede
   // terminar antes), pero sin tumbar la reserva si fallan.
-  await notifyPublicBooking(db, shop, outcome).catch((e) => console.error('[public-booking] notify', e));
+  await notifyPublicBooking(db, shop, { ...outcome, visitorTimeZone: parsed.visitorTimeZone }).catch((e) => console.error('[public-booking] notify', e));
 
   return NextResponse.json({
     appointment: {

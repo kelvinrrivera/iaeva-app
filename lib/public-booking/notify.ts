@@ -12,6 +12,7 @@ import { sendTemplateByPurpose, sanitizeUserText } from '@/lib/whatsapp/sender';
 import { notifyOwnerNewBooking } from '@/lib/whatsapp/owner-notifier';
 import { pushAppointmentToCalendar } from '@/lib/integrations/google-calendar';
 import type { PublicShop } from './shop';
+import { isGuidedDemo, withZone } from './online';
 
 interface Booked {
   appointmentId: string;
@@ -20,6 +21,7 @@ interface Booked {
   professionalName: string;
   phone: string;
   name: string;
+  visitorTimeZone?: string | null;
 }
 
 export function confirmationParts(shop: Pick<PublicShop, 'locale' | 'timeZone' | 'hour12'>, startIso: string) {
@@ -30,7 +32,12 @@ export function confirmationParts(shop: Pick<PublicShop, 'locale' | 'timeZone' |
 }
 
 export async function notifyPublicBooking(_db: PrismaClient, shop: PublicShop, booked: Booked): Promise<void> {
-  const { fecha, hora } = confirmationParts(shop, booked.start);
+  // Demo guiada: quien reserva lee su hora, y siempre con la zona escrita.
+  const demo = isGuidedDemo(shop.slug);
+  const zone = (demo && booked.visitorTimeZone) || shop.timeZone;
+  const parts = confirmationParts({ ...shop, timeZone: zone }, booked.start);
+  const fecha = parts.fecha;
+  const hora = demo ? withZone(parts.hora, zone) : parts.hora;
   const nombre = sanitizeUserText(booked.name, 80) || 'de nuevo';
   const servicio = sanitizeUserText(booked.serviceName, 80);
 
@@ -47,7 +54,8 @@ export async function notifyPublicBooking(_db: PrismaClient, shop: PublicShop, b
     notifyOwnerNewBooking({
       shopId: shop.id,
       appointmentId: booked.appointmentId,
-      clientName: booked.name,
+      // En la demo hay que mandarle el enlace de la videollamada: el aviso lleva su número.
+      clientName: demo ? `${sanitizeUserText(booked.name, 80)} (+${booked.phone.replace(/\D/g, '')})` : booked.name,
       serviceName: booked.serviceName,
       date: new Date(booked.start),
       professionalName: booked.professionalName,

@@ -4,6 +4,7 @@
  * sends a morning digest ~15 min before opening and an evening digest ~15 min after closing.
  */
 
+import { isGuidedDemo } from '@/lib/public-booking/online';
 import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
@@ -60,6 +61,7 @@ export async function GET(request: NextRequest) {
             timezone: true,
             country: true,
             currency: true,
+            bookingSlug: true,
             ownerNotificationPhone: true,
             hours: { select: { dayOfWeek: true, startTime: true, endTime: true } },
         },
@@ -129,7 +131,9 @@ export async function GET(request: NextRequest) {
 
                 const minsSinceClose = minutesDiff(now.hhmm, slot.endTime);
                 // Evening: 0–15 minutes after closing
-                if (minsSinceClose >= 0 && minsSinceClose <= 15) {
+                // La agenda de demos de IAEVA no tiene caja que cerrar: solo aviso por reserva y
+                // el resumen de la mañana cuando hay demos.
+                if (minsSinceClose >= 0 && minsSinceClose <= 15 && !isGuidedDemo(shop.bookingSlug)) {
                     // Día de la clínica: `new Date('…T00:00:00')` es medianoche del servidor (UTC),
                     // y en Santo Domingo dejaba fuera las citas de después de las 20:00.
                     const tzDate = zonedDate(new Date(), tz);
