@@ -187,7 +187,8 @@ async function main() {
   }));
   const failed = results.filter((r) => r.problems.length);
   // En la demo solo se quedan las conversaciones que salieron bien.
-  if (failed.length && !process.argv.includes('--keep-failed')) await clean(SCENARIOS.filter((s) => failed.some((f) => f.id === s.id)));
+  const drop = chosen.filter((s) => s.examOnly || failed.some((f) => f.id === s.id));
+  if (drop.length && !process.argv.includes('--keep-failed')) await clean(drop);
   if (arg('out')) writeFileSync(arg('out')!, results.map((r) => `### ${r.id}: ${r.problems.join('; ') || 'bien'}\n${r.log.join('\n')}`).join('\n\n'));
   print(`\n${results.length - failed.length} de ${results.length} bien en ${Math.round((Date.now() - started) / 1000)} s.`);
 }

@@ -59,7 +59,10 @@ export interface OutcomeMetrics {
    */
   attendanceRate: number | null;
 
-  /** Reservas sobre solicitudes. `null` sin solicitudes. */
+  /**
+   * Reservas sobre solicitudes. `null` sin solicitudes, y también si hay más reservas que
+   * solicitudes: muchas citas se reservan sin abrir una, y un 10.250 % no significa nada.
+   */
   bookingRate: number | null;
 
   /** Cobrado en el periodo, en unidades menores. Solo cobros reales. */
@@ -158,7 +161,7 @@ export async function computeOutcomeMetrics(
     bookings,
     attendances,
     attendanceRate: bookings > 0 ? attendances / bookings : null,
-    bookingRate: requests > 0 ? bookings / requests : null,
+    bookingRate: requests > 0 && bookings <= requests ? bookings / requests : null,
     paymentsCollectedMinor,
     currency,
     costMinor,

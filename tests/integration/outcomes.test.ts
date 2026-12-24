@@ -150,6 +150,19 @@ describe('T42 — una reserva no es una asistencia', () => {
     expect(m.bookingRate).toBe(1);
     expect(m.attendanceRate).toBe(0);
   });
+
+  it('con más reservas que solicitudes no enseña una tasa imposible', async () => {
+    // Las reservas por WhatsApp o por la web no abren una solicitud: salía «10250 %».
+    const { computeOutcomeMetrics } = await import('@/lib/outcomes/metrics');
+    const counts: Record<string, number> = { request: 2, booking: 205, attendance: 168 };
+    const fake = { outcomeEvent: {
+      groupBy: async () => Object.entries(counts).map(([kind, n]) => ({ kind, _count: { _all: n } })),
+      findMany: async () => [], aggregate: async () => ({ _sum: { costMinor: null } }), count: async () => 0,
+    } };
+    const m = await computeOutcomeMetrics(fake as never, { shopId: 'x' }, { from: new Date(0), to: new Date() });
+    expect(m.bookings).toBe(205);
+    expect(m.bookingRate).toBeNull();
+  });
 });
 
 describe('T42 — un presupuesto no es un ingreso', () => {
