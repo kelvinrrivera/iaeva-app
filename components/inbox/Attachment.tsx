@@ -23,7 +23,7 @@ export default function Attachment({ src, mimeType, label }: Props) {
     return (
       <p className={`${row} opacity-70`}>
         <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-        {label} no disponible. WhatsApp solo lo guarda unos días; puedes pedirle que lo envíe otra vez.
+        {label} no disponible. WhatsApp solo guarda los archivos unos días; puedes pedir que te lo envíen otra vez.
       </p>
     );
   }
@@ -31,7 +31,8 @@ export default function Attachment({ src, mimeType, label }: Props) {
   if (kind !== 'image' && kind !== 'audio' && kind !== 'video') {
     return (
       <a href={src} target="_blank" rel="noreferrer" className={`${row} font-medium underline underline-offset-2`}>
-        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" /> Descargar documento
+        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+        Descargar documento
       </a>
     );
   }
