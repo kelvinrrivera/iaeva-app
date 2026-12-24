@@ -131,6 +131,21 @@ describe('acceptInvitation', () => {
     expect(await acceptInvitation(prisma, { code: inv.code, userId: 'ana', userEmail: 'ana@ejemplo.test', now: NOW })).toMatchObject({ ok: false, httpStatus: 403 });
   });
 
+  it('quien ya está en la agenda sin cuenta se vincula, no se duplica', async () => {
+    const prof = await prisma.professional.create({ data: { shopId, name: 'Dra. Ana Perez' } });
+    const inv = await invite();
+    expect(await acceptInvitation(prisma, { code: inv.code, userId: 'ana', userEmail: 'ana@ejemplo.test', userName: 'Otro Nombre', now: NOW })).toMatchObject({ ok: true });
+    expect(await prisma.professional.findMany({ where: { shopId }, select: { id: true, userId: true } })).toEqual([{ id: prof.id, userId: 'ana' }]);
+  });
+
+  it('con dos homónimos o uno que ya tiene cuenta no adivina: crea uno nuevo', async () => {
+    await prisma.professional.createMany({ data: [{ shopId, name: 'Ana Pérez' }, { shopId, name: 'Dra. Ana Pérez' }] });
+    const inv = await invite();
+    await acceptInvitation(prisma, { code: inv.code, userId: 'ana', userEmail: 'ana@ejemplo.test', now: NOW });
+    expect(await prisma.professional.count({ where: { shopId } })).toBe(3);
+    expect(await prisma.professional.count({ where: { shopId, userId: null } })).toBe(2);
+  });
+
   it('dos aceptaciones simultáneas del mismo enlace crean una sola membresía', async () => {
     const inv = await invite();
     const [a, b] = await Promise.all([

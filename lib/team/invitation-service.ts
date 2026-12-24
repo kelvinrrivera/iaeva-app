@@ -120,6 +120,10 @@ export async function checkInvitation(db: Db, code: string, now = new Date()): P
   return { ok: true, invitation };
 }
 
+/** Nombre comparable: sin tratamiento, tildes ni mayúsculas. */
+const personKey = (name: string | null | undefined) =>
+  (name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/^\s*(dr|dra|lic|licda|lcdo|lcda|od)\b\.?\s*/, '').replace(/\s+/g, ' ').trim();
+
 /** Plazas de profesional libres en el plan. Los otros roles no cuentan para el límite. */
 export async function professionalSeatAvailable(db: Db, shopId: string, plan: string): Promise<boolean> {
   const max = PLAN_CATALOG[plan as keyof typeof PLAN_CATALOG]?.maxProfessionals ?? PLAN_CATALOG.SOLO.maxProfessionals;
@@ -167,9 +171,21 @@ export async function acceptInvitation(
     if (inv.role === 'PROFESSIONAL' || inv.role === 'TEAM_LEADER') {
       const prof = await tx.professional.findFirst({ where: { shopId: inv.shopId, userId: p.userId }, select: { id: true } });
       if (!prof) {
-        await tx.professional.create({
-          data: { shopId: inv.shopId, userId: p.userId, name: p.userName?.trim() || inv.name?.trim() || 'Profesional' },
-        });
+        // Puede estar ya en la agenda, con citas y horario, pero sin cuenta. Se compara con el
+        // nombre que escribió la clínica al invitar, no con el que se pone quien acepta. Si hay
+        // dos iguales no se adivina.
+        const wanted = personKey(inv.name);
+        const inAgenda = wanted
+          ? (await tx.professional.findMany({ where: { shopId: inv.shopId, userId: null }, select: { id: true, name: true } }))
+              .filter((x) => personKey(x.name) === wanted)
+          : [];
+        if (inAgenda.length === 1) {
+          await tx.professional.update({ where: { id: inAgenda[0].id }, data: { userId: p.userId } });
+        } else {
+          await tx.professional.create({
+            data: { shopId: inv.shopId, userId: p.userId, name: p.userName?.trim() || inv.name?.trim() || 'Profesional' },
+          });
+        }
       }
     }
     return true;

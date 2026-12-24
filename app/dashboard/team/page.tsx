@@ -32,11 +32,14 @@ type Member = {
     } | null;
 };
 
+type AgendaProfessional = { id: string; name: string; hasAccess: boolean; hasSchedule: boolean; upcoming: number };
+
 const formatPhone = formatPhoneDisplay;
 
 export default function TeamPage() {
     const { country: shopCountry } = useShopCountry();
     const [members, setMembers] = useState<Member[]>([]);
+    const [agenda, setAgenda] = useState<AgendaProfessional[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -79,6 +82,10 @@ export default function TeamPage() {
     useEffect(() => {
         fetchMembers();
         fetchPlan();
+        fetch("/api/team/professionals")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((rows) => Array.isArray(rows) && setAgenda(rows))
+            .catch(() => undefined);
         fetch("/api/auth/profile")
             .then((r) => (r.ok ? r.json() : null))
             .then((p) => setCanManage(["ORG_ADMIN", "SUPER_ADMIN"].includes(p?.memberships?.[0]?.role)))
@@ -109,7 +116,7 @@ export default function TeamPage() {
     };
 
     const removeMember = async (memberId: string) => {
-        if (!confirm("¿Estas seguro de que quieres eliminar a este miembro?")) return;
+        if (!confirm("¿Seguro de que quieres eliminar a este miembro?")) return;
         setUpdatingId(memberId);
         try {
             await fetch(`/api/team/members/${memberId}`, {
@@ -137,7 +144,7 @@ export default function TeamPage() {
             case "ORG_ADMIN":
                 return { color: "bg-primary/10 text-primary", label: "Dueño" };
             case "TEAM_LEADER":
-                return { color: "bg-primary/5 text-primary", label: "Lider" };
+                return { color: "bg-primary/5 text-primary", label: "Líder" };
             default:
                 return { color: "bg-gray-100 text-gray-500", label: "Profesional" };
         }
@@ -148,7 +155,7 @@ export default function TeamPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
-                    <h1 className="text-2xl font-black text-charcoal">Gestion de Equipo</h1>
+                    <h1 className="text-2xl font-black text-charcoal">Gestión de equipo</h1>
                     <p className="text-gray-500 mt-2 font-medium">
                         Invita a tu equipo con un enlace por WhatsApp o email. Cada persona crea su acceso y entra directamente en tu clínica.
                     </p>
@@ -173,7 +180,7 @@ export default function TeamPage() {
                     </button>
                     {!canAdd && planName !== "SOLO" && (
                         <p className="text-xs text-gray-400 font-medium">
-                            Limite del plan {planName} ({maxProfessionals} prof.) —{" "}
+                            Límite del plan {planName} ({maxProfessionals} prof.) —{" "}
                             <a href="/dashboard/plans" className="text-primary underline">Actualizar</a>
                         </p>
                     )}
@@ -202,14 +209,45 @@ export default function TeamPage() {
                 </div>
             </div>
 
+            {/* Quién atiende: tenga o no cuenta */}
+            {agenda && (
+                <section className="card-luxury overflow-hidden">
+                    <div className="p-6 border-b border-gray-100">
+                        <h2 className="text-lg font-black text-charcoal">Atienden en la agenda</h2>
+                        <p className="text-sm text-gray-500 mt-1">Los pacientes pueden reservar con ellos aunque no usen la app.</p>
+                    </div>
+                    {agenda.length === 0 ? (
+                        <p className="px-6 py-8 text-center text-gray-500 font-medium">Todavía no hay profesionales en la agenda. Invita al primero.</p>
+                    ) : (
+                        <ul className="divide-y divide-gray-100">
+                            {agenda.map((p) => (
+                                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-4">
+                                    <div>
+                                        <span className="block font-bold text-charcoal">{p.name}</span>
+                                        <span className="text-sm text-gray-500">{p.upcoming === 1 ? "1 cita próxima" : `${p.upcoming} citas próximas`}</span>
+                                    </div>
+                                    <div className="text-sm text-right">
+                                        <span className="block text-gray-600">{p.hasAccess ? "Entra en la app" : "Sin cuenta en la app"}</span>
+                                        {!p.hasSchedule && <a href="/dashboard/availability" className="font-bold text-primary underline">Usa el horario de la clínica</a>}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
+
             {/* Members Table */}
             <div className="card-luxury overflow-hidden">
+                <div className="px-6 pt-6">
+                    <h2 className="text-lg font-black text-charcoal">Con cuenta en la app</h2>
+                </div>
                 <div className="p-6 border-b border-gray-100 bg-ui/50">
                     <div className="relative w-full md:w-96">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                         <input
                             type="text"
-                            placeholder="Buscar por nombre o telefono..."
+                            placeholder="Buscar por nombre o teléfono..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full bg-white border-none rounded-xl py-3 pl-11 pr-4 text-sm font-medium shadow-sm focus:ring-2 focus:ring-primary/20 transition-all"
@@ -222,7 +260,7 @@ export default function TeamPage() {
                         <thead>
                             <tr className="bg-ui/50 text-left">
                                 <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Miembro</th>
-                                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Telefono</th>
+                                <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Teléfono</th>
                                 <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Rol</th>
                                 <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Acciones</th>
                             </tr>
@@ -239,7 +277,7 @@ export default function TeamPage() {
                             ) : filteredMembers.length === 0 ? (
                                 <tr>
                                     <td colSpan={4} className="px-8 py-12 text-center text-gray-400 font-medium">
-                                        {searchTerm ? "No se encontraron miembros" : "Aun no hay miembros en tu equipo"}
+                                        {searchTerm ? "No se encontraron miembros" : "Aún no hay miembros en tu equipo"}
                                     </td>
                                 </tr>
                             ) : (
@@ -277,7 +315,7 @@ export default function TeamPage() {
                                                     className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full border-none focus:ring-0 ${roleInfo.color} cursor-pointer hover:brightness-95 transition-all`}
                                                 >
                                                     <option value="ORG_ADMIN">Dueño</option>
-                                                    <option value="TEAM_LEADER">Lider Equipo</option>
+                                                    <option value="TEAM_LEADER">Líder de equipo</option>
                                                     <option value="PROFESSIONAL">Profesional</option>
                                                     {member.role === "SUPER_ADMIN" && <option value="SUPER_ADMIN">Admin Global</option>}
                                                 </select>

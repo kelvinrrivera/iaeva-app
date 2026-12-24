@@ -29,7 +29,7 @@ interface Transaction {
     paidAt: string;
     paymentMethod: string | null;
     service: { name: string; priceMinor: number } | null;
-    professional: { user: { name: string } } | null;
+    professional: { name: string } | null;
 }
 
 interface PendingItem {
@@ -38,7 +38,7 @@ interface PendingItem {
     startTime: string;
     status: string;
     service: { name: string; priceMinor: number } | null;
-    professional: { user: { name: string } } | null;
+    professional: { name: string } | null;
 }
 
 interface Debtor {
@@ -50,6 +50,7 @@ interface Debtor {
 
 interface FinanceSummary {
     period: string;
+    timezone: string;
     summary: {
         totalCollected: number;
         totalPending: number;
@@ -73,6 +74,12 @@ const METHOD_LABELS: Record<string, string> = {
     OTHER: "Otro",
 };
 
+const STATUS_LABELS: Record<string, string> = {
+    SCHEDULED: "Programada",
+    CONFIRMED: "Confirmada",
+    COMPLETED: "Atendida, sin cobrar",
+};
+
 const METHOD_ICONS: Record<string, React.ElementType> = {
     CASH: Banknote,
     CARD: CreditCard,
@@ -81,31 +88,33 @@ const METHOD_ICONS: Record<string, React.ElementType> = {
     OTHER: DollarSign,
 };
 
-function fmtTime(iso: string) {
-    return new Date(iso).toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit", hour12: true });
+// En la hora de la clínica, que es la que separa los días del resumen.
+function fmtTime(iso: string, timeZone?: string) {
+    return new Date(iso).toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone });
 }
 
-function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString("es-DO", { day: "numeric", month: "short" });
+function fmtDate(iso: string, timeZone?: string) {
+    return new Date(iso).toLocaleDateString("es-DO", { day: "numeric", month: "short", timeZone });
 }
 
 export default function FinancePage() {
     const currency = useShopCurrency();
     // Los importes llegan en unidades menores (DEF-002).
     const fmt = (minor: number) => formatMinorUnits(minor, currency);
-    const [period, setPeriod] = useState<Period>("today");
+    const [period, setPeriod] = useState<Period>("month");
     const [data, setData] = useState<FinanceSummary | null>(null);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState<"collected" | "pending" | "debt">("collected");
 
     useEffect(() => {
         let cancelled = false;
         // Defer setState out of the effect body to avoid cascading renders.
-        queueMicrotask(() => { if (!cancelled) setLoading(true); });
+        queueMicrotask(() => { if (!cancelled) { setLoading(true); setFailed(false); } });
         fetch(`/api/finance/summary?period=${period}`, { credentials: "include" })
-            .then(r => r.json())
+            .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
             .then(d => { if (!cancelled) { setData(d); setLoading(false); } })
-            .catch(() => { if (!cancelled) setLoading(false); });
+            .catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } });
         return () => { cancelled = true; };
     }, [period]);
 
@@ -119,17 +128,17 @@ export default function FinancePage() {
     return (
         <div className="max-w-6xl space-y-8 pb-20">
             {/* Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-4xl font-black tracking-tight flex items-center gap-3">
                         <DollarSign className="h-9 w-9 text-primary" />
                         Finanzas
                     </h1>
-                    <p className="text-gray-500 font-medium mt-1">Ingresos reales, cobros pendientes y fiás</p>
+                    <p className="text-gray-500 font-medium mt-1 max-w-2xl">Lo que has cobrado, las citas sin cobrar y lo que te deben los pacientes. Un cobro aparece aquí cuando lo registras en la cita, desde la agenda.</p>
                 </div>
 
                 {/* Period selector */}
-                <div className="flex bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                <div className="flex shrink-0 self-start sm:self-auto bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
                     {(["today", "week", "month"] as Period[]).map(p => (
                         <button
                             key={p}
@@ -163,6 +172,10 @@ export default function FinancePage() {
                         ))}
                     </div>
                 </div>
+            ) : failed ? (
+                <p role="alert" className="bg-white rounded-2xl border border-gray-100 p-8 text-center font-medium text-gray-600">
+                    No se han podido cargar los cobros. Recarga la página para intentarlo otra vez.
+                </p>
             ) : (
                 <>
                     {/* KPI Cards */}
@@ -182,12 +195,12 @@ export default function FinancePage() {
                                 <Clock className="h-5 w-5 text-amber-500" />
                             </div>
                             <p className="text-3xl font-black text-charcoal">{fmt(summary?.totalPending ?? 0)}</p>
-                            <p className="text-xs text-gray-400 font-semibold mt-1">{summary?.pendingCount ?? 0} citas sin cobrar</p>
+                            <p className="text-xs text-gray-400 font-semibold mt-1">{summary?.pendingCount ?? 0} citas del periodo, también las próximas</p>
                         </div>
 
                         <div className="bg-white rounded-2xl border border-amber-100 shadow-sm p-6 bg-amber-50">
                             <div className="flex items-center justify-between mb-3">
-                                <span className="text-xs font-bold text-amber-600 uppercase tracking-widest">Fiás Pendientes</span>
+                                <span className="text-xs font-bold text-amber-600 uppercase tracking-widest">Deudas</span>
                                 <AlertCircle className="h-5 w-5 text-amber-500" />
                             </div>
                             <p className="text-3xl font-black text-amber-700">{fmt(summary?.totalDebt ?? 0)}</p>
@@ -211,10 +224,10 @@ export default function FinancePage() {
                                             ? Math.round((amount / summary.totalCollected) * 100)
                                             : 0;
                                         return (
-                                            <div key={method} className="bg-gray-50 rounded-xl p-4">
+                                            <div key={method} className="bg-gray-50 rounded-xl p-3 sm:p-4 min-w-0">
                                                 <Icon className="h-5 w-5 text-primary mb-2" />
                                                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{METHOD_LABELS[method] ?? method}</p>
-                                                <p className="text-xl font-black text-charcoal mt-1">{fmt(amount)}</p>
+                                                <p className="text-sm sm:text-xl font-black text-charcoal mt-1">{fmt(amount)}</p>
                                                 <p className="text-xs text-gray-400 font-semibold">{pct}% del total</p>
                                             </div>
                                         );
@@ -230,9 +243,9 @@ export default function FinancePage() {
                                 <TrendingUp className="h-4 w-4 text-primary" />
                                 Ingresos por día
                             </h2>
-                            <div className="flex items-end gap-2 h-32">
-                                {data.dailyChart.map(day => (
-                                    <div key={day.date} className="flex-1 flex flex-col items-center gap-1">
+                            <div className={`flex items-end h-32 ${period === "month" ? "gap-0.5 sm:gap-1" : "gap-2"}`}>
+                                {data.dailyChart.map((day, n) => (
+                                    <div key={day.date} className="flex-1 min-w-0 flex flex-col items-center gap-1">
                                         <div className="w-full flex flex-col justify-end gap-0.5" style={{ height: "96px" }}>
                                             {day.collected > 0 && (
                                                 <div
@@ -249,7 +262,7 @@ export default function FinancePage() {
                                                 />
                                             )}
                                         </div>
-                                        <span className="text-[9px] font-bold text-gray-400 capitalize">{day.label}</span>
+                                        <span className={`text-[9px] font-bold text-gray-400 whitespace-nowrap ${period === "month" && n % 5 !== 0 ? "invisible sm:visible" : ""}`}>{day.label}</span>
                                     </div>
                                 ))}
                             </div>
@@ -260,13 +273,13 @@ export default function FinancePage() {
                         </div>
                     )}
 
-                    {/* Tabs: Transacciones / Pendientes / Fiás */}
+                    {/* Tabs: Cobrado / Pendiente / Deudas */}
                     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
                         <div className="flex border-b border-gray-100">
                             {[
                                 { key: "collected", label: `Cobrado (${data?.transactions?.length ?? 0})` },
                                 { key: "pending",   label: `Pendiente (${data?.pending?.length ?? 0})` },
-                                { key: "debt",      label: `Fiás (${data?.debtors?.length ?? 0})` },
+                                { key: "debt",      label: `Deudas (${data?.debtors?.length ?? 0})` },
                             ].map(tab => (
                                 <button
                                     key={tab.key}
@@ -296,7 +309,7 @@ export default function FinancePage() {
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-charcoal text-sm">{tx.clientName}</p>
-                                                    <p className="text-xs text-gray-400">{tx.service?.name} · {tx.paidAt ? `${fmtDate(tx.paidAt)} ${fmtTime(tx.paidAt)}` : ""}</p>
+                                                    <p className="text-xs text-gray-400">{tx.service?.name} · {tx.professional ? `${tx.professional.name} · ` : ""}{tx.paidAt ? `${fmtDate(tx.paidAt, data.timezone)} ${fmtTime(tx.paidAt, data.timezone)}` : ""}</p>
                                                 </div>
                                             </div>
                                             <div className="text-right">
@@ -328,12 +341,12 @@ export default function FinancePage() {
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-charcoal text-sm">{item.clientName}</p>
-                                                    <p className="text-xs text-gray-400">{item.service?.name} · {fmtTime(item.startTime)}</p>
+                                                    <p className="text-xs text-gray-400">{item.service?.name} · {item.professional ? `${item.professional.name} · ` : ""}{fmtDate(item.startTime, data.timezone)} {fmtTime(item.startTime, data.timezone)}</p>
                                                 </div>
                                             </div>
                                             <div className="text-right">
                                                 <p className="font-black text-amber-600">{fmt(item.service?.priceMinor ?? 0)}</p>
-                                                <span className="text-[10px] font-bold text-gray-400">{item.status}</span>
+                                                <span className="text-[10px] font-bold text-gray-400">{STATUS_LABELS[item.status] ?? ""}</span>
                                             </div>
                                         </div>
                                     ))}
@@ -344,7 +357,7 @@ export default function FinancePage() {
                             {activeTab === "debt" && (
                                 <div className="space-y-3">
                                     {data?.debtors?.length === 0 ? (
-                                        <p className="text-center text-gray-400 py-8 font-medium">No hay pagos pendientes</p>
+                                        <p className="text-center text-gray-400 py-8 font-medium">Ningún paciente te debe dinero</p>
                                     ) : data?.debtors?.map(debtor => (
                                         <div key={debtor.id} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
                                             <div className="flex items-center gap-3">
