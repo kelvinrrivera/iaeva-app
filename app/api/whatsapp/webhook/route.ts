@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
     // hasta que fallaba un envío. `template_rejected` tenía causa y acción definidas, pero
     // nada la emitía.
     if (change.field === 'message_template_status_update') {
-      await handleTemplateStatus(value).catch((e) =>
+      await handleTemplateStatus(value, entry?.id).catch((e) =>
         log.error('[Meta] No se pudo registrar el cambio de plantilla', { error: e?.message }),
       );
       return NextResponse.json({ success: true });
@@ -214,15 +214,16 @@ async function handleStatuses(value: any): Promise<void> {
  *
  * Se abre incidente solo con `REJECTED` y `PAUSED`. `APPROVED` cierra el que hubiera.
  */
-async function handleTemplateStatus(value: any): Promise<void> {
+async function handleTemplateStatus(value: any, entryId?: string): Promise<void> {
   const nombre = value?.message_template_name;
   const estado = value?.event ?? value?.new_status;
   const motivo = value?.reason;
 
   if (!nombre || !estado) return;
 
-  // El evento llega con el id de la cuenta de WhatsApp, no con el del número.
-  const businessAccountId = value?.waba_id ?? value?.business_account_id;
+  // El evento llega con el id de la cuenta de WhatsApp, no con el del número, y lo trae
+  // `entry.id`, fuera de `value`.
+  const businessAccountId = entryId ?? value?.waba_id ?? value?.business_account_id;
   const shop = businessAccountId
     ? await db.shop.findFirst({
         where: { metaBusinessAccountId: String(businessAccountId) },

@@ -23,6 +23,7 @@ import { db } from '@/lib/database';
 import { runHealthCheck } from '@/lib/whatsapp/health-check';
 import { autoRepair } from '@/lib/whatsapp/auto-repair';
 import { sendWhatsAppMessage } from '@/lib/whatsapp/sender';
+import { syncPendingMetaTemplates } from '@/lib/whatsapp/template-manager';
 import {
   openIncident,
   resolveAbsentIncidents,
@@ -60,6 +61,9 @@ export async function GET(request: NextRequest) {
 
   for (const shop of shops) {
     try {
+      await syncPendingMetaTemplates(shop.id).catch((e) =>
+        console.error(`[cron whatsapp-health] plantillas de ${shop.id}:`, e?.message));
+
       const health = await runHealthCheck(shop.id);
 
       if (health.recoverable.length > 0) {

@@ -528,6 +528,46 @@ export async function syncApprovalStatus(
 }
 
 /**
+ * Pone al día las plantillas que aquí siguen «pendientes», con una sola petición a Meta.
+ * Red de seguridad del webhook: si un aviso de aprobación se pierde, la plantilla quedaría
+ * pendiente para siempre y sus mensajes no saldrían. Devuelve cuántas han cambiado.
+ */
+export async function syncPendingMetaTemplates(shopId: string): Promise<number> {
+  const pending = await db.whatsAppTemplate.findMany({
+    where: { shopId, provider: 'META', status: 'PENDING' },
+    select: { name: true },
+  });
+  if (!pending.length) return 0;
+
+  const shop = await findShopWithSecrets({
+    where: { id: shopId },
+    select: { metaAccessToken: true, metaBusinessAccountId: true, wabaId: true },
+  });
+  const auth = getMetaAuth(shop ?? undefined);
+  if (!shop || !auth) return 0;
+
+  const res = await fetch(
+    `https://graph.facebook.com/${META_API_VERSION}/${auth.wabaId}/message_templates?fields=name,status,rejected_reason&limit=200`,
+    { headers: { Authorization: `Bearer ${auth.token}` }, signal: AbortSignal.timeout(15000) }
+  );
+  if (!res.ok) return 0;
+
+  const names = new Set(pending.map((t) => t.name));
+  const { data = [] } = (await res.json()) as { data?: { name: string; status: string; rejected_reason?: string }[] };
+  let changed = 0;
+  for (const t of data) {
+    if (!names.has(t.name) || !t.status || t.status === 'PENDING') continue;
+    const reason = t.rejected_reason && t.rejected_reason !== 'NONE' ? t.rejected_reason : null;
+    const { count } = await db.whatsAppTemplate.updateMany({
+      where: { shopId, name: t.name, status: 'PENDING' },
+      data: { status: t.status, rejectionReason: reason },
+    });
+    changed += count;
+  }
+  return changed;
+}
+
+/**
  * Delete a template from both provider and DB
  */
 export async function deleteTemplate(
