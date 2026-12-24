@@ -20,7 +20,8 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { buildAgentContext } from './context-builder';
 import { buildSystemPrompt } from './system-prompt';
 import { buildTools, type ToolContext, type ScratchState, type PendingInteractive } from './tools';
-import type { ModelMessage } from 'ai';
+import type { LanguageModel, ModelMessage } from 'ai';
+import { doneReply, fallbackModel, FALLBACK_TIMEOUT, PRIMARY_TIMEOUT, trackEffects, type EffectLog } from './fallback';
 import type { ProposedAction } from './proposed-actions';
 
 // El agent SIEMPRE usa OpenAI. Si un shop tiene un modelId Gemini guardado
@@ -195,7 +196,10 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   }
 
   // 3. Build tool context — tools mutate `scratch` and `pendingInteractive` as side effects
-  const toolCtx: ToolContext = {
+  //
+  // Cada intento parte de su propia copia: si el proveedor principal cae a medias, lo que
+  // dejó a medio escribir no puede contaminar al suplente.
+  const newToolContext = (): ToolContext => ({
     shopId,
     phoneNumber,
     clientId: ctx.clientId,
@@ -203,11 +207,12 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     // T24: decide si las horas se dicen en 12 h o en 24 h.
     shopCountry: ctx.shopCountry,
     shopCurrency: ctx.currency,
-    scratch,
+    scratch: structuredClone(scratch),
     pendingInteractive: null,
     proposed: input.supervised ? [] : undefined,
-  };
-  const tools = buildTools(toolCtx);
+  });
+  let toolCtx = newToolContext();
+  let effects: EffectLog = { pending: 0, done: [] };
 
   // 4. Resolve which model to use
   const modelId = ctx.modelId || DEFAULT_MODEL;
@@ -242,14 +247,30 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   console.log('[agent] Starting LLM call', {
     shopId, phone: redactPhone(phoneNumber), modelId, msgs: messages.length,
   });
-  try {
-    const result = await generateText({
-      model,
+  const attempt = (m: LanguageModel, timeout?: { totalMs: number; stepMs?: number }) => {
+    toolCtx = newToolContext();
+    effects = { pending: 0, done: [] };
+    const tools = buildTools(toolCtx);
+    return generateText({
+      model: m,
       system: systemPrompt,
       messages,
-      tools,
+      // En modo de aprobación las herramientas solo proponen: repetir el turno es inocuo.
+      tools: toolCtx.proposed ? tools : trackEffects(tools, effects),
       stopWhen: stepCountIs(MAX_STEPS),
+      ...(timeout ? { timeout } : {}),
       // Nota: gpt-5.4-mini es un reasoning model; no acepta `temperature`.
+    });
+  };
+  try {
+    const backup = fallbackModel();
+    const result = await attempt(model, backup ? PRIMARY_TIMEOUT : undefined).catch(async (err: any) => {
+      // Con algo ya hecho —o a medias— no se repite: podría reservar dos veces.
+      if (!backup || effects.pending > 0 || effects.done.length > 0) throw err;
+      console.warn('[agent] El proveedor principal falló; responde el suplente', { shopId, fallback: backup.id, error: err?.message });
+      // La clínica sigue atendida, así que no se le abre un incidente; lo ve administración.
+      reportFallbackUsed(shopId, backup.id, err);
+      return attempt(backup.model, FALLBACK_TIMEOUT);
     });
 
     // Una respuesta correcta cierra el incidente «el asistente no responde», si lo había.
@@ -302,10 +323,18 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     await reportAssistantFailure(shopId, err).catch((e) =>
       console.error('[agent] No se pudo abrir el incidente:', e?.message),
     );
-    return {
-      message:
-        'Disculpa, tuve un problema técnico al procesar tu mensaje. ¿Me lo puedes repetir en un momento?',
-    };
+    // Si la cita ya se guardó, pedir que lo repita llevaría a reservar dos veces.
+    const done = doneReply(effects);
+    if (!done) {
+      return {
+        message: effects.pending > 0
+          ? 'Disculpa, tuve un problema técnico y no sé si tu cita se ha guardado. Antes de repetirlo, pregúntame «¿qué citas tengo?».'
+          : 'Disculpa, tuve un problema técnico al procesar tu mensaje. ¿Me lo puedes repetir en un momento?',
+      };
+    }
+    finalText = done;
+    toolCtx.pendingInteractive = null;
+    createdApptId = effects.done.find((e) => e.appointmentId)?.appointmentId;
   }
 
   // 8. If a UI tool fired, the orchestrator returns it instead of the text.
@@ -430,4 +459,14 @@ async function reportAssistantFailure(shopId: string, err: any): Promise<void> {
     ? 'El proveedor de IA rechazó la clave de acceso (401).'
     : `Fallo del proveedor de IA${status ? ` (${status})` : ''}.`;
   await openIncident(db as never, { shopId }, { cause: 'assistant_unavailable', severity: 'critical', detail });
+}
+
+/** El proveedor principal cayó y contestó el suplente. Solo para administración. */
+function reportFallbackUsed(shopId: string, fallback: string, err: any): void {
+  const status = err?.statusCode ?? err?.lastError?.statusCode ?? null;
+  import('@/lib/system-log')
+    .then(({ SystemLog }) => SystemLog.warn('ai_fallback_used', {
+      shopId, message: `Respondió ${fallback}: el proveedor principal falló${status ? ` (${status})` : ''}.`,
+    }))
+    .catch(() => null);
 }

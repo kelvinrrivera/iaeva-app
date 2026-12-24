@@ -33,6 +33,7 @@
     ]
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3",
     "@ai-sdk/google": "^3.0.29",
     "@ai-sdk/openai": "^3.0.30",
     "@deepgram/sdk": "^4.11.3",
