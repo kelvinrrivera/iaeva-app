@@ -17,7 +17,7 @@ import { transcribeMetaVoiceNote } from '@/lib/whatsapp/voice-transcriber';
 import { requiresWrittenConfirmation, confirmationPrompt } from '@/lib/audio/policy';
 import { classifyPatientMessage } from '@/lib/ai/policy';
 import { withOpeningDisclosure, needsOpeningDisclosure, mentionsAi } from '@/lib/ai/disclosure';
-import { attachmentNote, attachmentReply, readAttachment } from '@/lib/whatsapp/inbound-attachment';
+import { attachmentNote, attachmentReply, readAttachment, withAttachmentNotice } from '@/lib/whatsapp/inbound-attachment';
 import { log } from '@/lib/logger';
 
 export type InboundOutcome =
@@ -448,6 +448,9 @@ export async function processInboundMessage(
 
   if (!chatbotResponse) {
     return 'no_reply';
+  }
+  if (attachment?.caption && !chatbotResponse.policyAction) {
+    chatbotResponse.message = withAttachmentNotice(chatbotResponse.message, attachment.kind);
   }
 
   // T21/DEF-018: la política de seguridad cortó el turno (urgencia o consulta clínica).

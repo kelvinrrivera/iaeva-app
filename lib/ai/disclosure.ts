@@ -85,7 +85,14 @@ export function mentionsAi(text: string): boolean {
 export function withOpeningDisclosure(reply: string, shopName?: string | null): string {
   if (mentionsAi(reply)) return reply;
   const quien = shopName?.trim() ? `el asistente con IA de ${shopName.trim()}` : 'el asistente con IA de la clínica';
-  return `Te atiende ${quien} 🤖. Si prefieres hablar con una persona del equipo, dímelo.\n\n${reply}`;
+  // Sin tuteo ni usted: va delante de respuestas en cualquiera de los dos tratos.
+  return `Aquí ${quien} 🤖. Para hablar con una persona del equipo, basta con pedirlo.\n\n${reply}`;
+}
+
+/** Para respuestas que no pueden empezar por el aviso (una urgencia): va al final. */
+export function withClosingDisclosure(reply: string, shopName?: string | null): string {
+  if (mentionsAi(reply)) return reply;
+  return `${reply}\n\nResponde el asistente con IA de ${shopName?.trim() || 'la clínica'}.`;
 }
 
 export function onDemandDisclosure(locale?: string | null): string {

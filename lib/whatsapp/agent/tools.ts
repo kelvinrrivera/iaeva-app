@@ -14,6 +14,7 @@
  * called OR the LLM produces final text, the turn ends.
  */
 
+import { zonedTimeToInstant } from '@/lib/time/zoned';
 import { tool } from 'ai';
 import { z } from 'zod';
 import { addMinutes, format, parseISO, isBefore, addDays } from 'date-fns';
@@ -62,7 +63,23 @@ export interface ToolContext {
    * mismo pero solo apuntan aquí lo que harían; se ejecuta cuando una persona aprueba.
    */
   proposed?: ProposedAction[];
+  /** Ya pasó a una persona en este turno: no se deja una pregunta que nadie contestará. */
+  escalated?: boolean;
+  /** Ya se le enseñaron las respuestas de la clínica sobre lo que preguntan. */
+  faqsShown?: boolean;
+  offerChecked?: boolean;
+  /** Alguien del equipo sabrá de esta pregunta. */
+  teamNotified?: boolean;
+  /** Acaba de decir el servicio en este mensaje: no se le vuelve a preguntar. */
+  serviceJustNamed?: boolean;
+  /** Hora que el paciente escribió en este mensaje, HH:mm. */
+  saidTime?: string;
+  /** Servicios parecidos a lo que escribió: salen primero en la lista. */
+  candidateServiceIds?: string[];
 }
+
+/** El paciente dijo que le da igual con quién. */
+export const ANY_PROFESSIONAL = 'any';
 
 export interface ScratchState {
   serviceId?: string;
@@ -83,7 +100,19 @@ export interface ScratchState {
   professionalName?: string;
   lastSlotsOffered?: string[];     // HH:mm[] of slots last shown
   lastSlotsDate?: string;          // yyyy-MM-dd
+  /** Todas las horas libres de ese día, en tramos: la lista solo enseña nueve. */
+  lastSlotsRanges?: string;
+  /** Lo último que el paciente vio para confirmar. Solo eso se puede reservar. */
+  confirmShown?: string;
+  /** Cita que se está moviendo: se cancela al crear la nueva, nunca antes. */
+  movingAppointmentId?: string;
+  /** Trato que pidió en esta conversación. */
+  address?: 'usted' | 'tu';
 }
+
+/** Servicio, profesional e instante exactos de un resumen enseñado al paciente. */
+export const confirmationKey = (serviceId: string, professionalId: string, start: Date): string =>
+  `${serviceId}|${professionalId}|${start.toISOString()}`;
 
 export type PendingInteractive =
   | {
@@ -117,7 +146,15 @@ export type PendingInteractive =
  * instead of a plain string, or concatenates a "null"/"undefined" prefix when
  * a template variable resolves to that. This unwrapper cleans both cases.
  */
+/** De cara al paciente es «horario», nunca «hueco». */
+export const sayHorario = (t: string): string =>
+  t.replace(/\b(h)ueco(s?)\b/gi, (_m, h, plural) => `${h}orario${plural}`);
+
 function unwrapBodyText(maybe: string): string {
+  return sayHorario(plainBodyText(maybe));
+}
+
+function plainBodyText(maybe: string): string {
   let trimmed = (maybe ?? '').trim();
   if (!trimmed) return '';
   trimmed = trimmed.replace(/^(null|undefined|NaN)\s*/i, '').trim();
@@ -152,16 +189,12 @@ function patientDateLabel(d: Date, ctx: ToolContext): string {
   );
 }
 
-function parseShopLocal(dateTimeLocal: string, shopTimezone: string): Date {
+export function parseShopLocal(dateTimeLocal: string, shopTimezone: string): Date {
   // Strip any trailing Z or offset the LLM may have added — we KNOW it's local
   const local = dateTimeLocal.replace(/[Zz]$|[+-]\d{2}:?\d{2}$/, '');
-  // Build a Date by treating `local` as if it were UTC, then compute the
-  // offset between UTC and the shop's timezone at that instant and apply it.
-  const fauxUtc = new Date(local + 'Z');
-  const tzString = fauxUtc.toLocaleString('en-US', { timeZone: shopTimezone });
-  const tzAsDate = new Date(tzString);
-  const offset = fauxUtc.getTime() - tzAsDate.getTime();
-  return new Date(fauxUtc.getTime() + offset);
+  const [date, time = '00:00'] = local.split('T');
+  const [h, m] = time.split(':').map(Number);
+  return zonedTimeToInstant(date, h * 60 + (m || 0), shopTimezone);
 }
 
 /**
@@ -191,6 +224,117 @@ async function resolveProfessional(
     error: 'professional_required',
     options: all.map(s => ({ id: s.id, name: s.name ?? '' })),
   };
+}
+
+/** Con quién puede ser: la persona pedida o, si le da igual, todo el equipo. */
+async function eligibleProfessionals(ctx: ToolContext, professionalId: string | undefined) {
+  if ((professionalId || ctx.scratch.professionalId) !== ANY_PROFESSIONAL) {
+    const one = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
+    return one.ok ? { ok: true as const, any: false, list: [one.professional] } : one;
+  }
+  const list = await db.professional.findMany({
+    where: { shopId: ctx.shopId }, select: { id: true, name: true }, 
+    // Primero quien tiene su horario puesto: a quien no lo tiene, la clínica aún no lo configuró.
+    orderBy: [{ availability: { _count: 'desc' } }, { id: 'asc' }], take: 15,
+  });
+  return list.length > 0
+    ? { ok: true as const, any: list.length > 1, list }
+    : { ok: false as const, error: 'professional_not_found' as const };
+}
+
+/** Horarios libres de una o varias personas, sin repetir. */
+async function slotsOf(shopId: string, list: Array<{ id: string }>, date: string, serviceId: string): Promise<string[]> {
+  const all = await Promise.all(list.map((p) => getOptimizedSlots(shopId, p.id, date, serviceId)));
+  return list.length === 1 ? all[0] : [...new Set(all.flat())].sort();
+}
+
+/** «08:00–10:30, 14:00–17:30»: horas a las que puede empezar la cita. */
+function freeRanges(slots: string[]): string {
+  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const out: Array<[string, string]> = [];
+  for (const t of [...slots].sort()) {
+    const last = out.at(-1);
+    if (last && min(t) - min(last[1]) <= 15) last[1] = t;
+    else out.push([t, t]);
+  }
+  return out.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ');
+}
+
+/** «a las 2:30 de la tarde», «11 am», «16:00» → HH:mm. Sin mañana/tarde claro, nada. */
+export function saidTime(message: string): string | undefined {
+  const m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?\s?m\b|p\.?\s?m\b|de la mañana|de la tarde|de la noche)?/gi;
+  for (const [, hh, mm, part] of message.matchAll(m)) {
+    let hour = Number(hh);
+    if (hour > 23 || Number(mm ?? 0) > 59 || (!part && !(mm && hour >= 13))) continue;
+    if (part && /^p|tarde|noche/i.test(part) && hour < 12) hour += 12;
+    if (part && /^a/i.test(part) && hour === 12) hour = 0;
+    return `${String(hour).padStart(2, '0')}:${mm ?? '00'}`;
+  }
+  return undefined;
+}
+
+/** Los títulos de lista admiten 24 caracteres: se corta por palabra, no a media sílaba. */
+function rowTitle(name: string): string {
+  if (name.length <= 24) return name;
+  const cut = name.slice(0, 23);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 8 ? cut.lastIndexOf(' ') : 23).replace(/[\s(—-]+$/, '')}…`;
+}
+
+/** «Mi mamá», «la niña»: un parentesco solo, sin nombre detrás. */
+const KINSHIP = /^\s*(?:(?:mi|su|tu|la|el)\s+)?(?:mam[aá]|mami|madre|pap[aá]|papi|padre|hij[oa]|espos[oa]|marido|mujer|novi[oa]|abuel[oa]|herman[oa]|ti[oa]|sobrin[oa]|niet[oa]|niñ[oa]|suegr[oa]|amig[oa])(?:\s+de\s.*)?\s*$/i;
+
+/** Cita activa y futura del propio paciente. */
+function movableAppointment(ctx: ToolContext, id: string) {
+  return db.appointment.findFirst({
+    where: {
+      id, shopId: ctx.shopId, clientWhatsApp: ctx.phoneNumber,
+      status: { in: ['SCHEDULED', 'CONFIRMED'] }, startTime: { gt: new Date() },
+    },
+    select: { id: true, startTime: true },
+  });
+}
+
+const plainWords = (t: string) =>
+  t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{5,}/g) ?? [];
+
+/** Respuestas aprobadas de la clínica que comparten alguna palabra con el tema. */
+async function relatedFaqs(shopId: string, topic: string) {
+  const wanted = new Set(plainWords(topic));
+  const faqs = await db.fAQ.findMany({
+    where: { shopId, status: 'approved', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+    take: 20,
+    select: { question: true, answer: true },
+  });
+  return faqs.filter((f) => plainWords(`${f.question} ${f.answer}`).some((w) => wanted.has(w))).slice(0, 3);
+}
+
+/**
+ * El asistente dice «lo consulto con el equipo»: el equipo tiene que enterarse. Un pendiente
+ * por conversación mientras siga abierto. `topic` ya pasó el filtro de `registerGap`.
+ */
+export async function notePatientQuestion(ctx: ToolContext, topic: string | null): Promise<void> {
+  ctx.teamNotified = true;
+  const reasonCode = 'patient_question';
+  try {
+    const conversation = await db.whatsAppConversation.findUnique({
+      where: { phoneNumber_shopId: { phoneNumber: ctx.phoneNumber, shopId: ctx.shopId } },
+      select: { id: true },
+    });
+    const conversationId = conversation?.id ?? null;
+    const open = await db.administrativeCase.count({
+      where: { shopId: ctx.shopId, conversationId, reasonCode, status: { in: ['open', 'claimed'] } },
+    });
+    if (open > 0) return;
+    const { createCase } = await import('@/lib/cases/service');
+    await createCase(db as never, { shopId: ctx.shopId, actorId: 'system:whatsapp' }, {
+      type: 'admin_question',
+      reasonCode,
+      conversationId,
+      nextAction: `Un paciente preguntó algo que el asistente no sabe${topic ? `: ${topic.slice(0, 160)}` : ''}. Espera tu respuesta en la bandeja.`,
+    });
+  } catch (e: any) {
+    console.error('[agent] No se pudo avisar al equipo de la pregunta:', e?.message);
+  }
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -227,6 +371,39 @@ export function buildTools(ctx: ToolContext) {
           ),
       }),
       execute: async ({ topic }) => {
+        if (/descuento|rebaja|oferta|promoci|gratis|precio especial/i.test(topic)) {
+          return {
+            ok: false,
+            error: 'price_is_fixed',
+            message: 'No hay nada que consultar: el precio es el del catálogo. Dile con amabilidad que no puedes ofrecer descuentos y NO digas que lo consultas.',
+          };
+        }
+        // «Precio de bótox» cuando no hacen bótox no es una duda: es que no lo ofrecen.
+        if (!ctx.offerChecked && /precio|coste|costo|cu[aá]nto|ofrec|si hacen|realizan/i.test(topic)) {
+          const names = await db.service.findMany({ where: { shopId: ctx.shopId, isActive: true }, select: { name: true } });
+          const offered = new Set(names.flatMap((n) => plainWords(n.name)));
+          if (!plainWords(topic).some((w) => offered.has(w))) {
+            ctx.offerChecked = true;
+            return {
+              ok: false,
+              error: 'maybe_not_offered',
+              message: 'No está entre los servicios de la clínica. Si es un tratamiento, di claramente que no lo ofrecen y NO digas que consultas su precio. Solo si no es un tratamiento, repite la llamada.',
+            };
+          }
+        }
+        // El modelo a veces dice que no sabe algo que la clínica ya respondió.
+        if (!ctx.faqsShown) {
+          const related = await relatedFaqs(ctx.shopId, topic);
+          if (related.length > 0) {
+            ctx.faqsShown = true;
+            return {
+              ok: false,
+              error: 'maybe_already_answered',
+              answers: related,
+              message: 'La clínica ya tiene esto escrito. Si ahí está la respuesta, dásela y NO digas que lo consultas. Solo si de verdad no la responde, repite la llamada.',
+            };
+          }
+        }
         const { registerGap } = await import('@/lib/knowledge/proposals');
         const r = await registerGap(db as never, { shopId: ctx.shopId }, { topic });
 
@@ -244,6 +421,7 @@ export function buildTools(ctx: ToolContext) {
           };
         }
 
+        await notePatientQuestion(ctx, topic.trim());
         return {
           ok: true,
           message:
@@ -268,13 +446,14 @@ export function buildTools(ctx: ToolContext) {
         professionalId: z
           .string()
           .optional()
-          .describe('ID del profesional si el cliente pidió a alguien específico (opcional si solo hay uno).'),
+          .describe('ID del profesional si el cliente pidió a alguien específico (opcional si solo hay uno). "any" si dijo que le da igual con quién.'),
         preferredTime: z
           .string()
           .optional()
           .describe('Hora aproximada que pidió el cliente, formato HH:mm 24h. Ej: "16:00" si dijo "a las 4 PM" o "a las 4 de la tarde". Si dijo "tarde" usa "14:00", "mañana" usa "10:00", "noche" usa "17:00". Si no pidió hora, omite este campo.'),
       }),
-      execute: async ({ serviceId, date, professionalId, preferredTime }) => {
+      execute: async ({ serviceId, date, professionalId, preferredTime: passedTime }) => {
+        const preferredTime = passedTime ?? ctx.saidTime;
         try {
           // HARD GUARD: refuse to search for slots unless the client has actually
           // confirmed a service. This prevents the LLM from inventing a default.
@@ -301,10 +480,11 @@ export function buildTools(ctx: ToolContext) {
             return { ok: false, error: 'date_in_past', message: 'Esa fecha ya pasó. Usa hoy o cualquier día futuro.' };
           }
 
-          const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
-          if (!professionalRes.ok) return professionalRes;
+          const who = await eligibleProfessionals(ctx, professionalId);
+          if (!who.ok) return who;
+          const professional = who.any ? { id: ANY_PROFESSIONAL, name: 'cualquiera del equipo' } : who.list[0];
 
-          const slots = await getOptimizedSlots(ctx.shopId, professionalRes.professional.id, date, service.id);
+          const slots = await slotsOf(ctx.shopId, who.list, date, service.id);
 
           // Filter past slots if the date is today — compare in the shop's TZ,
           // not the server's UTC (otherwise night-time in Asia hits "tomorrow" in UTC).
@@ -333,18 +513,25 @@ export function buildTools(ctx: ToolContext) {
           ctx.scratch.serviceName = service.name;
           ctx.scratch.servicePriceMinor = service.priceMinor;
           ctx.scratch.serviceDuration = service.duration;
-          ctx.scratch.professionalId = professionalRes.professional.id;
-          ctx.scratch.professionalName = professionalRes.professional.name || undefined;
+          ctx.scratch.professionalId = professional.id;
+          ctx.scratch.professionalName = professional.name || undefined;
           ctx.scratch.lastSlotsOffered = filtered.slice(0, 9);
           ctx.scratch.lastSlotsDate = date;
+          ctx.scratch.lastSlotsRanges = freeRanges(filtered);
+          const hidden = filtered.length - 9;
 
           return {
             ok: true,
+            ...(preferredTime ? { requestedTime: preferredTime, requestedTimeAvailable: filtered.includes(preferredTime) } : {}),
+            ...(hidden > 0
+              ? { note: `Hay ${hidden} horarios más ese día que no están en esta lista: mira allFree antes de decir que una hora no está. Para enseñar otras, vuelve a llamar con preferredTime.` }
+              : {}),
             service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
-            professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
+            professional: { id: professional.id, name: professional.name },
             date,
             dateLabel: format(parseISO(`${date}T12:00:00`), "EEEE d 'de' MMMM", { locale: es }),
             slots: filtered.slice(0, 9),
+            allFree: ctx.scratch.lastSlotsRanges,
             totalAvailable: filtered.length,
           };
         } catch (err: any) {
@@ -358,7 +545,7 @@ export function buildTools(ctx: ToolContext) {
      */
     find_next_available: tool({
       description:
-        'Barre los próximos 7 días buscando el primer día con horarios disponibles para un servicio. Úsalo solo cuando el cliente pide "el próximo hueco" SIN especificar día.',
+        'Barre los próximos 7 días buscando el primer día con horarios disponibles para un servicio. Úsalo solo cuando el cliente pide "el próximo horario" SIN especificar día.',
       inputSchema: z.object({
         serviceId: z.string().describe('ID del servicio (de la lista oficial)'),
         professionalId: z.string().optional(),
@@ -379,8 +566,9 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
-          const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
-          if (!professionalRes.ok) return professionalRes;
+          const who = await eligibleProfessionals(ctx, professionalId);
+          if (!who.ok) return who;
+          const professional = who.any ? { id: ANY_PROFESSIONAL, name: 'cualquiera del equipo' } : who.list[0];
 
           const today = new Date();
           // Compare in shop's timezone, not server's UTC
@@ -389,7 +577,7 @@ export function buildTools(ctx: ToolContext) {
           for (let offset = 0; offset < 7; offset++) {
             const d = addDays(today, offset);
             const dateStr = formatYMD(d, ctx.shopTimezone);
-            let slots = await getOptimizedSlots(ctx.shopId, professionalRes.professional.id, dateStr, service.id);
+            let slots = await slotsOf(ctx.shopId, who.list, dateStr, service.id);
             if (dateStr === todayStr) {
               slots = slots.filter(s => s > nowHHMM);
             }
@@ -398,14 +586,15 @@ export function buildTools(ctx: ToolContext) {
               ctx.scratch.serviceName = service.name;
               ctx.scratch.servicePriceMinor = service.priceMinor;
               ctx.scratch.serviceDuration = service.duration;
-              ctx.scratch.professionalId = professionalRes.professional.id;
-              ctx.scratch.professionalName = professionalRes.professional.name || undefined;
+              ctx.scratch.professionalId = professional.id;
+              ctx.scratch.professionalName = professional.name || undefined;
               ctx.scratch.lastSlotsOffered = slots.slice(0, 9);
               ctx.scratch.lastSlotsDate = dateStr;
+              ctx.scratch.lastSlotsRanges = freeRanges(slots);
               return {
                 ok: true,
                 service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
-                professional: { id: professionalRes.professional.id, name: professionalRes.professional.name },
+                professional: { id: professional.id, name: professional.name },
                 firstAvailableDate: dateStr,
                 dateLabel: format(d, "EEEE d 'de' MMMM", { locale: es }),
                 slots: slots.slice(0, 9),
@@ -430,10 +619,14 @@ export function buildTools(ctx: ToolContext) {
         serviceId: z.string(),
         dateTime: z.string().describe('Fecha y hora en ISO 8601 LOCAL del shop: yyyy-MM-ddTHH:mm:ss (sin Z ni offset).'),
         professionalId: z.string().optional(),
-        clientName: z.string().describe('Nombre del cliente. Si no lo sabes, pregúntalo ANTES de llamar esta tool.'),
+        clientName: z.string().describe('Nombre de quien va a la cita. Si no lo sabes, pregúntalo ANTES de llamar esta tool.'),
+        forSomeoneElse: z.boolean().optional().describe('true si la cita es para otra persona (su madre, un hijo). clientName es el nombre de esa persona.'),
       }),
-      execute: async ({ serviceId, dateTime, professionalId, clientName }) => {
+      execute: async ({ serviceId, dateTime, professionalId: requestedPro, clientName, forSomeoneElse }) => {
         try {
+          if (KINSHIP.test(clientName ?? '')) {
+            return { ok: false, error: 'client_name_required', message: 'Eso no es un nombre. Pregunta cómo se llama la persona que va a la cita.' };
+          }
           if (!clientName || clientName.trim().toLowerCase() === 'cliente' || clientName.trim().length < 2) {
             return { ok: false, error: 'client_name_required', message: 'Pregúntale al cliente su nombre antes de crear la cita.' };
           }
@@ -451,31 +644,29 @@ export function buildTools(ctx: ToolContext) {
           });
           if (!service) return { ok: false, error: 'service_not_found' };
 
+          // Si le daba igual, es quien salía en el resumen que confirmó.
+          const professionalId = requestedPro === ANY_PROFESSIONAL ? ctx.scratch.confirmShown?.split('|')[1] : requestedPro;
           const professionalRes = await resolveProfessional(ctx.shopId, professionalId, ctx.scratch.professionalId);
           if (!professionalRes.ok) return professionalRes;
 
           const start = parseShopLocal(dateTime, ctx.shopTimezone);
+          if (Number.isNaN(start.getTime())) return { ok: false, error: 'invalid_datetime' };
           if (isBefore(start, new Date())) {
             return { ok: false, error: 'datetime_in_past', message: 'Esa hora ya pasó. Ofrece otro slot.' };
           }
           const end = addMinutes(start, service.duration);
 
-          // Verify the slot was one we ACTUALLY offered (anti-hallucination guard).
-          // CRITICAL: format in the shop's timezone, not the server's UTC.
-          // lastSlotsOffered stores "HH:mm" in shop-local time; if we format
-          // the parsed start in UTC the comparison always fails for non-UTC shops.
-          const dateStr = formatYMD(start, ctx.shopTimezone);
-          const hhmm = formatHHmm(start, ctx.shopTimezone);
+          // Solo se reserva lo que el paciente vio en el resumen, y después de verlo: el
+          // modelo no puede cambiar el día o la hora entre el resumen y la cita.
           if (
-            ctx.scratch.lastSlotsDate === dateStr &&
-            Array.isArray(ctx.scratch.lastSlotsOffered) &&
-            ctx.scratch.lastSlotsOffered.length > 0 &&
-            !ctx.scratch.lastSlotsOffered.includes(hhmm)
+            ctx.pendingInteractive ||
+            ctx.scratch.confirmShown !== confirmationKey(service.id, professionalRes.professional.id, start)
           ) {
             return {
               ok: false,
-              error: 'slot_not_offered',
-              message: `La hora ${hhmm} no estaba entre las opciones que mostraste (${ctx.scratch.lastSlotsOffered.join(', ')}). Vuelve a ofrecer slots con find_available_slots.`,
+              error: 'not_confirmed_by_client',
+              message:
+                'El cliente no ha visto ni confirmado un resumen con este servicio, profesional, día y hora. Llama a present_confirmation con esos datos y espera su respuesta.',
             };
           }
 
@@ -515,8 +706,15 @@ export function buildTools(ctx: ToolContext) {
               professionalId: professionalRes.professional.id,
               startTime: start.toISOString(),
               clientName,
+              ...(forSomeoneElse ? { forSomeoneElse } : {}),
               label: `Crear cita: ${service.name}, ${done.dateLabel}, con ${done.professional}, a nombre de ${clientName}`,
             });
+            const old = ctx.scratch.movingAppointmentId && await movableAppointment(ctx, ctx.scratch.movingAppointmentId);
+            if (old) {
+              propose(ctx.proposed, {
+                type: 'cancel', appointmentId: old.id, label: `Cancelar cita: ${patientDateLabel(old.startTime, ctx)}`,
+              });
+            }
             return done;
           }
 
@@ -530,6 +728,7 @@ export function buildTools(ctx: ToolContext) {
             clientPhone: ctx.phoneNumber,
             startTime: start,
             source: 'whatsapp',
+            keepClientName: forSomeoneElse,
           });
 
           if (!booking.ok) {
@@ -551,10 +750,22 @@ export function buildTools(ctx: ToolContext) {
             data: { visitCount: { increment: 1 } },
           });
 
+          // Era un cambio: la cita anterior se cancela ahora que la nueva ya existe. Si esto
+          // falla, el paciente tiene dos citas, no ninguna, y se lo decimos.
+          const moving = ctx.scratch.movingAppointmentId;
+          let moved = {};
+          if (moving) {
+            const cancelled = await cancelPatientAppointment(db, { shopId: ctx.shopId, phone: ctx.phoneNumber }, moving)
+              .catch(() => false);
+            moved = cancelled
+              ? { previousAppointment: 'Cancelada automáticamente. No llames a cancel_appointment. Dile que su cita quedó cambiada.' }
+              : { previousAppointment: 'NO se pudo cancelar la anterior. Díselo y llama a escalate_to_human.' };
+          }
+
           // Clear scratch — appointment lifecycle is done
           clearBookingScratch(ctx.scratch);
 
-          return { ...done, appointmentId: appt.id };
+          return { ...done, ...moved, appointmentId: appt.id };
         } catch (err: any) {
           // DEF-001. La guarda de conflicto de arriba deja una ventana de carrera; la
           // restricción de exclusión en BD la cierra. Cuando dispara, el resultado de
@@ -684,6 +895,10 @@ export function buildTools(ctx: ToolContext) {
             include: { service: true, professional: true },
           });
           if (!appt) return { ok: false, error: 'appointment_not_found_or_not_yours' };
+          if (!(await movableAppointment(ctx, appt.id))) return { ok: false, error: 'appointment_not_active' };
+          ctx.scratch.movingAppointmentId = appt.id;
+          // Es el servicio de su propia cita: no hay que volver a preguntárselo.
+          ctx.scratch.serviceConfirmedByClient = true;
           ctx.scratch.serviceId = appt.service?.id;
           ctx.scratch.serviceName = appt.service?.name;
           ctx.scratch.servicePriceMinor = appt.service?.priceMinor;
@@ -696,7 +911,7 @@ export function buildTools(ctx: ToolContext) {
             oldDateLabel: patientDateLabel(appt.startTime, ctx),
             service: { id: appt.service?.id, name: appt.service?.name },
             professional: { id: appt.professional?.id, name: appt.professional?.name },
-            note: 'La cita original todavía existe. Crea la nueva con create_appointment y luego cancel_appointment con este oldAppointmentId.',
+            note: 'La cita original sigue en pie. Sigue con find_available_slots (NO vuelvas a preguntar el servicio ni el profesional), present_confirmation y create_appointment: al crear la nueva, la anterior se cancela sola. NO llames a cancel_appointment.',
           };
         } catch (err: any) {
           return { ok: false, error: 'reschedule_failed', details: err?.message };
@@ -741,6 +956,8 @@ export function buildTools(ctx: ToolContext) {
             const nameTokens = name.split(/\s+/).filter(t => t.length > 2);
             const matches = nameTokens.filter(t => lowerTokens.has(t)).length;
             if (matches > 0) score = 40 + matches * 10;
+            // «blanquearme» y «blanqueamiento» son lo mismo para quien escribe.
+            else if (plainWords(name).some((n) => n.length >= 7 && plainWords(lower).some((w) => w.length >= 7 && w.slice(0, 6) === n.slice(0, 6)))) score = 65;
           }
           return { service: s, score };
         }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
@@ -758,6 +975,7 @@ export function buildTools(ctx: ToolContext) {
         const isAmbiguous = scored.length > 1 && top.score - scored[1].score < 20;
 
         if (top.score < 60 || isAmbiguous) {
+          ctx.candidateServiceIds = scored.map((x) => x.service.id);
           return {
             ok: false,
             error: 'ambiguous_match',
@@ -767,11 +985,14 @@ export function buildTools(ctx: ToolContext) {
         }
 
         // Confirmed match — set flag in scratch
+        // Otro servicio no es un cambio de aquella cita: la anterior se queda como está.
+        if (ctx.scratch.serviceId !== top.service.id) ctx.scratch.movingAppointmentId = undefined;
         ctx.scratch.serviceId = top.service.id;
         ctx.scratch.serviceName = top.service.name;
         ctx.scratch.servicePriceMinor = top.service.priceMinor;
         ctx.scratch.serviceDuration = top.service.duration;
         ctx.scratch.serviceConfirmedByClient = true;
+        ctx.serviceJustNamed = true;
 
         return {
           ok: true,
@@ -798,34 +1019,46 @@ export function buildTools(ctx: ToolContext) {
           .string()
           .max(800)
           .describe('Texto introductorio en tu voz. Máximo 2 oraciones, sin listar los servicios (la lista la pone WhatsApp).'),
+        relevantServiceIds: z.array(z.string()).optional().describe('Ids de los servicios que encajan con lo que pide, para que salgan los primeros. Solo caben 10.'),
       }),
-      execute: async ({ bodyText }) => {
+      execute: async ({ bodyText, relevantServiceIds }) => {
         if (ctx.pendingInteractive) {
           return { ok: false, error: 'already_presented_this_turn' };
         }
-        const services = await db.service.findMany({
+if (ctx.serviceJustNamed) {
+          return { ok: false, error: 'service_already_known', message: 'Ya sabes el servicio. Sigue con lo que falte: el día o el profesional.' };
+        }
+                const services = await db.service.findMany({
           where: { shopId: ctx.shopId, isActive: true },
           orderBy: { priceMinor: 'asc' },
         });
         if (services.length === 0) return { ok: false, error: 'no_services' };
-        const rows = services.slice(0, 10).map(s => ({
-          id: `service:${s.id}`,
-          title: s.name.slice(0, 24),
-          description: `${formatMinorUnits(s.priceMinor, ctx.shopCurrency)} · ${s.duration}min`,
-        }));
+        const first = [...(relevantServiceIds ?? []), ...(ctx.candidateServiceIds ?? [])];
+        const rank = (id: string) => (first.includes(id) ? first.indexOf(id) : first.length);
+        const rows = [...services].sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 10).map(s => {
+          const title = rowTitle(s.name);
+          const detail = `${formatMinorUnits(s.priceMinor, ctx.shopCurrency)} · ${s.duration}min`;
+          return {
+            id: `service:${s.id}`,
+            title,
+            description: (title === s.name ? detail : `${detail} · ${s.name}`).slice(0, 72),
+          };
+        });
+        // WhatsApp admite diez filas: lo que no cabe hay que decirlo, o parece que no existe.
+        const more = services.length > rows.length ? '\n\nHay más servicios que no caben en la lista: basta con escribir el nombre.' : '';
         ctx.pendingInteractive = {
           kind: 'list',
-          bodyText: unwrapBodyText(bodyText),
+          bodyText: unwrapBodyText(bodyText) + more,
           buttonLabel: 'Ver servicios',
           sections: [{ title: 'Servicios', rows }],
         };
-        return { ok: true, presented: services.length };
+        return { ok: true, presented: rows.length };
       },
     }),
 
     present_professional_picker: tool({
       description:
-        'Muestra al cliente la lista de profesionales disponibles para que toque uno. Úsalo cuando hay varios profesionales y el cliente no ha dicho con quién prefiere atenderse.',
+        'Muestra al cliente la lista de profesionales disponibles para que toque uno. Úsalo cuando hay varios profesionales y el cliente no ha dicho con quién prefiere atenderse. NO la uses si dijo que le da igual: pasa professionalId="any" a find_available_slots.',
       inputSchema: z.object({
         bodyText: z.string().max(800),
       }),
@@ -833,15 +1066,23 @@ export function buildTools(ctx: ToolContext) {
         if (ctx.pendingInteractive) {
           return { ok: false, error: 'already_presented_this_turn' };
         }
+        if (ctx.scratch.professionalId === ANY_PROFESSIONAL) {
+          return { ok: false, error: 'any_professional_is_fine', message: 'Ya dijo que le da igual con quién. No se lo preguntes: sigue con professionalId="any".' };
+        }
         const professionals = await db.professional.findMany({
           where: { shopId: ctx.shopId },
           select: { id: true, name: true },
         });
         if (professionals.length === 0) return { ok: false, error: 'no_professionals' };
-        const rows = professionals.slice(0, 10).map(s => ({
-          id: `professional:${s.id}`,
-          title: (s.name ?? 'Profesional').slice(0, 24),
-        }));
+        const rows = [
+          ...(professionals.length > 1
+            ? [{ id: `professional:${ANY_PROFESSIONAL}`, title: 'Me da igual', description: 'Con quien esté disponible' }]
+            : []),
+          ...professionals.slice(0, 9).map(s => ({
+            id: `professional:${s.id}`,
+            title: rowTitle(s.name ?? 'Profesional'),
+          })),
+        ];
         ctx.pendingInteractive = {
           kind: 'list',
           bodyText: unwrapBodyText(bodyText),
@@ -884,16 +1125,18 @@ export function buildTools(ctx: ToolContext) {
 
     present_confirmation: tool({
       description:
-        '⚠️ ÚLTIMO PASO antes de crear la cita: muestra al cliente botones para confirmar/cambiar/cancelar. Úsalo SOLO cuando tengas servicio + fecha + hora + nombre del cliente. NO crees la cita sin pasar por aquí.',
+        '⚠️ ÚLTIMO PASO antes de crear la cita: enseña al cliente el resumen con botones para confirmar/cambiar/cancelar. El resumen (servicio, profesional, día, hora y precio) lo escribe el sistema con los datos que pasas aquí. Úsalo SOLO cuando tengas servicio + fecha + hora. NO crees la cita sin pasar por aquí.',
       inputSchema: z.object({
-        bodyText: z
-          .string()
-          .max(800)
-          .describe(
-            'Resumen provisional (no digas "te reservo", sino "te dejo listo este horario para que confirmes"). Incluye servicio, fecha, hora y profesional.',
-          ),
+        dateTime: z.string().describe('Fecha y hora en ISO 8601 LOCAL del shop: yyyy-MM-ddTHH:mm:ss (sin Z ni offset).'),
+        professionalId: z.string().optional(),
+        bodyText: z.string().max(200).optional().describe(
+          'Frase corta de apertura, en el trato del cliente. Ej: "Queda así para confirmar:". SIN servicio, fecha, hora ni precio: eso lo añade el sistema.',
+        ),
+        additional: z.boolean().optional().describe(
+          'true SOLO si el cliente ya tiene una cita de este servicio y dijo que quiere otra más (no un cambio).',
+        ),
       }),
-      execute: async ({ bodyText }) => {
+      execute: async ({ dateTime, professionalId, bodyText, additional }) => {
         if (ctx.pendingInteractive) {
           return { ok: false, error: 'already_presented_this_turn' };
         }
@@ -906,14 +1149,70 @@ export function buildTools(ctx: ToolContext) {
             message: 'No puedes mostrar confirmación sin que el cliente haya elegido un servicio. Usa present_service_picker primero.',
           };
         }
-        // NOTE: do NOT block on lastSlotsOffered being empty — if the client
-        // tapped a slot, lastSlotsOffered may have been consumed elsewhere or
-        // the scratch may be loading partial state. The serviceConfirmed flag
-        // is the real guard; from here forward we trust the LLM to pass a
-        // sensible bodyText with the time.
+        const service = await db.service.findFirst({
+          where: { id: ctx.scratch.serviceId, shopId: ctx.shopId, isActive: true },
+          select: { id: true, name: true, priceMinor: true },
+        });
+        if (!service) return { ok: false, error: 'service_not_found' };
+        const who = await eligibleProfessionals(ctx, professionalId);
+        if (!who.ok) return who;
+
+        const start = parseShopLocal(dateTime, ctx.shopTimezone);
+        if (Number.isNaN(start.getTime())) return { ok: false, error: 'invalid_datetime' };
+        if (isBefore(start, new Date())) {
+          return { ok: false, error: 'datetime_in_past', message: 'Esa hora ya pasó. Ofrece otro horario.' };
+        }
+        const date = formatYMD(start, ctx.shopTimezone);
+        const time = formatHHmm(start, ctx.shopTimezone);
+        const free = await Promise.all(who.list.map((p) => getOptimizedSlots(ctx.shopId, p.id, date, service.id)));
+        const professional = who.list.find((_, i) => free[i].includes(time));
+        if (!professional) {
+          return {
+            ok: false,
+            error: 'slot_not_available',
+            message: 'Ese horario no está libre. Llama a find_available_slots con preferredTime y ofrécele los más cercanos.',
+          };
+        }
+
+        const moving = ctx.scratch.movingAppointmentId
+          ? await movableAppointment(ctx, ctx.scratch.movingAppointmentId)
+          : null;
+        if (!moving && !additional) {
+          const same = await db.appointment.findFirst({
+            where: {
+              shopId: ctx.shopId, clientWhatsApp: ctx.phoneNumber, serviceId: service.id,
+              status: { in: ['SCHEDULED', 'CONFIRMED'] }, startTime: { gt: new Date() },
+            },
+            orderBy: { startTime: 'asc' },
+            select: { id: true, startTime: true },
+          });
+          if (same) {
+            return {
+              ok: false,
+              error: 'already_has_this_service',
+              message:
+                `Ya tiene una cita de ${service.name} el ${patientDateLabel(same.startTime, ctx)} (id=${same.id}). ` +
+                'Si quiere cambiarla, llama a reschedule_appointment con ese id y sigue. Si quiere otra más, repite esta llamada con additional=true. Si no está claro, pregúntaselo.',
+            };
+          }
+        }
+
+        // La fecha, la hora y el precio no los redacta el modelo: así lo que el paciente
+        // confirma es exactamente lo que se guarda.
+        const intro = unwrapBodyText(bodyText ?? '');
+        ctx.scratch.professionalId = professional.id;
+        ctx.scratch.professionalName = professional.name || undefined;
+        ctx.scratch.confirmShown = confirmationKey(service.id, professional.id, start);
         ctx.pendingInteractive = {
           kind: 'buttons',
-          bodyText: unwrapBodyText(bodyText),
+          bodyText: [
+            intro && !/\d/.test(intro) ? `${intro}\n` : null,
+            `*${service.name}*${professional.name ? ` con ${professional.name}` : ''}`,
+            `📅 ${patientDateLabel(start, ctx)}`,
+            service.priceMinor > 0 ? `💵 ${formatMinorUnits(service.priceMinor, ctx.shopCurrency)}` : null,
+            moving ? `🔁 En lugar de la cita del ${patientDateLabel(moving.startTime, ctx)}` : null,
+            '\n¿La confirmamos?',
+          ].filter(Boolean).join('\n'),
           buttons: [
             { id: 'confirm:yes', title: '✅ Confirmar' },
             { id: 'confirm:change', title: '✏️ Cambiar hora' },
@@ -956,13 +1255,19 @@ export function buildTools(ctx: ToolContext) {
 
     escalate_to_human: tool({
       description:
-        'Marca esta conversación como "tomada por humano". Úsalo cuando el cliente esté muy enojado, tenga una queja grave, o pida hablar con una persona específica.',
+        'Marca esta conversación como "tomada por humano". Úsalo cuando el cliente esté muy enojado, tenga una queja grave, o pida hablar con una persona. NO la uses para horarios, días cerrados, precios ni para agendar: eso lo resuelves tú.',
       inputSchema: z.object({
         reason: z.enum(['sentiment', 'client_request', 'complex_query']),
       }),
       execute: async ({ reason }) => {
         await markHumanTakeover(ctx.shopId, ctx.phoneNumber, reason);
-        return { ok: true };
+        ctx.escalated = true;
+        ctx.teamNotified = true;
+        ctx.pendingInteractive = null;
+        return {
+          ok: true,
+          message: 'Desde ahora contesta una persona y tú ya no recibirás sus mensajes. Si describe un problema de salud que puede ser urgente, dile primero que acuda a urgencias. Despídete diciendo que le responden por aquí. NO le hagas preguntas ni le ofrezcas opciones.',
+        };
       },
     }),
   };
@@ -974,6 +1279,9 @@ export function buildTools(ctx: ToolContext) {
     const t = def as any;
     const original = t.execute;
     const tracked = async (input: any) => {
+      if (ctx.escalated && name.startsWith('present_')) {
+        return { ok: false, error: 'already_escalated', message: 'Ya pasaste la conversación a una persona: no ofrezcas opciones.' };
+      }
       const started = Date.now();
       try {
         const output = await original(input);

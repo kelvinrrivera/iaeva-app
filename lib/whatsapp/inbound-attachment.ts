@@ -71,7 +71,14 @@ export function attachmentReply(kind: AttachmentKind): string | null {
 /** Lo que el asistente sabe de un adjunto que venía con texto. */
 export function attachmentNote(kind: AttachmentKind): string {
   const what = kind === 'video' ? 'un vídeo' : kind === 'document' ? 'un documento' : 'una foto';
-  return `[El paciente adjuntó ${what}. Tú no puedes ver el adjunto; el equipo lo verá en la bandeja. Díselo y no comentes su contenido.]`;
+  return `[El paciente adjuntó ${what}. Tú no puedes ver el adjunto; el equipo lo verá en la bandeja. Díselo y no comentes su contenido. El equipo ya está avisado: no hace falta escalate_to_human por el adjunto; sigue con lo que pida.]`;
+}
+
+/** Quien manda una foto tiene que saber quién la verá, lo escriba o no el modelo. */
+export function withAttachmentNotice(reply: string, kind: AttachmentKind): string {
+  if (/\b(foto|imagen|v[ií]deo|documento|archivo|adjunt\w*)\b/i.test(reply)) return reply;
+  const what = kind === 'video' ? 'El vídeo lo' : kind === 'document' ? 'El documento lo' : 'La foto la';
+  return `${reply}\n\n${what} verá el equipo: el asistente no puede abrir archivos.`;
 }
 
 /** Nombre corto para la lista de conversaciones. */

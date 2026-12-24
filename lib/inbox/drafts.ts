@@ -219,6 +219,8 @@ export async function approveDraft(
 
   const state = { ...((d.state ?? {}) as ScratchState) };
   if (actions.some((a) => a.type === 'create')) clearBookingScratch(state);
+  // Si una persona reescribió el resumen, los botones ya no confirman lo que decía el original.
+  if (edited) state.confirmShown = undefined;
 
   // El mensaje ya salió. Primero se cierra el borrador, para que no pueda enviarse otra vez.
   await prisma.assistantDraft.update({ where: { id: d.id }, data: { status: 'SENT', ...(edited ? { sentBody: body } : {}) } });

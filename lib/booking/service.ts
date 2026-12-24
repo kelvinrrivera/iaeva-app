@@ -37,6 +37,8 @@ export interface BookingCommand {
   professionalId: string;
   serviceId: string;
   clientName: string;
+  /** La cita es para otra persona: no se renombra la ficha de quien escribe. */
+  keepClientName?: boolean;
   clientPhone: string;
   startTime: Date;
   /** Opcional. Repetirla devuelve la misma cita en lugar de crear otra. */
@@ -202,7 +204,7 @@ async function attemptBooking(
   // --- Cliente del tenant ---------------------------------------------------
   const client = await prisma.client.upsert({
     where: { shopId_phoneNumber: { shopId, phoneNumber: command.clientPhone } },
-    update: { name: command.clientName },
+    update: command.keepClientName ? {} : { name: command.clientName },
     create: { shopId, phoneNumber: command.clientPhone, name: command.clientName },
     select: { id: true },
   });

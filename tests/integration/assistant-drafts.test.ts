@@ -44,6 +44,7 @@ let prisma: PrismaClient;
 let disconnect: () => Promise<void>;
 let drafts: typeof import('@/lib/inbox/drafts');
 let processInboundMessage: typeof import('@/lib/whatsapp/inbound-processor')['processInboundMessage'];
+let confirmationKey: typeof import('@/lib/whatsapp/agent/tools')['confirmationKey'];
 let shopId: string; let otherShop: string; let pro: string; let srv: string;
 const PHONE = '34612345678';
 const ACTOR = 'user-recepcion';
@@ -65,6 +66,7 @@ beforeAll(async () => {
   ({ prisma, disconnect } = createTestPrismaClient(eph.url));
   h.db = prisma;
   drafts = await import('@/lib/inbox/drafts');
+  ({ confirmationKey } = await import('@/lib/whatsapp/agent/tools'));
   ({ processInboundMessage } = await import('@/lib/whatsapp/inbound-processor'));
 
   const s = await prisma.shop.create({
@@ -92,6 +94,10 @@ beforeEach(async () => {
   await prisma.appointment.deleteMany();
   await prisma.client.deleteMany();
   await prisma.whatsAppConversation.deleteMany();
+  // El paciente ya vio el resumen de esa cita en un mensaje anterior.
+  await prisma.whatsAppConversation.create({ data: {
+    shopId, phoneNumber: PHONE, stateJson: JSON.stringify({ collected: { confirmShown: confirmationKey(srv, pro, slot()) } }),
+  } });
   await prisma.shop.update({ where: { id: shopId }, data: { assistantSupervised: true } });
 });
 

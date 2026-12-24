@@ -49,11 +49,12 @@ beforeEach(async () => {
   vi.stubEnv('ANTHROPIC_API_KEY', 'clave-de-prueba');
   await prisma.appointment.deleteMany(); await prisma.chatHistory.deleteMany();
   await prisma.channelIncident.deleteMany(); await prisma.whatsAppConversation.deleteMany();
-  await prisma.whatsAppConversation.create({ data: { shopId, phoneNumber, stateJson: JSON.stringify({ collected: { serviceId: srv, serviceName: 'Revisión', serviceConfirmedByClient: true } }) } });
+  await prisma.whatsAppConversation.create({ data: { shopId, phoneNumber, stateJson: JSON.stringify({ collected: { serviceId: srv, serviceName: 'Revisión', serviceConfirmedByClient: true, confirmShown: `${srv}|${pro}|${at().toISOString()}` } }) } });
 });
 
+const at = () => { const d = new Date(Date.now() + 3 * 86_400_000); d.setUTCHours(10, 0, 0, 0); return d; };
 const book = async (tools: any) => {
-  const d = new Date(Date.now() + 3 * 86_400_000); d.setUTCHours(10, 0, 0, 0);
+  const d = at();
   return tools.create_appointment.execute({
     serviceId: srv, professionalId: pro, dateTime: d.toISOString().slice(0, 19), clientName: 'Ana Ruiz',
   });

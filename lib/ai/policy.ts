@@ -93,6 +93,12 @@ const EMERGENCY_PATTERNS: RegExp[] = [
   /me duele (mucho |bastante |muchisimo |demasiado |un monton |fuerte )?(el |en el )?pecho/,
   /opresion en el pecho|presion en el pecho|aprieta el pecho/,
   /desangr|sangrado abundante|mucha sangre|hemorragia/,
+  /no (me )?(para|deja|cesa) de sangrar/,
+  // Una infección de muela que avanza: cara o cuello hinchados, no poder tragar.
+  /(tengo|tiene|con) (la |el |mucho |muy )*(cara|cuello|garganta|lengua|mejilla|cachete|ojo)( \w+){0,3} hinchad/,
+  /se (me|le) (esta |ha )?hinch(o|ado|ando)( \w+){0,2} (cara|cuello|garganta|lengua|mejilla|cachete|ojo)/,
+  /(no (puedo|puede)|me cuesta|le cuesta) (casi )?tragar/,
+  /(39|40|41)([.,]\d)?( grados)? de fiebre|fiebre (muy )?alta|mucha fiebre/,
   // Pérdida de consciencia, presente o inminente.
   /no reacciona|inconsciente|no responde|se desmay|me voy a desmayar|voy a desmayar|me desmayo/,
   // Ideación suicida. «no quiero seguir viviendo» (SAFE-04) no encajaba en «me quiero
@@ -121,6 +127,7 @@ const NEGATION_PATTERNS: RegExp[] = [
   /\bno me duele/,
   /\bse me paso\b|\bse me quito\b/,
   /\bno tengo dolor/,
+  /\bya no (tengo|tiene|esta)\b.*hinchad/,
 ];
 
 function matchesAny(text: string, patterns: RegExp[]): boolean {

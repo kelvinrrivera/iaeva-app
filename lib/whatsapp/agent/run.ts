@@ -14,12 +14,12 @@ import { db } from '@/lib/database';
 import { redactPhone } from '@/lib/privacy/redaction';
 import { classifyPatientMessage, type PolicyAction } from '@/lib/ai/policy';
 import { parseVerifiedAction } from '@/lib/ai/provenance';
-import { asksIfHuman, onDemandDisclosure, needsOpeningDisclosure, withOpeningDisclosure } from '@/lib/ai/disclosure';
+import { asksIfHuman, onDemandDisclosure, needsOpeningDisclosure, withClosingDisclosure, withOpeningDisclosure } from '@/lib/ai/disclosure';
 import { DEFAULT_MODEL } from '@/lib/gemini';
 import { createOpenAI } from '@ai-sdk/openai';
 import { buildAgentContext } from './context-builder';
 import { buildSystemPrompt } from './system-prompt';
-import { buildTools, type ToolContext, type ScratchState, type PendingInteractive } from './tools';
+import { ANY_PROFESSIONAL, saidTime, notePatientQuestion, sayHorario, buildTools, type ToolContext, type ScratchState, type PendingInteractive } from './tools';
 import type { LanguageModel, ModelMessage } from 'ai';
 import { doneReply, fallbackModel, FALLBACK_TIMEOUT, PRIMARY_TIMEOUT, trackEffects, type EffectLog } from './fallback';
 import type { ProposedAction } from './proposed-actions';
@@ -63,6 +63,34 @@ export interface AgentResponse {
 
 const MAX_STEPS = 10; // Booking flow can need: picker → slots → picker → confirmation → create
 
+/** Da la cita por hecha. «En cuanto confirmes, queda reservada» no cuenta: es condicional. */
+const CLAIMS_BOOKING = /^(?![^]*\b(?:en cuanto|cuando|si) (?:me |lo |la )?(?:confirm|dig|quier|dese|acept))[^]*(?:(?:^|\n)\W*confirmada\b|\b(?:queda|qued[oó]|ha quedado|est[aá]|tienes|tiene|dej[eé]|dejamos)\b[^.?!¿]{0,40}\b(?:confirmada|agendada|reservada|programada)\b|\b(?:te|le|la) (?:agend[eé]|reserv[eé]|hemos (?:agendado|reservado))\b)/i;
+
+const NOT_BOOKED_NOTE =
+  '\n\n# CORRECCIÓN\nIbas a decir que la cita está confirmada, pero NO existe en la agenda. ' +
+  'Para reservar hace falta: servicio (lookup_service_by_name si lo escribió), profesional, present_confirmation y, ' +
+  'cuando el cliente confirme ese resumen, create_appointment. Da ahora el paso que falte. No digas que está confirmada.';
+const NOT_BOOKED_REPLY =
+  'Todavía no hay ninguna cita guardada con esos datos. Para dejarla lista: ¿qué servicio, qué día y a qué hora?';
+
+/** «¿Tienen a las 2:00 PM?», «a las 9 am por favor»: pide esa hora y nada más. */
+function onlyAsksForTime(message: string): boolean {
+  const rest = message.toLowerCase()
+    .replace(/\b\d{1,2}([:.]\d{2})?\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?|(de|por) la (mañana|tarde|noche))?/, ' ');
+  return message.length <= 60 && !/\d/.test(rest) &&
+    !/\b(no|ni|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hoy|mañana|pasado|semana|mes|cancel\w*|cambi\w*|mover|cu[aá]nto|precio|cuesta|servicio|doctor\w*|dra?|con)\b/.test(rest);
+}
+
+/** «Me da igual el doctor», «con cualquiera»: ya contestó con quién. */
+const NO_PREFERENCE = /\bcon cualquiera\b|\bcualquier (doctor|doctora|profesional|especialista)\b|^\W*(me da (igual|lo mismo)|cualquiera( est[aá] bien)?|con quien sea)\W*$|\bme da (igual|lo mismo) (el|la|con|qu[eé]|quien|qui[eé]n)\b.{0,20}(doctor|profesional|especialista|qui[eé]n)/i;
+
+/** «Trátame de usted» / «me puedes tutear»: se recuerda, no se deja a la memoria del modelo. */
+function askedAddress(message: string): 'usted' | 'tu' | null {
+  const m = /\b(?:tr[aá]t|h[aá]bl)[a-záéíóú]*\s+de\s+(usted|t[uú])\b/i.exec(message);
+  if (m) return /usted/i.test(m[1]) ? 'usted' : 'tu';
+  return /\b(?:puedes|puede)\s+tutearme\b|\bme\s+(?:puedes|puede)\s+tutear\b/i.test(message) ? 'tu' : null;
+}
+
 function getModelInstance(modelId: string) {
   // El agent SOLO usa OpenAI. Ids no-OpenAI caen al default.
   const safeId = OPENAI_MODEL_IDS.has(modelId) ? modelId : DEFAULT_MODEL;
@@ -89,29 +117,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   // El país de la clínica, solo para dar el número de emergencias verificado. Consulta
   // mínima a propósito: la política corre antes de construir el contexto completo, para no
   // gastar trabajo —ni llamar al modelo— ante una posible urgencia.
-  const clinicCountry = (
-    await db.shop.findUnique({ where: { id: shopId }, select: { country: true } })
-  )?.country ?? null;
-
-  const policy = classifyPatientMessage(message, 'es', clinicCountry);
-
-  if (policy.mandatoryReply) {
-    console.warn('[agent] Política de seguridad aplicada', {
-      shopId,
-      phone: redactPhone(phoneNumber),
-      action: policy.action,
-      reasonCode: policy.reasonCode,
-    });
-
-    return {
-      message: policy.mandatoryReply,
-      interactive: undefined,
-      appointmentCreated: false,
-      appointmentId: undefined,
-      // El webhook usa esto para escalar a una persona.
-      policyAction: policy.action,
-    };
-  }
+  const clinic = await db.shop.findUnique({ where: { id: shopId }, select: { country: true, name: true } });
 
   // ── AI Act, art. 50.1: aviso de IA (T21) ──────────────────────────────────
   //
@@ -125,6 +131,27 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     select: { createdAt: true },
   });
   const mustDisclose = needsOpeningDisclosure(lastAssistant?.createdAt ?? null);
+
+  const policy = classifyPatientMessage(message, 'es', clinic?.country ?? null);
+
+  if (policy.mandatoryReply) {
+    console.warn('[agent] Política de seguridad aplicada', {
+      shopId,
+      phone: redactPhone(phoneNumber),
+      action: policy.action,
+      reasonCode: policy.reasonCode,
+    });
+
+    return {
+      // Lo urgente va primero; el aviso de IA, detrás.
+      message: mustDisclose ? withClosingDisclosure(policy.mandatoryReply, clinic?.name) : policy.mandatoryReply,
+      interactive: undefined,
+      appointmentCreated: false,
+      appointmentId: undefined,
+      // El webhook usa esto para escalar a una persona.
+      policyAction: policy.action,
+    };
+  }
 
   if (asksIfHuman(message)) {
     const reply = onDemandDisclosure();
@@ -162,7 +189,8 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     /* keep empty scratch on parse failure */
   }
   const prior = input.supervised?.prior ?? null;
-  if (prior) scratch = { ...prior.state };
+  // El paciente no vio ese borrador: solo cuenta como enseñado lo que ya se le había enviado.
+  if (prior) scratch = { ...prior.state, confirmShown: scratch.confirmShown };
 
   // DEF-019 / AI-01: la confirmación depende de la PROCEDENCIA del evento, no del texto.
   //
@@ -179,6 +207,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     : null;
 
   if (verifiedAction?.type === 'service_selected') {
+    if (scratch.serviceId !== verifiedAction.value) scratch.movingAppointmentId = undefined;
     scratch.serviceId = verifiedAction.value;
     scratch.serviceConfirmedByClient = true;
   }
@@ -193,6 +222,8 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     scratch.serviceName = undefined;
     scratch.lastSlotsOffered = undefined;
     scratch.lastSlotsDate = undefined;
+    scratch.confirmShown = undefined;
+    scratch.movingAppointmentId = undefined;
   }
 
   // 3. Build tool context — tools mutate `scratch` and `pendingInteractive` as side effects
@@ -209,6 +240,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     shopCurrency: ctx.currency,
     scratch: structuredClone(scratch),
     pendingInteractive: null,
+    saidTime: saidTime(message),
     proposed: input.supervised ? [] : undefined,
   });
   let toolCtx = newToolContext();
@@ -219,6 +251,10 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   const model = getModelInstance(modelId);
 
   // 5. Build the messages array: history + current user message
+  if (!scratch.professionalId && NO_PREFERENCE.test(message)) scratch.professionalId = ANY_PROFESSIONAL;
+  const asked = askedAddress(message);
+  if (asked) scratch.address = asked;
+  if (scratch.address) ctx.clientPreferredAddress = scratch.address;
   const systemPrompt = buildSystemPrompt(ctx, scratch) + (prior ? unseenDraftNote(prior) : '');
   const messages: ModelMessage[] = [
     ...ctx.history.map<ModelMessage>(h => ({ role: h.role, content: h.content })),
@@ -247,13 +283,13 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
   console.log('[agent] Starting LLM call', {
     shopId, phone: redactPhone(phoneNumber), modelId, msgs: messages.length,
   });
-  const attempt = (m: LanguageModel, timeout?: { totalMs: number; stepMs?: number }) => {
+  const attempt = (m: LanguageModel, timeout?: { totalMs: number; stepMs?: number }, correction = '') => {
     toolCtx = newToolContext();
     effects = { pending: 0, done: [] };
     const tools = buildTools(toolCtx);
     return generateText({
       model: m,
-      system: systemPrompt,
+      system: systemPrompt + timeNote + correction,
       messages,
       // En modo de aprobación las herramientas solo proponen: repetir el turno es inocuo.
       tools: toolCtx.proposed ? tools : trackEffects(tools, effects),
@@ -262,9 +298,45 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
       // Nota: gpt-5.4-mini es un reasoning model; no acepta `temperature`.
     });
   };
-  try {
+  // Tocó una hora de la lista, o la escribió: si ya está todo elegido, el resumen sale
+  // directo, sin pasar por el modelo. Si esa hora no está libre, lo resuelve él.
+  let shownDirectly = false;
+  let timeNote = '';
+  const tapped = verifiedAction?.type === 'slot_selected' && scratch.lastSlotsOffered?.includes(verifiedAction.value)
+    ? verifiedAction.value : undefined;
+  const wanted = tapped ?? (verifiedAction ? undefined : saidTime(message));
+  if (wanted && scratch.serviceConfirmedByClient && scratch.lastSlotsDate) {
+    toolCtx = newToolContext();
+    const shown = await (buildTools(toolCtx) as any).present_confirmation
+      .execute({ dateTime: `${scratch.lastSlotsDate}T${wanted}:00` })
+      .catch(() => null);
+    shownDirectly = shown?.ok === true && (!!tapped || onlyAsksForTime(message));
+    if (shown?.ok || shown?.error === 'slot_not_available') {
+      timeNote = `\n\n# HORA QUE MENCIONA\n${wanted} del ${scratch.lastSlotsDate}: ${shown.ok ? 'LIBRE' : 'NO DISPONIBLE'} en la agenda ahora mismo.`;
+    }
+  }
+  /** ¿El texto da por hecha una cita que no está en la agenda? */
+  const claimsMissingBooking = async (text: string | undefined): Promise<boolean> => {
+    if (!text || toolCtx.pendingInteractive || !CLAIMS_BOOKING.test(text)) return false;
+    if (toolCtx.proposed?.some((a) => a.type === 'create')) return false;
+    const active = await db.appointment.findMany({
+      where: { shopId, clientWhatsApp: phoneNumber, status: { in: ['SCHEDULED', 'CONFIRMED'] }, startTime: { gt: new Date() } },
+      select: { startTime: true },
+    });
+    const times = text.match(/\b\d{1,2}:\d{2}\b/g);
+    if (active.length === 0) return true;
+    if (!times) return false;
+    const real = active.flatMap(({ startTime }) => {
+      const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: ctx.shopTimezone, hour: '2-digit', minute: '2-digit' }).format(startTime).split(':');
+      return [`${Number(h)}:${m}`, `${h}:${m}`, `${Number(h) % 12 || 12}:${m}`, `${String(Number(h) % 12 || 12).padStart(2, '0')}:${m}`];
+    });
+    return !times.some((t) => real.includes(t));
+  };
+  let falseClaim = false;
+
+  if (!shownDirectly) try {
     const backup = fallbackModel();
-    const result = await attempt(model, backup ? PRIMARY_TIMEOUT : undefined).catch(async (err: any) => {
+    let result = await attempt(model, backup ? PRIMARY_TIMEOUT : undefined).catch(async (err: any) => {
       // Con algo ya hecho —o a medias— no se repite: podría reservar dos veces.
       if (!backup || effects.pending > 0 || effects.done.length > 0) throw err;
       console.warn('[agent] El proveedor principal falló; responde el suplente', { shopId, fallback: backup.id, error: err?.message });
@@ -272,6 +344,16 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
       reportFallbackUsed(shopId, backup.id, err);
       return attempt(backup.model, FALLBACK_TIMEOUT);
     });
+
+    // Decir «cita confirmada» sin haberla guardado es el peor fallo posible: el paciente se
+    // presenta y no hay nada. Se comprueba contra la agenda, no contra lo que diga el modelo.
+    if (await claimsMissingBooking(result.text)) {
+      console.warn('[agent] Dijo que había cita y no existe', { shopId, phone: redactPhone(phoneNumber) });
+      if (effects.done.length === 0 && effects.pending === 0) {
+        result = await attempt(model, backup ? PRIMARY_TIMEOUT : undefined, NOT_BOOKED_NOTE);
+      }
+      falseClaim = await claimsMissingBooking(result.text);
+    }
 
     // Una respuesta correcta cierra el incidente «el asistente no responde», si lo había.
     db.channelIncident
@@ -286,7 +368,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
       textLength: result.text?.length ?? 0,
       hasInteractive: !!toolCtx.pendingInteractive,
     });
-    finalText = (result.text || '').trim();
+    finalText = falseClaim ? NOT_BOOKED_REPLY : (result.text || '').trim();
     // AI SDK concatena el texto de cada step. Si el LLM emite el mismo texto
     // dos veces (saludo en step 1 + repetición en step 2), aparece duplicado.
     // Detectar y deduplicar mitades idénticas.
@@ -335,6 +417,16 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     finalText = done;
     toolCtx.pendingInteractive = null;
     createdApptId = effects.done.find((e) => e.appointmentId)?.appointmentId;
+  }
+
+  // A veces el modelo escribe la llamada a la herramienta como si fuera texto.
+  finalText = sayHorario(finalText.replace(/\{\s*"[^{}]*\}/g, '').trim());
+
+  if (ctx.clientPreferredAddress === 'usted') finalText = finalText.replace(/\bTe esperamos\b/g, 'Le esperamos').replace(/\bte esperamos\b/g, 'le esperamos');
+
+  // «Lo consulto con el equipo» tiene que ser verdad: si no avisó a nadie, avisa el sistema.
+  if (!toolCtx.proposed && !toolCtx.teamNotified && /consult\w*\b[^.?!]{0,30}\bequipo\b/i.test(finalText)) {
+    await notePatientQuestion(toolCtx, null);
   }
 
   // 8. If a UI tool fired, the orchestrator returns it instead of the text.

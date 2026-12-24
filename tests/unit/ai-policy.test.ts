@@ -200,3 +200,17 @@ describe('T21 — el número de emergencias sale del directorio, no del modelo',
     expect(d.mandatoryReply).toBeTruthy();
   });
 });
+
+// Sacado de la simulación con pacientes: dependía de que el modelo lo reconociera.
+describe('infección o sangrado que avanza: tampoco lo decide el modelo', () => {
+  it.each([
+    'Buenas, tengo la cara hinchada desde ayer y me cuesta tragar, me dan cita la otra semana?',
+    'se me hinchó el cuello', 'no puedo tragar ni la saliva', 'la muela no para de sangrar',
+    'no deja de sangrarme', 'tengo la lengua muy hinchada', 'el niño tiene 40 de fiebre', 'tengo mucha fiebre y un flemón',
+  ])('%s', (t) => expect(decide(t).action).toBe('emergency_signpost'));
+
+  it.each([
+    '¿el botox hincha la cara?', 'ya no tengo la cara hinchada, quiero mi revisión', 'quiero una limpieza a las 4',
+    'la inflamación de encías la tratan ahí?',
+  ])('no alarma con: %s', (t) => expect(decide(t).action).not.toBe('emergency_signpost'));
+});

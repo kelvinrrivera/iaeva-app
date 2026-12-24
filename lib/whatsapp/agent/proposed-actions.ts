@@ -11,7 +11,7 @@ import type { ScratchState } from './tools';
 
 /** `label` es lo que lee quien aprueba. */
 export type ProposedAction = { label: string } & (
-  | { type: 'create'; serviceId: string; professionalId: string; startTime: string; clientName: string }
+  | { type: 'create'; serviceId: string; professionalId: string; startTime: string; clientName: string; forSomeoneElse?: boolean }
   | { type: 'cancel'; appointmentId: string }
   | { type: 'advance'; appointmentId: string; optIn: boolean }
 );
@@ -25,11 +25,16 @@ export function propose(list: ProposedAction[], action: ProposedAction): void {
 export function clearBookingScratch(s: ScratchState): void {
   s.lastSlotsOffered = undefined;
   s.lastSlotsDate = undefined;
+  s.lastSlotsRanges = undefined;
   s.serviceConfirmedByClient = false;
   s.serviceId = undefined;
   s.serviceName = undefined;
   s.serviceDuration = undefined;
   s.servicePriceMinor = undefined;
+  s.professionalId = undefined;
+  s.professionalName = undefined;
+  s.confirmShown = undefined;
+  s.movingAppointmentId = undefined;
 }
 
 type Patient = { shopId: string; phone: string };
@@ -85,7 +90,7 @@ export async function applyProposedActions(
     if (startTime <= new Date()) return 'Esa hora ya pasó.';
     const booking = await createBooking(prisma, { shopId }, {
       professionalId: a.professionalId, serviceId: a.serviceId,
-      clientName: a.clientName, clientPhone: phone, startTime, source: 'whatsapp', idempotencyKey,
+      clientName: a.clientName, clientPhone: phone, startTime, source: 'whatsapp', idempotencyKey, keepClientName: a.forSomeoneElse,
     });
     if (!booking.ok) return BOOKING_FAILURE[booking.code];
     if (!booking.reused) {

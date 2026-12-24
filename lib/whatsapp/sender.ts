@@ -6,6 +6,7 @@
  *
  * Meta Documentation: https://developers.facebook.com/docs/whatsapp/cloud-api/messages/send
  */
+import { fictionalSend } from '@/lib/whatsapp/fictional';
 import { db } from '@/lib/database';
 import { redactPhone } from '@/lib/privacy/redaction';
 import { decryptShopSecrets } from '@/lib/security/shop-secrets';
@@ -75,6 +76,9 @@ export async function sendWhatsAppMessage(params: SendWhatsAppMessageParams): Pr
       contentSid,
       contentVariables,
     } = params;
+
+    const demo = fictionalSend(to, { kind: 'text', bodyText: message });
+    if (demo) return demo;
 
     let provider = 'TWILIO';
     let twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
@@ -297,6 +301,9 @@ export async function sendWhatsAppTemplate({
   error?: string;
 }> {
   try {
+    const demo = fictionalSend(to, { kind: 'template', templateName, parameters });
+    if (demo) return demo;
+
     let provider = 'TWILIO';
     let twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
     let twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
@@ -439,6 +446,10 @@ export async function sendWhatsAppAuthCode({
   language?: string;
 }): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
+    // Sin el código en el aviso: nadie va a recibirlo.
+    const demo = fictionalSend(to, { kind: 'auth' });
+    if (demo) return demo;
+
     const shop = await db.shop.findUnique({
       where: { id: shopId },
       select: {
@@ -755,6 +766,9 @@ export async function sendInteractiveButtons(params: {
     return { success: false, error: 'sendInteractiveButtons requires 1-3 buttons' };
   }
 
+  const demo = fictionalSend(to, { kind: 'buttons', bodyText, buttons });
+  if (demo) return demo;
+
   const shop = await db.shop.findUnique({
     where: { id: shopId },
     select: {
@@ -831,6 +845,9 @@ export async function sendInteractiveList(params: {
   if (totalRows === 0 || totalRows > 10) {
     return { success: false, error: 'sendInteractiveList requires 1-10 total rows' };
   }
+
+  const demo = fictionalSend(to, { kind: 'list', bodyText, sections });
+  if (demo) return demo;
 
   const shop = await db.shop.findUnique({
     where: { id: shopId },
@@ -909,6 +926,9 @@ export async function sendLocation(params: {
   address?: string;
 }): Promise<{ success: boolean; messageId?: string; error?: string }> {
   const { to, shopId, latitude, longitude, name, address } = params;
+
+  const demo = fictionalSend(to, { kind: 'location', bodyText: [name, address].filter(Boolean).join('\n') });
+  if (demo) return demo;
 
   const shop = await db.shop.findUnique({
     where: { id: shopId },
