@@ -13,6 +13,8 @@
 
 import { Bot, User, UserCircle2, Info, Check, CheckCheck, AlertCircle, HelpCircle } from 'lucide-react';
 import type { InboxMessageView } from '@/lib/inbox/types';
+import { attachmentLabel } from '@/lib/whatsapp/inbound-attachment';
+import Attachment from './Attachment';
 
 interface Props {
   message: InboxMessageView;
@@ -72,11 +74,14 @@ export default function MessageBubble({ message, authorName, locale = 'es' }: Pr
               : 'bg-white border border-gray-200 text-gray-900 rounded-bl-sm'
           }`}
         >
-          {message.body ?? (
-            <span className="italic opacity-70">
-              {message.hasMedia ? `Adjunto (${message.mediaType ?? 'archivo'})` : 'Sin contenido'}
-            </span>
+          {message.hasMedia && (
+            <Attachment
+              src={`/api/inbox/conversations/${encodeURIComponent(message.conversationId)}/messages/${encodeURIComponent(message.id)}/media`}
+              mimeType={message.mediaType}
+              label={attachmentLabel(message.mediaType)}
+            />
           )}
+          {message.body ?? (!message.hasMedia && <span className="italic opacity-70">Sin contenido</span>)}
         </div>
 
         <span className="flex items-center gap-1 text-[11px] text-gray-400 mt-0.5 px-1">

@@ -106,8 +106,29 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Not a WhatsApp event' }, { status: 404 });
     }
 
-    const entry = body.entry?.[0];
-    const change = entry?.changes?.[0];
+    // Meta puede agrupar varios eventos en una entrega. Antes solo se leía el primero y el
+    // resto se perdía sin rastro.
+    const changes: Array<{ entry: any; change: any }> = (body.entry ?? []).flatMap((entry: any) =>
+      (entry?.changes ?? []).map((change: any) => ({ entry, change })));
+
+    let response: NextResponse | null = null;
+    for (const { entry, change } of changes) {
+      const res = await handleChange(entry, change);
+      // La peor respuesta manda: un fallo tiene que llegar a Meta para que reintente.
+      if (!response || res.status > response.status) response = res;
+    }
+    return response ?? NextResponse.json({ success: true });
+
+  } catch (error: any) {
+    log.error('[Meta] Unhandled webhook error', { error: error?.message, stack: error?.stack?.substring(0, 300) });
+    return NextResponse.json(
+      { error: 'Webhook processing failed' },
+      { status: 500 }
+    );
+  }
+}
+
+async function handleChange(entry: any, change: any): Promise<NextResponse> {
     const value = change?.value;
 
     // 1. Empty payload — nothing to do
@@ -147,18 +168,16 @@ export async function POST(request: NextRequest) {
 
     // 5. Inbound client messages
     if (change.field === 'messages' && Array.isArray(value.messages)) {
-      return await handleIncoming(value);
+      let response: NextResponse = NextResponse.json({ success: true });
+      for (const message of value.messages) {
+        // Cada mensaje viaja solo: se deduplica, se guarda y se recupera por separado.
+        const contacts = (value.contacts ?? []).filter((c: any) => !c?.wa_id || c.wa_id === message?.from);
+        response = await handleIncoming({ ...value, contacts, messages: [message] });
+      }
+      return response;
     }
 
     return NextResponse.json({ success: true });
-
-  } catch (error: any) {
-    log.error('[Meta] Unhandled webhook error', { error: error?.message, stack: error?.stack?.substring(0, 300) });
-    return NextResponse.json(
-      { error: 'Webhook processing failed' },
-      { status: 500 }
-    );
-  }
 }
 
 /**

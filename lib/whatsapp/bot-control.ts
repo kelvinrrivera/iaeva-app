@@ -217,16 +217,30 @@ export async function returnControlToBot(shopId: string, phoneNumber: string): P
     });
 }
 
-const HUMAN_REQUEST_KEYWORDS = [
-    'humano', 'humana', 'persona', 'agente', 'asesor', 'asesora',
-    'hablar con alguien', 'hablar con un humano', 'hablar con una persona',
-    'pasame con', 'pásame con', 'comuníqueme con', 'comuniqueme con',
-    'no es un bot', 'eres un bot', 'eres un robot',
+/**
+ * Petición explícita de hablar con una persona.
+ *
+ * Antes bastaba con que el texto contuviera «persona» o «agente»: «la cita es para otra
+ * persona» dejaba al paciente sin asistente durante 24 horas. Ahora hace falta pedirlo. Lo
+ * que no encaje aquí lo sigue pudiendo derivar el asistente con `escalate_to_human`.
+ *
+ * «¿Eres un bot?» no está: esa pregunta tiene una respuesta obligatoria (`asksIfHuman`) que
+ * escalar impedía dar.
+ */
+const SOMEONE = '(?:una? |el |la |algun |alguna )?(?:persona(?: (?:real|de verdad|humana))?|humano|humana|ser humano|agente|asesora?|operadora?|recepcionista|recepcion|alguien)';
+const HUMAN_REQUEST = [
+  new RegExp(`\\b(?:hablar|hablo|hable|comunicarme|contactar) con ${SOMEONE}\\b`),
+  new RegExp(`\\b(?:pasame|paseme|pasenme|ponme|pongame|comunicame|comuniqueme|transfiereme) (?:a |con )`),
+  new RegExp(`\\b(?:quiero|quisiera|necesito|prefiero|dame|deme) (?:a |con )?${SOMEONE}\\b(?! (?:para|que sepa))`),
+  new RegExp(`\\b(?:atienda|atender|atiende|conteste|contestar|responda|llame|llamar) ${SOMEONE}\\b`),
+  /^\W*(?:una )?(?:persona|humano|humana|agente|asesora?)(?: (?:real|por favor|porfa))*\W*$/,
+  /\b(?:speak|talk) (?:to|with) (?:a |an |some)?(?:real )?(?:person|human|one|agent|someone)\b/,
+  /\bno quiero (?:hablar con )?(?:un |una )?(?:bot|robot|maquina)\b/,
 ];
 
 export function detectsHumanRequest(text: string): boolean {
-    const lower = text.toLowerCase();
-    return HUMAN_REQUEST_KEYWORDS.some(k => lower.includes(k));
+    const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return HUMAN_REQUEST.some((p) => p.test(t));
 }
 
 // NOTE: las detecciones por keywords/regex de "frustración" y "petición de

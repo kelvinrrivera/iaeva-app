@@ -46,7 +46,7 @@ export default function HandoffBar({
 
   const mine = !!me && state.assigneeId === me;
   const other = !!state.assigneeId && !mine;
-  const waiting = !state.assigneeId && state.controlMode === 'BOT_PAUSED';
+  const waiting = !state.assigneeId && state.controlMode !== 'BOT';
   const destinos = state.team.filter((t) => t.id !== state.assigneeId);
 
   const btn = 'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50';

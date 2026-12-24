@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
                 const transcribed = await transcribeTwilioVoiceNote(mediaUrl0);
                 if (transcribed) {
                     bodyStr = transcribed;
-                    log.info('[Twilio] Voice note transcribed', { preview: bodyStr.substring(0, 80) });
+                    log.info('[Twilio] Voice note transcribed', { chars: bodyStr.length });
                 }
             } catch (transcribeErr: any) {
                 log.error('[Twilio] Voice transcription failed', { error: transcribeErr?.message });

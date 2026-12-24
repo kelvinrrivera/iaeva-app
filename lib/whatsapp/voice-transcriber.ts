@@ -8,7 +8,9 @@
  */
 
 import { createClient } from '@deepgram/sdk';
-import { GRAPH_BASE } from '@/lib/whatsapp/meta-graph';
+import { createOpenAI } from '@ai-sdk/openai';
+import { experimental_transcribe as transcribe } from 'ai';
+import { openMetaMedia } from '@/lib/whatsapp/meta-media';
 import { MAX_AUDIO_BYTES, transcriptionLanguage } from '@/lib/audio/policy';
 import { redactText } from '@/lib/privacy/redaction';
 
@@ -18,12 +20,6 @@ const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
 const TWILIO_ALLOWED_HOSTS = [
   'media.twiliocdn.com',
   'api.twilio.com',
-];
-
-/** Allowed hostnames for Meta media downloads */
-const META_ALLOWED_HOSTS = [
-  'lookaside.fbsbx.com',
-  'scontent.whatsapp.net',
 ];
 
 /**
@@ -40,61 +36,19 @@ function validateMediaUrl(url: string, allowedHosts: string[]): boolean {
 }
 
 /**
- * Download audio from Meta WhatsApp Cloud API
+ * Descarga una nota de voz de Meta con las credenciales de la clínica.
  *
- * Meta requires two steps:
- * 1. GET /v21.0/{mediaId} → returns a temporary download URL
- * 2. GET that URL with Bearer token → returns the audio bytes
+ * Antes usaba siempre el token global: las notas de voz de una clínica conectada con su
+ * propia cuenta no se podían descargar.
  */
-export async function downloadMetaAudio(mediaId: string): Promise<Buffer> {
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-  if (!accessToken) throw new Error('WHATSAPP_ACCESS_TOKEN not set');
-
-  // Step 1: Get the temporary download URL
-  const metaRes = await fetch(`${GRAPH_BASE}/${mediaId}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    signal: AbortSignal.timeout(15000),
-  });
-
-  if (!metaRes.ok) {
-    const err = await metaRes.text();
-    throw new Error(`Meta media lookup failed: ${err}`);
-  }
-
-  const { url } = await metaRes.json();
-
-  // Step 2: Validate the download URL to prevent SSRF
-  if (!validateMediaUrl(url, META_ALLOWED_HOSTS)) {
-    throw new Error(`Meta returned untrusted media URL: ${new URL(url).hostname}`);
-  }
-
-  // Step 3: Download the actual audio file
-  const audioRes = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    signal: AbortSignal.timeout(30000),
-  });
-
-  if (!audioRes.ok) {
-    throw new Error(`Meta audio download failed: ${audioRes.status}`);
-  }
-
-  // T26: se comprueba el tamaño ANTES de materializar el cuerpo.
-  //
-  // `arrayBuffer()` carga todo en memoria. Sin tope, un audio de 200 MB —enviado a
-  // propósito o por error— consume la memoria del proceso que atiende a todas las
-  // clínicas. La cabecera puede mentir, así que después se vuelve a comprobar el tamaño
-  // real.
-  const declaredLength = Number(audioRes.headers.get('content-length') ?? 0);
-  if (declaredLength > MAX_AUDIO_BYTES) {
-    throw new Error(`Audio demasiado grande: ${declaredLength} bytes`);
-  }
-
-  const arrayBuffer = await audioRes.arrayBuffer();
-
+export async function downloadMetaAudio(mediaId: string, shopId: string): Promise<Buffer> {
+  // El tope se comprueba antes de materializar el cuerpo y otra vez con el tamaño real: la
+  // cabecera puede mentir, y un audio enorme agotaría la memoria de todas las clínicas.
+  const res = await openMetaMedia(mediaId, shopId, MAX_AUDIO_BYTES);
+  const arrayBuffer = await res.arrayBuffer();
   if (arrayBuffer.byteLength > MAX_AUDIO_BYTES) {
     throw new Error(`Audio demasiado grande: ${arrayBuffer.byteLength} bytes`);
   }
-
   return Buffer.from(arrayBuffer);
 }
 
@@ -146,10 +100,9 @@ export async function transcribeAudio(
    */
   clinicLocales?: string[] | null,
 ): Promise<string | null> {
-  if (!DEEPGRAM_API_KEY) {
-    console.error('[Voice Transcriber] DEEPGRAM_API_KEY not set');
-    return null;
-  }
+  // Deepgram es opcional. Sin su clave, las notas de voz se quedaban sin transcribir y el
+  // paciente sin respuesta; OpenAI ya es el proveedor del asistente.
+  if (!DEEPGRAM_API_KEY) return transcribeWithOpenAI(audioBuffer, clinicLocales);
 
   try {
     const deepgram = createClient(DEEPGRAM_API_KEY);
@@ -197,12 +150,39 @@ export async function transcribeAudio(
   }
 }
 
+/** Transcripción con OpenAI. */
+async function transcribeWithOpenAI(audio: Buffer, clinicLocales?: string[] | null): Promise<string | null> {
+  if (!process.env.OPENAI_API_KEY) {
+    console.error('[Voice Transcriber] Sin proveedor de transcripción configurado');
+    return null;
+  }
+  try {
+    const language = transcriptionLanguage(clinicLocales);
+    const { text } = await transcribe({
+      model: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).transcription('gpt-4o-mini-transcribe'),
+      audio,
+      // `null` = detección automática. Solo el idioma, sin región: `es-DO` no es válido.
+      ...(language ? { providerOptions: { openai: { language: language.split('-')[0] } } } : {}),
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(25_000),
+    });
+    const transcript = text?.trim();
+    if (!transcript) return null;
+    console.log('[Voice Transcriber] Transcribed:', redactText(transcript));
+    return transcript;
+  } catch (error: any) {
+    // Solo el mensaje: el error del SDK incluye la petición.
+    console.error('[Voice Transcriber] Fallo de OpenAI:', error?.message);
+    return null;
+  }
+}
+
 /**
  * Full pipeline: download Meta audio + transcribe
  */
-export async function transcribeMetaVoiceNote(mediaId: string): Promise<string | null> {
+export async function transcribeMetaVoiceNote(mediaId: string, shopId: string): Promise<string | null> {
   try {
-    const audioBuffer = await downloadMetaAudio(mediaId);
+    const audioBuffer = await downloadMetaAudio(mediaId, shopId);
     return await transcribeAudio(audioBuffer, 'audio/ogg');
   } catch (error) {
     console.error('[Voice Transcriber] Meta voice note pipeline error:', error);

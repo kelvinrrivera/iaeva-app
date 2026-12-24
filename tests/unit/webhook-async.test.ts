@@ -92,6 +92,24 @@ describe('webhook — respuesta inmediata (M6)', () => {
   });
 });
 
+describe('webhook — varios mensajes en una entrega', () => {
+  it('atiende todos, no solo el primero', async () => {
+    pending.length = 0;
+    processInboundMessage.mockReset().mockResolvedValue('sent');
+    checkRateLimit.mockReset().mockResolvedValue({ success: true, remaining: 1 });
+    recordInboundEvent.mockReset().mockImplementation(async (_db: any, e: any) => ({ duplicate: false, id: e.eventId }));
+    const change = (from: string, ...ids: string[]) => ({ field: 'messages', value: {
+      metadata: { phone_number_id: 'P1' }, contacts: [{ wa_id: from, profile: { name: from } }],
+      messages: ids.map((id) => ({ from, id, type: 'text', text: { body: id } })),
+    } });
+    await POST(req({ object: 'whatsapp_business_account', entry: [
+      { changes: [change('1', 'a', 'b'), change('2', 'c')] }, { changes: [change('3', 'd')] },
+    ] }));
+    for (const p of pending) await p();
+    expect(processInboundMessage.mock.calls.map(([v]: any) => v.messages.map((m: any) => m.id))).toEqual([['a'], ['b'], ['c'], ['d']]);
+  });
+});
+
 describe('webhook — límite de peticiones (M11)', () => {
   beforeEach(() => {
     pending.length = 0;

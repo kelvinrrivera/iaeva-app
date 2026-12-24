@@ -8,6 +8,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { phoneLookupVariants } from '@/lib/phone';
+import { attachmentLabel } from '@/lib/whatsapp/inbound-attachment';
 import {
   type ConversationFilter,
   type ConversationListItem,
@@ -49,8 +50,12 @@ export async function listConversations(
       break;
     case 'waiting_human':
       // Pedida y sin responsable: es la cola que hay que vaciar.
-      where.controlMode = 'BOT_PAUSED';
+      // `markHumanTakeover` guarda HUMAN sin responsable; antes se buscaba BOT_PAUSED, que
+      // nadie escribe, y esta cola salía siempre vacía. Si alguien contestó desde el móvil
+      // de la clínica tampoco hay responsable, pero el paciente ya no espera.
+      where.controlMode = { in: ['HUMAN', 'BOT_PAUSED'] };
       where.humanTakerId = null;
+      where.AND = [{ OR: [{ takeoverReason: null }, { takeoverReason: { not: 'manual_reply' } }] }];
       break;
     case 'mine':
       where.humanTakerId = ctx.userId;
@@ -111,7 +116,7 @@ export async function listConversations(
       where: { shopId: ctx.shopId, conversationId: { in: ids } },
       orderBy: { createdAt: 'desc' },
       distinct: ['conversationId'],
-      select: { conversationId: true, body: true, actorKind: true },
+      select: { conversationId: true, body: true, actorKind: true, mediaRef: true, mediaType: true },
     }),
     // El paciente puede estar guardado con otro formato («809-555-0100») que el número
     // con el que escribe por WhatsApp («18095550100»): se busca por todas las variantes.
@@ -181,7 +186,9 @@ export async function listConversations(
       humanTakerId: c.humanTakerId,
       lastActivityAt: c.lastActivityAt.toISOString(),
       unreadCount: unread,
-      preview: ultimo?.body ? truncate(ultimo.body, PREVIEW_LENGTH) : null,
+      preview: ultimo?.body
+        ? truncate(ultimo.body, PREVIEW_LENGTH)
+        : ultimo?.mediaRef ? attachmentLabel(ultimo.mediaType) : null,
       hasDraft: conBorrador.has(c.id),
     };
   });

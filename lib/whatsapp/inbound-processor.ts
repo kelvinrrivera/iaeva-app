@@ -15,10 +15,15 @@ import { db } from '@/lib/database';
 import { handleMessage } from '@/lib/whatsapp/chatbot-handler';
 import { transcribeMetaVoiceNote } from '@/lib/whatsapp/voice-transcriber';
 import { requiresWrittenConfirmation, confirmationPrompt } from '@/lib/audio/policy';
+import { classifyPatientMessage } from '@/lib/ai/policy';
+import { withOpeningDisclosure, needsOpeningDisclosure, mentionsAi } from '@/lib/ai/disclosure';
+import { attachmentNote, attachmentReply, readAttachment } from '@/lib/whatsapp/inbound-attachment';
 import { log } from '@/lib/logger';
 
 export type InboundOutcome =
   | 'no_text'
+  /** Foto, documento, audio ininteligible…: guardado en la bandeja para una persona. */
+  | 'attachment'
   | 'awaiting_voice_confirmation'
   | 'escalated'
   | 'silenced'
@@ -151,7 +156,7 @@ export async function processInboundMessage(
   if (!messageText && message.type === 'audio' && message.audio?.id) {
     try {
       log.info('[Meta] Voice note received — transcribing', { from: maskPhone(from) });
-      messageText = await transcribeMetaVoiceNote(message.audio.id);
+      messageText = await transcribeMetaVoiceNote(message.audio.id, shopId);
       if (messageText) {
         // DEF-035: aquí se registraban 80 caracteres de la transcripción. Es el mismo
         // defecto que DEF-006 corrigió en el transcriptor, reaparecido en el webhook: una
@@ -162,7 +167,13 @@ export async function processInboundMessage(
         // T26: los datos cuya mala transcripción cambia la acción se confirman por
         // escrito. «No canceles mi cita» mal entendido se convierte en «cancela mi cita»,
         // y el resultado suena perfectamente correcto.
-        if (requiresWrittenConfirmation({ text: messageText, confidence: null })) {
+        //
+        // Una posible urgencia no espera: pedir «¿es correcto?» a quien dice que no puede
+        // respirar retrasa el aviso. La política responde con un texto fijo y no toca la agenda.
+        if (
+          !classifyPatientMessage(messageText).mandatoryReply &&
+          requiresWrittenConfirmation({ text: messageText, confidence: null })
+        ) {
           voiceNeedsConfirmation = true;
         }
       }
@@ -173,7 +184,12 @@ export async function processInboundMessage(
 
   log.info('[Meta] Received message', { from: maskPhone(from), type: message.type });
 
-  if (!messageText) {
+  // El texto que acompaña a una foto es un mensaje como cualquier otro.
+  const attachment = readAttachment(message);
+  if (!messageText && attachment?.caption) messageText = attachment.caption;
+
+  // Ni texto ni adjunto: una reacción o un aviso de WhatsApp. No hay nada que atender.
+  if (!messageText && !attachment) {
     return 'no_text';
   }
 
@@ -184,25 +200,10 @@ export async function processInboundMessage(
     include: { memberships: true },
   });
 
-  // T26: una nota de voz con datos críticos se confirma ANTES de llegar al agente.
-  //
-  // Se responde repitiendo lo transcrito y se corta aquí: el agente no ve el mensaje, así
-  // que no puede reservar ni cancelar sobre una transcripción dudosa. La respuesta del
-  // paciente entra como texto normal en el siguiente turno, que es la vía fiable.
   // Sin suscripción válida no se responde nada por iniciativa propia (lib/billing/access.ts).
   // La baja de mensajes y las respuestas a confirmaciones ya enviadas sí se procesan: son
   // derechos del paciente y citas que existen.
   const serviced = hasServiceAccess(shop);
-
-  if (voiceNeedsConfirmation && serviced) {
-    const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
-    await sendWhatsAppMessage({
-      to: from,
-      message: confirmationPrompt(messageText),
-      shopId: shop.id,
-    });
-    return 'awaiting_voice_confirmation';
-  }
 
   log.info('[Meta] Processing for shop', { shopId: shop.id, from: maskPhone(from) });
 
@@ -215,20 +216,6 @@ export async function processInboundMessage(
 
   const { shouldBotRespond, markHumanTakeover, detectsHumanRequest } = await import('@/lib/whatsapp/bot-control');
 
-  // (a) Client explicitly asks for a human
-  if (detectsHumanRequest(messageText)) {
-    await markHumanTakeover(shop.id, from, 'client_request').catch(() => null);
-    const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
-    await sendWhatsAppMessage({
-      to: from,
-      message: 'Te paso con una persona del equipo. En cuanto estén disponibles te responden por aquí.',
-      shopId: shop.id,
-    });
-    log.info('[Meta] Human-request detected — escalated', { shopId: shop.id });
-    return 'escalated';
-  }
-
-  // (b) Schedule + active human takeover gate
   // El primer mensaje de un paciente nuevo también va a la bandeja: si la conversación
   // aún no existe se crea aquí (antes la creaba el agente después de responder, y ese
   // primer mensaje —el más importante para recepción— nunca aparecía).
@@ -273,13 +260,107 @@ export async function processInboundMessage(
       shopId: shop.id,
       conversationId: conversation.id,
       providerMessageId: message.id ?? null,
-      body: messageText,
+      body: messageText ?? attachment?.placeholder ?? null,
+      mediaRef: attachment?.mediaId ?? null,
+      mediaType: attachment?.mimeType ?? null,
     }).catch((e) => {
       // Nunca bloquea la atención: perder una entrada de bandeja es peor que no
       // responder al paciente, pero mucho menos peor.
       log.error('[Meta] No se pudo registrar en bandeja', { error: e?.message, shopId: shop.id });
     });
   }
+
+  /**
+   * Envía un texto fijo (no lo redacta el modelo) y deja constancia: en la bandeja, para que
+   * el equipo vea qué se dijo, y en la memoria del asistente, para que entienda la respuesta.
+   */
+  const sendFixedReply = async (text: string): Promise<boolean> => {
+    const last = await db.chatHistory.findFirst({
+      where: { shopId: shop.id, phoneNumber: from, role: 'assistant' },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    // AI Act 50.1: si es lo primero que el paciente recibe, tiene que decir que es una IA.
+    const body = needsOpeningDisclosure(last?.createdAt ?? null) && !mentionsAi(text)
+      ? withOpeningDisclosure(text, shop.name)
+      : text;
+    const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
+    const res = await sendWhatsAppMessage({ to: from, message: body, shopId: shop.id });
+    if (!res.success) {
+      log.error('[Meta] No se pudo enviar la respuesta fija', { error: res.error, shopId: shop.id });
+      return false;
+    }
+    const { rememberForAgent } = await import('@/lib/whatsapp/agent/memory');
+    await rememberForAgent(db as never, shop.id, from, body);
+    if (conversation?.id) {
+      const { recordAiReply } = await import('@/lib/inbox/ingest');
+      await recordAiReply(db as never, {
+        shopId: shop.id, conversationId: conversation.id, body, providerMessageId: res.messageId ?? null,
+      });
+    }
+    return true;
+  };
+
+  /** Fuera de horario: el aviso de cortesía de la clínica, como mucho una vez al día. */
+  const sendCourtesyReply = async (decision: Awaited<ReturnType<typeof shouldBotRespond>>) => {
+    if (decision.allowed || !decision.courtesyReply || decision.reason === 'human_control' || decision.reason === 'paused') return;
+    const lastSent = conversation?.closedAutoReplySentAt;
+    if (lastSent && Date.now() - new Date(lastSent).getTime() <= 24 * 60 * 60 * 1000) return;
+    const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
+    await sendWhatsAppMessage({ to: from, message: decision.courtesyReply, shopId: shop.id });
+    await db.whatsAppConversation.upsert({
+      where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
+      update: { closedAutoReplySentAt: new Date() },
+      create: { shopId: shop.id, phoneNumber: from, phase: 'closed', stateJson: '{}', closedAutoReplySentAt: new Date() },
+    });
+  };
+
+  // ── Adjuntos ──────────────────────────────────────────────────────────────
+  // Una nota de voz transcrita la atiende el asistente; un sticker no pide nada.
+  if (attachment && attachment.kind !== 'sticker' && (attachment.kind !== 'audio' || !messageText)) {
+    await noteAttachmentForTeam(shop.id);
+  }
+  if (!messageText) {
+    const reply = attachment ? attachmentReply(attachment.kind) : null;
+    if (!reply) return 'attachment';
+    const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);
+    if (!decision.allowed) {
+      await sendCourtesyReply(decision);
+      return 'silenced';
+    }
+    // En modo de aprobación nada sale solo; el adjunto ya espera en la bandeja. Y un álbum
+    // son varios mensajes casi simultáneos: contesta solo el primero.
+    if (shop.assistantSupervised) return 'attachment';
+    if (conversation?.id && !(await isFirstAttachmentLately(shop.id, conversation.id, message.id))) return 'attachment';
+    return (await sendFixedReply(reply)) ? 'attachment' : 'send_failed';
+  }
+
+  // T26: una nota de voz con datos críticos se confirma ANTES de llegar al agente.
+  //
+  // Se responde repitiendo lo transcrito y se corta aquí: el agente no ve el mensaje, así
+  // que no puede reservar ni cancelar sobre una transcripción dudosa. La respuesta del
+  // paciente entra como texto normal en el siguiente turno, que es la vía fiable.
+  if (voiceNeedsConfirmation && !detectsHumanRequest(messageText)) {
+    const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);
+    if (!decision.allowed) {
+      await sendCourtesyReply(decision);
+      return 'silenced';
+    }
+    return (await sendFixedReply(confirmationPrompt(messageText))) ? 'awaiting_voice_confirmation' : 'send_failed';
+  }
+
+  // El paciente pide una persona. Va después de la bandeja: antes el mensaje no se guardaba,
+  // y recepción veía que alguien esperaba sin saber qué había escrito.
+  if (detectsHumanRequest(messageText)) {
+    // Si ya hay una persona al cargo, repetirlo borraría quién la atiende.
+    const control = await shouldBotRespond(shop.id, conversation?.id ?? null);
+    if (!control.allowed && control.reason === 'human_control') return 'silenced';
+    await markHumanTakeover(shop.id, from, 'client_request').catch(() => null);
+    await sendFixedReply('Te paso con una persona del equipo. En cuanto estén disponibles te responden por aquí.');
+    log.info('[Meta] Human-request detected — escalated', { shopId: shop.id });
+    return 'escalated';
+  }
+
   // ── Asistente del dueño ───────────────────────────────────────────────────
   //
   // El dueño gestiona su agenda escribiendo a IAEVA desde su propio número. Va antes que
@@ -337,19 +418,7 @@ export async function processInboundMessage(
 
   const decision = await shouldBotRespond(shop.id, conversation?.id ?? null);
   if (!decision.allowed) {
-    if (decision.courtesyReply && decision.reason !== 'human_control' && decision.reason !== 'paused') {
-      const lastSent = conversation?.closedAutoReplySentAt;
-      const cooldownPassed = !lastSent || (Date.now() - new Date(lastSent).getTime()) > 24 * 60 * 60 * 1000;
-      if (cooldownPassed) {
-        const { sendWhatsAppMessage } = await import('@/lib/whatsapp/sender');
-        await sendWhatsAppMessage({ to: from, message: decision.courtesyReply, shopId: shop.id });
-        await db.whatsAppConversation.upsert({
-          where: { phoneNumber_shopId: { phoneNumber: from, shopId: shop.id } },
-          update: { closedAutoReplySentAt: new Date() },
-          create: { shopId: shop.id, phoneNumber: from, phase: 'closed', stateJson: '{}', closedAutoReplySentAt: new Date() },
-        });
-      }
-    }
+    await sendCourtesyReply(decision);
     log.info('[Meta] Bot silenced', { reason: decision.reason, shopId: shop.id });
     return 'silenced';
   }
@@ -363,7 +432,7 @@ export async function processInboundMessage(
       ? { prior: conversation?.id ? await priorDraft(db as never, shop.id, conversation.id) : null }
       : undefined;
     chatbotResponse = await handleMessage({
-      message: messageText,
+      message: attachment?.caption ? `${messageText}\n${attachmentNote(attachment.kind)}` : messageText,
       shopId: shop.id,
       phoneNumber: from,
       clientName: contactName,
@@ -458,4 +527,38 @@ export function cleanProfileName(raw: unknown): string | null {
    
   const v = raw.replace(/[\u0000-\u001f\u007f\u200b\u200c\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 80);
   return v || null;
+}
+
+/**
+ * Un pendiente para que el equipo mire los adjuntos. Uno por clínica mientras siga abierto,
+ * como los mensajes sin respuesta: uno por foto convertiría la bandeja en ruido.
+ */
+async function noteAttachmentForTeam(shopId: string): Promise<void> {
+  const reasonCode = 'patient_attachment';
+  try {
+    const open = await db.administrativeCase.count({ where: { shopId, reasonCode, status: { in: ['open', 'claimed'] } } });
+    if (open > 0) return;
+    const { createCase } = await import('@/lib/cases/service');
+    await createCase(db as never, { shopId, actorId: 'system:whatsapp' }, {
+      type: 'admin_question',
+      reasonCode,
+      nextAction: 'Un paciente envió una foto, un documento o un audio que el asistente no puede atender. Míralo en la bandeja y contéstale.',
+    });
+  } catch (e: any) {
+    log.error('[Meta] No se pudo avisar del adjunto', { error: e?.message, shopId });
+  }
+}
+
+/** ¿Es este el primer adjunto sin texto de los últimos 10 minutos en la conversación? */
+async function isFirstAttachmentLately(shopId: string, conversationId: string, providerMessageId?: string): Promise<boolean> {
+  if (!providerMessageId) return true;
+  const first = await db.inboxMessage.findFirst({
+    where: {
+      shopId, conversationId, direction: 'inbound', mediaRef: { not: null }, body: null,
+      createdAt: { gt: new Date(Date.now() - 10 * 60 * 1000) },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { providerMessageId: true },
+  });
+  return !first || first.providerMessageId === providerMessageId;
 }
