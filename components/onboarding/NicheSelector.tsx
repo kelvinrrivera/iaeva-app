@@ -105,15 +105,15 @@ export function NicheSelector({
   };
 
   const sizeClasses = {
-    sm: 'p-4 gap-3',
-    md: 'p-6 gap-4',
-    lg: 'p-8 gap-5',
+    sm: 'p-3 gap-3',
+    md: 'p-4 gap-3',
+    lg: 'p-4 gap-4',
   };
 
   const iconSizeClasses = {
     sm: 'h-5 w-5',
     md: 'h-6 w-6',
-    lg: 'h-8 w-8',
+    lg: 'h-6 w-6',
   };
 
   const textSizeClasses = {
@@ -125,18 +125,18 @@ export function NicheSelector({
   const descriptionSizeClasses = {
     sm: 'text-xs',
     md: 'text-sm',
-    lg: 'text-base',
+    lg: 'text-sm',
   };
 
   const gridClasses = layout === 'grid'
-    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4'
+    ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
     : 'flex flex-col md:flex-row gap-4';
 
   return (
     <div className={`${gridClasses} ${className}`}>
       {NICHE_OPTIONS.map((option) => {
         const Icon = option.icon;
-        const isSelected = selected === option.value;
+        const isSelected = (selectedValue ?? selected) === option.value;
 
         return (
           <button
@@ -147,7 +147,7 @@ export function NicheSelector({
               rounded-xl border-2 transition-all duration-200
               ${option.bgColor} ${option.borderColor}
               ${isSelected ? 'border-current ring-2 ring-offset-2' : ''}
-              flex flex-col items-center text-center
+              flex items-center text-left sm:last:odd:col-span-2
               focus:outline-none focus:ring-2 focus:ring-offset-2
               disabled:opacity-50 disabled:cursor-not-allowed
               relative
@@ -171,13 +171,14 @@ export function NicheSelector({
 
             {/* Icon */}
             <div className={`
-              rounded-xl p-3 mb-3
+              rounded-xl p-3 shrink-0
               ${option.color} bg-white/60
             `}>
               <Icon className={iconSizeClasses[size]} />
             </div>
 
             {/* Content */}
+            <span className="flex min-w-0 flex-col pr-5">
             <span className={`
               ${textSizeClasses[size]}
               ${option.color}
@@ -190,6 +191,7 @@ export function NicheSelector({
               text-slate-500 leading-snug
             `}>
               {option.description}
+            </span>
             </span>
           </button>
         );

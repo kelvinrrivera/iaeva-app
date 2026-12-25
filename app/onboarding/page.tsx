@@ -78,8 +78,8 @@ interface Service {
 }
 
 const STEPS = [
-  { id: 1, title: 'Tipo de Negocio', description: 'Selecciona tu nicho' },
-  { id: 2, title: 'Informacion del Negocio', description: 'Cuentanos sobre tu negocio' },
+  { id: 1, title: 'Tipo de Negocio', description: 'Elige tu especialidad' },
+  { id: 2, title: 'Información del Negocio', description: 'Cuéntanos sobre tu negocio' },
   { id: 3, title: 'Servicios', description: 'Elige tus servicios' },
   { id: 4, title: 'WhatsApp', description: 'Conecta tu WhatsApp (opcional)' },
   { id: 5, title: 'Plan', description: 'Elige tu plan' },
@@ -119,6 +119,8 @@ function OnboardingInner() {
   const [currentStep, setCurrentStep] = useState(1);
   const [data, setData] = useState<OnboardingData>({});
   const [isLoading, setIsLoading] = useState(false);
+  // Hasta leer el borrador no se guarda nada, o se pisaría con datos vacíos.
+  const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Load saved data from localStorage, or pre-select from URL ?type=
@@ -152,13 +154,15 @@ function OnboardingInner() {
     if (savedStep) {
       setCurrentStep(parseInt(savedStep, 10));
     }
+    setLoaded(true);
   }, [searchParams]);
 
   // Save data to localStorage whenever it changes
   useEffect(() => {
+    if (!loaded) return;
     localStorage.setItem('onboarding_data', JSON.stringify(data));
     localStorage.setItem('onboarding_step', currentStep.toString());
-  }, [data, currentStep]);
+  }, [data, currentStep, loaded]);
 
   const updateData = (updates: Partial<OnboardingData>) => {
     setData((prev) => {
@@ -767,9 +771,10 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
               <input
                 type="number"
                 min={0}
+                step="any"
                 placeholder="Sin precio"
                 value={customPrice || ''}
-                onChange={(e) => setCustomPrice(parseInt(e.target.value) || 0)}
+                onChange={(e) => setCustomPrice(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-lg border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm"
               />
             </div>
@@ -849,18 +854,19 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
           {showAdjust && (
             <div className="space-y-2">
               {(services as Service[]).map((service: Service, index: number) => (
-                <div key={service.name + index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
-                  <p className="flex-1 text-sm font-semibold text-charcoal truncate min-w-0">{service.name}</p>
+                <div key={service.name + index} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <p className="sm:flex-1 text-sm font-semibold text-charcoal sm:truncate min-w-0">{service.name}</p>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="flex items-center gap-1">
                       <span className="text-xs text-gray-400">{currency}</span>
                       <input
                         type="number"
                         min={0}
+                step="any"
                         placeholder="—"
                         aria-label={`Precio de ${service.name} en ${currency}`}
                         value={service.price || ''}
-                        onChange={(e) => handleUpdateService(index, 'price', parseInt(e.target.value) || 0)}
+                        onChange={(e) => handleUpdateService(index, 'price', parseFloat(e.target.value) || 0)}
                         className="w-20 px-2 py-1.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-0 text-sm text-center font-semibold"
                       />
                     </div>
