@@ -2,6 +2,7 @@ import { db } from '@/lib/database';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,7 @@ interface PageProps {
 const PAGE_SIZE = 50;
 
 export default async function LogsPage({ searchParams }: PageProps) {
+  await requireOwnerPage();
   const { severity = '', type = '', shopId = '', page = '1' } = await searchParams;
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
 

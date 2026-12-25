@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import ShopActions from '@/components/admin/ShopActions';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,7 @@ function since24h() {
 }
 
 export default async function ShopDetailPage({ params }: PageProps) {
+  await requireOwnerPage();
   const { id } = await params;
   const shop = await db.shop.findUnique({
     where: { id },

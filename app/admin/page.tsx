@@ -2,6 +2,7 @@ import { db } from '@/lib/database';
 import { monthlyPrice } from '@/lib/admin/saas-metrics';
 import { TrendingUp, Store, MessageSquare, Calendar, AlertTriangle, Activity } from 'lucide-react';
 import Link from 'next/link';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,6 +111,7 @@ function Kpi({
 }
 
 export default async function AdminDashboard() {
+  await requireOwnerPage();
   const m = await loadMetrics();
   const max = Math.max(1, ...m.dailyAppointments.map(d => d.count));
 

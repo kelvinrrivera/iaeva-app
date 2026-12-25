@@ -17,7 +17,7 @@ export default function PrivacidadPage() {
             ← Volver al inicio
           </Link>
           <h1 className="text-3xl font-bold">Política de Privacidad</h1>
-          <p className="text-white/60 mt-2 text-sm">Última actualización: 23 de diciembre de 2026</p>
+          <p className="text-white/60 mt-2 text-sm">Última actualización: 25 de diciembre de 2026</p>
         </div>
       </header>
 
@@ -44,6 +44,7 @@ export default function PrivacidadPage() {
             <ul className="list-disc pl-6 text-slate-600 space-y-2">
               <li><strong>Datos de registro:</strong> nombre completo, correo electrónico, contraseña (encriptada), número de teléfono.</li>
               <li><strong>Datos del negocio:</strong> nombre del negocio, tipo (clínica dental, centro de estética, etc.), dirección, horarios de operación, servicios ofrecidos y precios.</li>
+              <li><strong>Datos de solicitudes de demo:</strong> nombre, número de WhatsApp, y nombre, país, número de sucursales, web y sistema de gestión de la clínica, además de las notas del seguimiento comercial.</li>
               <li><strong>Datos de clientes finales:</strong> nombre, número de WhatsApp, historial de citas, preferencias de servicio.</li>
               <li><strong>Datos de uso:</strong> interacciones con la plataforma, páginas visitadas, funciones utilizadas.</li>
               <li><strong>Datos de pago:</strong> procesados directamente por Stripe, Inc. No almacenamos números de tarjeta de crédito.</li>
@@ -56,6 +57,7 @@ export default function PrivacidadPage() {
             <p className="text-slate-600 leading-relaxed mb-3">Utilizamos los datos recopilados para:</p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2">
               <li>Proveer y mantener los servicios de la Plataforma (gestión de citas, recordatorios, chatbot).</li>
+              <li>Preparar y dar seguimiento a las demos que nos solicitan.</li>
               <li>Enviar recordatorios automáticos de citas por WhatsApp.</li>
               <li>Procesar pagos de suscripciones y facturación.</li>
               <li>Mejorar la experiencia del usuario y las funcionalidades del producto.</li>

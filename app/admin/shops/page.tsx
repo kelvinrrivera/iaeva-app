@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Store, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ interface PageProps {
 }
 
 export default async function ShopsListPage({ searchParams }: PageProps) {
+  await requireOwnerPage();
   const { q = '', plan = '', wa = '' } = await searchParams;
 
   const where: any = {};

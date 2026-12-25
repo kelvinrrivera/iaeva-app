@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { db } from '@/lib/database';
 import { loadSaasMetrics, INACTIVITY_DAYS, TRIAL_ENDING_DAYS, type ShopRef } from '@/lib/admin/saas-metrics';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,6 +56,7 @@ const th = 'text-left text-[11px] font-semibold text-gray-500 py-2 pr-4';
 const td = 'py-2 pr-4 text-sm text-gray-700';
 
 export default async function MetricasPage() {
+  await requireOwnerPage();
   const m = await loadSaasMetrics(db);
   const r = m.revenue;
   const f = m.funnel;

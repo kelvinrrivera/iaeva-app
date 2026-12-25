@@ -3,6 +3,7 @@ import { Clock, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import RunCronButton from '@/components/admin/RunCronButton';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ const KNOWN_CRONS = [
 ];
 
 export default async function CronsPage() {
+  await requireOwnerPage();
   const runs = await db.cronRun.findMany({
     orderBy: { startedAt: 'desc' },
     take: 100,

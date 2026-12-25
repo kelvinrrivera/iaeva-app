@@ -2,6 +2,7 @@ import { db } from '@/lib/database';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ interface PageProps {
 }
 
 export default async function TemplatesPage({ searchParams }: PageProps) {
+  await requireOwnerPage();
   const { status = '', purpose = '' } = await searchParams;
 
   const where: any = {};

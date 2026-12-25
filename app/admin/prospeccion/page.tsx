@@ -3,6 +3,7 @@ import ControlPanel from '@/components/admin/prospecting/ControlPanel';
 import { Card, CLASS_LABEL, DayBars, fecha, pct, Stat, STATUS_LABEL, SubNav, td, th } from '@/components/admin/prospecting/ui';
 import { PROSPECTING_COUNTRY_OPTIONS } from '@/lib/prospecting/control';
 import { loadProspectingDashboard } from '@/lib/prospecting/dashboard';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,7 @@ const STEP_LABEL: Record<string, string> = {
 const STATUS_ORDER = ['QUEUED', 'IN_SEQUENCE', 'REPLIED', 'TRIAL', 'PAYING', 'DONE', 'SUPPRESSED', 'INELIGIBLE'];
 
 export default async function ProspeccionPage() {
+  await requireOwnerPage();
   const d = await loadProspectingDashboard();
   const c = d.control;
   const totals = d.funnel.reduce(

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ function since(ms: number) {
 }
 
 export default async function ToolDetailPage({ params }: PageProps) {
+  await requireOwnerPage();
   const { name: rawName } = await params;
   const toolName = decodeURIComponent(rawName);
 

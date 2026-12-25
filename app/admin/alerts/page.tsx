@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AlertTriangle, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,6 +101,7 @@ async function computeAlerts(): Promise<Alert[]> {
 }
 
 export default async function AlertsPage() {
+  await requireOwnerPage();
   const alerts = await computeAlerts();
   const errors = alerts.filter(a => a.severity === 'error');
   const warnings = alerts.filter(a => a.severity === 'warning');

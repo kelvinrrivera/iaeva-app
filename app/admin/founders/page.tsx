@@ -4,10 +4,12 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import { Sparkles, CheckCircle2 } from 'lucide-react';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
 export default async function FoundersAdminPage() {
+  await requireOwnerPage();
   const [status, founders] = await Promise.all([
     getFounderStatus(),
     db.shop.findMany({

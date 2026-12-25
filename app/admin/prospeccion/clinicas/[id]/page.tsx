@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import ClinicActions from '@/components/admin/prospecting/ClinicActions';
 import { Card, CLASS_LABEL, fecha, STATUS_LABEL, SubNav } from '@/components/admin/prospecting/ui';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
 const MSG_STATUS: Record<string, string> = { RESERVED: 'Reservado', SENT: 'Enviado', BOUNCED: 'Rebotado', COMPLAINED: 'Queja', FAILED: 'Falló', RECEIVED: 'Recibido' };
 
 export default async function ClinicaPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireOwnerPage();
   const { id } = await params;
   if (!/^c[a-z0-9]{24}$/.test(id)) notFound();
   const c = await prisma.prospectClinic.findUnique({

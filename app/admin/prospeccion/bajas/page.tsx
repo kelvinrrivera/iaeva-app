@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { AddSuppression, RemoveSuppression } from '@/components/admin/prospecting/SuppressionControls';
 import { Card, fecha, SubNav, td, th } from '@/components/admin/prospecting/ui';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,7 @@ function origin(reason: string): string {
 }
 
 export default async function BajasPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requireOwnerPage();
   const q = (await searchParams).q?.trim().toLowerCase().slice(0, 100) || undefined;
   const [rows, total] = await Promise.all([
     prisma.prospectSuppression.findMany({ where: q ? { value: { contains: q } } : {}, orderBy: { createdAt: 'desc' }, take: 200 }),

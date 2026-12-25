@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { Card, fecha, STATUS_LABEL, SubNav, td, th } from '@/components/admin/prospecting/ui';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ const PAGE = 50;
 const STATUSES = ['QUEUED', 'IN_SEQUENCE', 'REPLIED', 'TRIAL', 'PAYING', 'DONE', 'SUPPRESSED', 'INELIGIBLE'] as const;
 
 export default async function ClinicasPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requireOwnerPage();
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
   const country = sp.country && /^[A-Z]{2}$/.test(sp.country) ? sp.country : undefined;

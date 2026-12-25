@@ -1,6 +1,7 @@
 import { db } from '@/lib/database';
 import Link from 'next/link';
 import { Wrench, TrendingUp, AlertTriangle, Clock } from 'lucide-react';
+import { requireOwnerPage } from '@/lib/admin-page';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,7 @@ async function loadSummaries(): Promise<ToolSummary[]> {
 }
 
 export default async function ToolsPage() {
+  await requireOwnerPage();
   const summaries = await loadSummaries();
   const totalCalls = summaries.reduce((acc, s) => acc + s.calls30d, 0);
   const totalErrors = summaries.reduce((acc, s) => acc + s.error30d, 0);

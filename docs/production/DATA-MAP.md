@@ -30,6 +30,16 @@ pasa por Deepgram, cuya retención está sin verificar (D-06).
 | Credenciales de proveedor | `Shop.twilioAuthToken`, `metaAccessToken`, `googleCalendarRefreshToken` | ⚠️ **En texto plano** — [DEF-007](DEFECTS.md), abierto |
 | Facturación | `Shop.stripe*` | `invoices` |
 
+## Leads de la demo de IAEVA
+
+| Dato | Dónde | Nota |
+|---|---|---|
+| Persona, WhatsApp, clínica, sucursales, web, sistema actual y país | `DemoLead` | IAEVA es responsable. Solo se ve en `/admin/leads`. Sin plazo decidido |
+| Notas e historial comercial | `DemoLeadEvent` | Se borra con el lead |
+
+Ante una solicitud de borrado: «Borrar lead» en su ficha. La cita de la demo es aparte y se
+borra como la de cualquier paciente, en la clínica IAEVA.
+
 ## Operativos, sin contenido
 
 | Dato | Dónde | Plazo propuesto |
