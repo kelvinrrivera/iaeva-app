@@ -34,8 +34,8 @@ entonces va como «Beta» y no se anuncia como integración terminada.
 
 ## Prueba con la clínica piloto
 
-**Sin anunciar (decisión del 2026-12-25).** La tarjeta solo aparece con el enlace de piloto,
-`https://app.iaeva.com/dashboard/settings?tab=integraciones&piloto=1`, o si la clínica ya está conectada.
+**Sin anunciar en la web (decisión del 2026-12-25).** En el panel sí se muestra, en Configuración → Integraciones,
+con la etiqueta Beta.
 
 **Antes de que la primera clínica se conecte, activar el cron `iaeva-pms-sync`** (`supabase/cron.sql`),
 que en producción está sin crear a propósito. Sin él, lo apuntado en su programa solo se lee al pulsar
