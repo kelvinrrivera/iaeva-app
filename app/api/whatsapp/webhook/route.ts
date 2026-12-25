@@ -11,6 +11,7 @@
  * Meta Documentation: https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks
  */
 
+import { deliveryFailure } from '@/lib/whatsapp/delivery-failure';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { db } from '@/lib/database';
@@ -203,6 +204,9 @@ async function handleStatuses(value: any): Promise<void> {
     const id = st?.id;
     const estado = st?.status;
     if (!id || !estado) continue;
+
+    const failure = deliveryFailure(st);
+    if (failure) log.error('[Meta] Mensaje no entregado', { shopId: shop.id, ...failure });
 
     // `sent` ya lo pusimos al encolar; no aporta nada volver a aplicarlo.
     if (estado !== 'delivered' && estado !== 'read' && estado !== 'failed') continue;
