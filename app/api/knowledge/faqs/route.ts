@@ -19,7 +19,8 @@ import {
   createFaq, updateFaq, approveFaq, archiveFaq, faqHistory,
 } from '@/lib/knowledge/faq-service';
 
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+// El asistente es de toda la clínica: un profesional no lo configura ni ve qué preguntan pacientes de otros.
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
 const APPROVER_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
 
 const STATUS_BY_CODE: Record<string, number> = {

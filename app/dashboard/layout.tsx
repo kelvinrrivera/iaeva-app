@@ -117,8 +117,8 @@ export default async function DashboardLayout({
             label: "Asistente de WhatsApp",
             items: [
                 { name: "Comportamiento", iconName: "Sparkles", href: "/dashboard/chatbot", roles: ADMINS, minPlan: "SOLO" },
-                { name: "Respuestas", iconName: "BookOpen", href: "/dashboard/knowledge", roles: ALL, minPlan: "SOLO" },
-                { name: "Estado de la conexión", iconName: "Signal", href: "/dashboard/channel", roles: ALL, minPlan: "SOLO" },
+                { name: "Respuestas", iconName: "BookOpen", href: "/dashboard/knowledge", roles: LEADS, minPlan: "SOLO" },
+                { name: "Estado de la conexión", iconName: "Signal", href: "/dashboard/channel", roles: LEADS, minPlan: "SOLO" },
             ],
         },
         {

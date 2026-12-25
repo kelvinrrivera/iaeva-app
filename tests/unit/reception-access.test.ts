@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { receptionAppointment, receptionMayCall, receptionMaySee } from '@/lib/auth/reception-access';
+import { receptionAppointment, maySeeScreen, receptionMayCall } from '@/lib/auth/reception-access';
 
 const root = resolve(__dirname, '../..');
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
@@ -43,9 +43,17 @@ describe('rutas de recepción', () => {
     expect(receptionMayCall({ method: 'GET' })).toBe(false);
   });
 
-  it('no abre pantallas de gestión', () => {
-    for (const p of ['calendar', 'sala-de-espera', 'inbox', 'clients', 'clients/abc', 'profile']) expect(receptionMaySee(`/dashboard/${p}`)).toBe(true);
-    for (const p of ['', '/finance', '/settings', '/team', '/clients/importar', '/chatbot', '/analytics', '/billing']) expect(receptionMaySee(`/dashboard${p}`)).toBe(false);
+  it.each(['RECEPTIONIST', 'PROFESSIONAL'])('%s no abre pantallas de gestión ni del asistente', (role) => {
+    for (const p of ['calendar', 'sala-de-espera', 'inbox', 'clients', 'clients/abc', 'profile']) expect(maySeeScreen(role, `/dashboard/${p}`)).toBe(true);
+    for (const p of ['', '/finance', '/settings', '/team', '/clients/importar', '/chatbot', '/knowledge', '/channel', '/analytics', '/billing']) {
+      expect(maySeeScreen(role, `/dashboard${p}`)).toBe(false);
+      expect(maySeeScreen('TEAM_LEADER', `/dashboard${p}`)).toBe(true);
+    }
+  });
+
+  it('el horario propio es del profesional, no de recepción', () => {
+    expect(maySeeScreen('PROFESSIONAL', '/dashboard/availability')).toBe(true);
+    expect(maySeeScreen('RECEPTIONIST', '/dashboard/availability')).toBe(false);
   });
 
   it('una cita no arrastra las notas ni la deuda del paciente', () => {

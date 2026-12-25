@@ -6,7 +6,7 @@
  */
 import { createContext, useContext, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { receptionMaySee } from '@/lib/auth/reception-access';
+import { maySeeScreen } from '@/lib/auth/reception-access';
 
 const RoleContext = createContext<string>('PROFESSIONAL');
 
@@ -17,7 +17,7 @@ export const useIsManager = () => ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'].in
 export function RoleProvider({ role, children }: { role: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const blocked = role === 'RECEPTIONIST' && !receptionMaySee(pathname);
+  const blocked = !maySeeScreen(role, pathname);
   useEffect(() => {
     if (blocked) router.replace('/dashboard/calendar');
   }, [blocked, router]);

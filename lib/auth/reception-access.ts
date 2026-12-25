@@ -38,10 +38,18 @@ export function receptionMayCall(request: { method?: string; url?: string } | nu
   return RULES.some(([methods, re]) => methods.split(' ').includes(method) && re.test(path));
 }
 
-/** Pantallas del panel para recepción. El resto la devuelve a su agenda. */
-export function receptionMaySee(pathname: string): boolean {
+const DESK_SCREENS = ['calendar', 'sala-de-espera', 'inbox', 'clients', 'profile'];
+const SCREENS: Record<string, string[]> = {
+  RECEPTIONIST: DESK_SCREENS,
+  PROFESSIONAL: [...DESK_SCREENS, 'availability'], // Su propio horario.
+};
+
+/** Pantallas del panel para recepción y para un profesional. El resto los devuelve a la agenda. */
+export function maySeeScreen(role: string, pathname: string): boolean {
+  const screens = SCREENS[role];
+  if (!screens) return true;
   if (pathname.startsWith('/dashboard/clients/importar')) return false;
-  return ['calendar', 'sala-de-espera', 'inbox', 'clients', 'profile'].some(
+  return screens.some(
     (p) => pathname === `/dashboard/${p}` || pathname.startsWith(`/dashboard/${p}/`),
   );
 }

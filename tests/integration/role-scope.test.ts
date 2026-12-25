@@ -38,6 +38,12 @@ import * as blocks from '@/app/api/availability/blocks/route';
 import * as hours from '@/app/api/availability/settings/route';
 import * as assignments from '@/app/api/memberships/assignments/route';
 import * as waitlist from '@/app/api/waitlist/route';
+import * as faqs from '@/app/api/knowledge/faqs/route';
+import * as proposals from '@/app/api/knowledge/proposals/route';
+import * as health from '@/app/api/whatsapp/health/route';
+import * as botConfig from '@/app/api/chatbot/config/route';
+import * as botSchedule from '@/app/api/whatsapp/bot-schedule/route';
+import * as playground from '@/app/api/chat/playground/route';
 import * as finance from '@/app/api/finance/summary/route';
 import * as analytics from '@/app/api/chatbot/analytics/route';
 import * as invitations from '@/app/api/team/invitations/route';
@@ -174,6 +180,27 @@ describe('profesional: solo lo suyo', () => {
   it('las cifras del asistente y la lista de espera no son suyas', async () => {
     expect((await call(analytics.GET, '/api/chatbot/analytics')).status).toBe(403);
     expect((await call(waitlist.GET, '/api/waitlist')).status).toBe(403);
+  });
+});
+
+describe('el asistente de WhatsApp es de quien gestiona la clínica', () => {
+  const routes: [string, unknown, string, string][] = [
+    ['respuestas', faqs.GET, '/api/knowledge/faqs', 'GET'],
+    ['preguntas sin respuesta', proposals.GET, '/api/knowledge/proposals', 'GET'],
+    ['estado de la conexión', health.GET, '/api/whatsapp/health', 'GET'],
+    ['configuración', botConfig.GET, '/api/chatbot/config', 'GET'],
+    ['horario del asistente', botSchedule.GET, '/api/whatsapp/bot-schedule', 'GET'],
+    ['simulador', playground.POST, '/api/chat/playground', 'POST'],
+  ];
+  it.each(routes)('%s: ni profesional ni recepción', async (_n, handler, path, method) => {
+    for (const user of ['gil', 'lola']) {
+      as(user);
+      expect((await call(handler, path, { method, ...(method === 'POST' ? { body: {} } : {}) })).status).toBe(403);
+    }
+  });
+  it('el administrador sí', async () => {
+    as('jefa');
+    for (const [, handler, path] of routes.slice(0, 5)) expect((await call(handler, path)).status).toBe(200);
   });
 });
 

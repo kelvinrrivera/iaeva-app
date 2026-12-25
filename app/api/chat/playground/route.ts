@@ -1,3 +1,4 @@
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { NextResponse } from "next/server";
 import { getGeminiResponse, DEFAULT_MODEL } from "@/lib/gemini";
 import { db } from "@/lib/database";
@@ -5,9 +6,9 @@ import { formatMinorUnits } from "@/lib/localization/money";
 import { startOfDay, endOfDay, addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 export async function POST(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
     try {
         const shopId = authUser.shopId;
         if (!shopId) {
@@ -120,5 +121,5 @@ export async function POST(request: Request) {
             error: "Failed to get AI response"
         }, { status: 500 });
     }
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }

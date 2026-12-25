@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
-import { withAuth, type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
+import { type AuthenticatedUser, withAuthAndRole } from '@/lib/auth-middleware';
 import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { z } from 'zod';
 
@@ -25,13 +25,13 @@ const DEFAULT_CONFIG = {
 };
 
 export async function GET(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
 
         const config = await db.botSchedule.findUnique({ where: { shopId } });
         return NextResponse.json(config ?? DEFAULT_CONFIG);
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }
 
 export async function POST(request: Request) {

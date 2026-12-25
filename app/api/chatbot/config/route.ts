@@ -1,7 +1,8 @@
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { NextResponse } from "next/server";
 import { checkPersonalityText } from '@/lib/ai/disclosure';
 import { db } from "@/lib/database";
-import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { getDefaultJerga } from "@/lib/whatsapp/jerga-defaults";
 
 /**
@@ -9,7 +10,7 @@ import { getDefaultJerga } from "@/lib/whatsapp/jerga-defaults";
  * Get chatbot configuration for the user's shop
  */
 export async function GET(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const shopId = authUser.shopId;
             if (!shopId) {
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
                 { status: 500 }
             );
         }
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }
 
 /**

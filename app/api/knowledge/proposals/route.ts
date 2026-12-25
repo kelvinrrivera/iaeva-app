@@ -28,7 +28,8 @@ import {
 } from '@/lib/knowledge/proposals';
 
 /** Quién puede escribir un borrador. */
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+// El asistente es de toda la clínica: un profesional no lo configura ni ve qué preguntan pacientes de otros.
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
 
 /** Quién puede publicar o retirar. Ver la nota de cabecera. */
 const PUBLISHER_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];

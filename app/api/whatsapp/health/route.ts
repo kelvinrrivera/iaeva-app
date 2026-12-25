@@ -73,7 +73,8 @@ async function refreshStatusSnapshot(shopId: string): Promise<void> {
   }
 }
 
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+// El asistente es de toda la clínica: un profesional no lo configura ni ve qué preguntan pacientes de otros.
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
 const ADMIN_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN'];
 
 export async function GET(request: NextRequest) {
