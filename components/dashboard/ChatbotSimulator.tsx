@@ -202,7 +202,7 @@ REGLAS OBLIGATORIAS:
 
             {/* Phone frame */}
             <div className="flex justify-center">
-                <div className="w-[340px] h-[660px] bg-[#0b141a] rounded-[3rem] border-[12px] border-gray-800 shadow-2xl overflow-hidden flex flex-col">
+                <div className="w-[340px] max-w-full h-[660px] bg-[#0b141a] rounded-[3rem] border-[12px] border-gray-800 shadow-2xl overflow-hidden flex flex-col">
                     {/* Status bar */}
                     <div className="h-8 px-6 flex justify-between items-center text-white/70 text-[10px] font-bold shrink-0">
                         <span>9:41</span>

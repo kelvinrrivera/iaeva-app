@@ -17,6 +17,8 @@ import ProfileMenu from "@/components/dashboard/ProfileMenu";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 import MobileSidebar from "@/components/dashboard/MobileSidebar";
 import DashboardHeaderTitle from "@/components/dashboard/DashboardHeaderTitle";
+import { ViewAsBanner, ViewAsButton } from "@/components/dashboard/ViewAs";
+import { canViewAs, isViewableRole } from "@/lib/auth/view-as";
 import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
 
 function getShopIcon(shopType?: string) {
@@ -56,6 +58,9 @@ export default async function DashboardLayout({
     const membership = profile?.memberships[0];
     const role = membership?.role || "PROFESSIONAL";
     const shop = membership?.shop;
+    // «Ver como»: `role` ya es el de la vista; el real decide si se ofrece el botón.
+    const mayViewAs = canViewAs(membership?.realRole);
+    const viewing = mayViewAs && membership?.realRole !== role && isViewableRole(role) ? role : null;
 
     // New users with no shop/membership must complete onboarding first
     if (!membership || !shop) {
@@ -216,10 +221,15 @@ export default async function DashboardLayout({
                             />
                             <DashboardHeaderTitle groups={navGroups} shopName={shop?.name} />
                         </div>
-                        <span className="text-xs text-gray-500 hidden sm:block">
-                            {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : terminology.professional.professional}
-                        </span>
+                        <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-xs text-gray-500 hidden sm:block">
+                                {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : terminology.professional.professional}
+                            </span>
+                            {mayViewAs && <ViewAsButton viewing={viewing} />}
+                        </div>
                     </header>
+
+                    {viewing && <ViewAsBanner viewing={viewing} />}
 
                     {/* Sin servicio: sin tarjeta, cancelada o impagada. El asistente está parado. */}
                     {shop && !hasServiceAccess(shop as any) && (

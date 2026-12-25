@@ -6,6 +6,7 @@ import { findActiveNavItem, type NavGroup } from "./SidebarNav";
 const EXTRA_TITLES: Record<string, string> = {
     "/dashboard/plans": "Planes",
     "/dashboard/profile": "Mi perfil",
+    "/dashboard/vista-paciente": "Vista de paciente",
 };
 
 /**

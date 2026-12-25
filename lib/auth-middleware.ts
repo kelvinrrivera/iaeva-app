@@ -11,6 +11,7 @@ import type { Role } from '@prisma/client';
 import { cookies } from 'next/headers';
 import { resolveTenant } from '@/lib/tenancy/context';
 import { verifiedSessionUser } from '@/lib/auth/session-user';
+import { VIEW_AS_COOKIE, effectiveRole } from '@/lib/auth/view-as';
 import { ACTIVE_SHOP_COOKIE, pickRequestedShopId } from '@/lib/tenancy/active-shop-server';
 
 /**
@@ -22,7 +23,10 @@ export interface AuthenticatedUser {
   phone: string;
   name?: string | null;
   shopId?: string | null;
+  /** Rol con el que se autoriza. En «Ver como» es el de la vista, no el real. */
   role?: Role | null;
+  /** Rol de la membresía. Solo para entrar y salir de «Ver como»; no autoriza nada más. */
+  realRole?: Role | null;
 }
 
 /**
@@ -55,7 +59,7 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
     cookie: cookieStore.get(ACTIVE_SHOP_COOKIE)?.value,
   });
 
-  const { shopId, role } = await resolveAuthenticatedTenant(prisma, {
+  const { shopId, role: realRole } = await resolveAuthenticatedTenant(prisma, {
     userId: user.id,
     requestedShopId,
   });
@@ -72,7 +76,8 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
     phone: user.phone,
     name: user.name,
     shopId,
-    role,
+    role: effectiveRole(realRole, { userId: user.id, shopId }, cookieStore.get(VIEW_AS_COOKIE)?.value),
+    realRole,
   };
 }
 
