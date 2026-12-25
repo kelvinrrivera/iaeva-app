@@ -207,6 +207,166 @@ const THERAPY_CENTER_TERMINOLOGY: ShopTerminology = {
 };
 
 /**
+ * Terminology for MEDICAL_CENTER
+ */
+const MEDICAL_CENTER_TERMINOLOGY: ShopTerminology = {
+  shopType: 'MEDICAL_CENTER',
+
+  professional: {
+    professional: 'Profesional',
+    professionals: 'Profesionales',
+    professionalWithArticle: 'el profesional',
+    professionalsWithArticle: 'los profesionales',
+    professionalMale: 'profesional',
+    professionalFemale: 'profesional',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Cita',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Profesionales',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Centro',
+  },
+};
+
+/**
+ * Terminology for OPHTHALMOLOGY_CLINIC
+ */
+const OPHTHALMOLOGY_CLINIC_TERMINOLOGY: ShopTerminology = {
+  shopType: 'OPHTHALMOLOGY_CLINIC',
+
+  professional: {
+    professional: 'Especialista',
+    professionals: 'Especialistas',
+    professionalWithArticle: 'el especialista',
+    professionalsWithArticle: 'los especialistas',
+    professionalMale: 'especialista',
+    professionalFemale: 'especialista',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Cita',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Especialistas',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Clínica',
+  },
+};
+
+/**
+ * Terminology for PHYSIOTHERAPY_CLINIC
+ */
+const PHYSIOTHERAPY_CLINIC_TERMINOLOGY: ShopTerminology = {
+  shopType: 'PHYSIOTHERAPY_CLINIC',
+
+  professional: {
+    professional: 'Fisiofisioterapeuta',
+    professionals: 'Fisiofisiofisioterapeutas',
+    professionalWithArticle: 'el fisioterapeuta',
+    professionalsWithArticle: 'los fisiofisioterapeutas',
+    professionalMale: 'fisioterapeuta',
+    professionalFemale: 'fisioterapeuta',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Sesión',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Fisiofisiofisioterapeutas',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Clínica',
+  },
+};
+
+/**
+ * Terminology for PSYCHOLOGY_CLINIC
+ */
+const PSYCHOLOGY_CLINIC_TERMINOLOGY: ShopTerminology = {
+  shopType: 'PSYCHOLOGY_CLINIC',
+
+  professional: {
+    professional: 'Terapeuta',
+    professionals: 'Terapeutas',
+    professionalWithArticle: 'el terapeuta',
+    professionalsWithArticle: 'los terapeutas',
+    professionalMale: 'terapeuta',
+    professionalFemale: 'terapeuta',
+  },
+
+  client: {
+    client: 'Paciente',
+    clients: 'Pacientes',
+    clientWithArticle: 'el paciente',
+    clientsWithArticle: 'los pacientes',
+    clientMale: 'paciente',
+    clientFemale: 'paciente',
+  },
+
+  action: {
+    mainAction: 'Atender',
+    infinitive: 'atender',
+    gerund: 'atendiendo',
+    pastParticiple: 'atendido',
+  },
+
+  ui: {
+    bookAppointment: 'Agendar Sesión',
+    viewServices: 'Ver Servicios',
+    viewStaff: 'Ver Terapeutas',
+    viewCalendar: 'Ver Calendario',
+    manageShop: 'Gestionar Consulta',
+  },
+};
+
+/**
  * Terminology for WELLNESS_CENTER
  */
 const WELLNESS_CENTER_TERMINOLOGY: ShopTerminology = {
@@ -302,6 +462,14 @@ export function getTerminology(shopType: ShopType): ShopTerminology {
       return THERAPY_CENTER_TERMINOLOGY;
     case 'WELLNESS_CENTER':
       return WELLNESS_CENTER_TERMINOLOGY;
+    case 'MEDICAL_CENTER':
+      return MEDICAL_CENTER_TERMINOLOGY;
+    case 'OPHTHALMOLOGY_CLINIC':
+      return OPHTHALMOLOGY_CLINIC_TERMINOLOGY;
+    case 'PHYSIOTHERAPY_CLINIC':
+      return PHYSIOTHERAPY_CLINIC_TERMINOLOGY;
+    case 'PSYCHOLOGY_CLINIC':
+      return PSYCHOLOGY_CLINIC_TERMINOLOGY;
     default:
       return OTHER_TERMINOLOGY;
   }
@@ -518,6 +686,13 @@ export function getAvailableServiceTypes(shopType: ShopType): string[] {
       return ['CONSULTATION', 'SESSION', 'TREATMENT'];
     case 'WELLNESS_CENTER':
       return ['CONSULTATION', 'SESSION', 'TREATMENT'];
+    case 'MEDICAL_CENTER':
+    case 'OPHTHALMOLOGY_CLINIC':
+      return ['CONSULTATION', 'CHECKUP', 'PROCEDURE', 'TREATMENT'];
+    case 'PHYSIOTHERAPY_CLINIC':
+      return ['CONSULTATION', 'SESSION', 'TREATMENT'];
+    case 'PSYCHOLOGY_CLINIC':
+      return ['CONSULTATION', 'SESSION'];
     default:
       return ['CONSULTATION', 'TREATMENT', 'CHECKUP', 'CLEANING', 'PROCEDURE', 'SESSION', 'OTHER'];
   }

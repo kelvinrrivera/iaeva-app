@@ -566,7 +566,7 @@ export function buildTools(ctx: ToolContext) {
             ...(hidden > 0
               ? { note: `Hay ${hidden} horarios más ese día que no están en esta lista: mira allFree antes de decir que una hora no está. Para enseñar otras, vuelve a llamar con preferredTime.` }
               : {}),
-            service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
+            service: { id: service.id, name: service.name, price: service.priceMinor || null, duration: service.duration },
             professional: { id: professional.id, name: professional.name },
             date,
             dateLabel: format(parseISO(`${date}T12:00:00`), "EEEE d 'de' MMMM", { locale: es }),
@@ -633,7 +633,7 @@ export function buildTools(ctx: ToolContext) {
               ctx.scratch.lastSlotsRanges = freeRanges(slots);
               return {
                 ok: true,
-                service: { id: service.id, name: service.name, price: service.priceMinor, duration: service.duration },
+                service: { id: service.id, name: service.name, price: service.priceMinor || null, duration: service.duration },
                 professional: { id: professional.id, name: professional.name },
                 firstAvailableDate: dateStr,
                 dateLabel: format(d, "EEEE d 'de' MMMM", { locale: es }),
@@ -1052,7 +1052,7 @@ export function buildTools(ctx: ToolContext) {
           service: {
             id: top.service.id,
             name: top.service.name,
-            price: top.service.priceMinor,
+            price: top.service.priceMinor || null,
             duration: top.service.duration,
           },
         };
@@ -1089,7 +1089,7 @@ if (ctx.serviceJustNamed) {
         const rank = (id: string) => (first.includes(id) ? first.indexOf(id) : first.length);
         const rows = [...services].sort((a, b) => rank(a.id) - rank(b.id)).slice(0, 10).map(s => {
           const title = rowTitle(s.name);
-          const detail = `${formatMinorUnits(s.priceMinor, ctx.shopCurrency)} · ${s.duration}min`;
+          const detail = `${s.priceMinor > 0 ? `${formatMinorUnits(s.priceMinor, ctx.shopCurrency)} · ` : ''}${s.duration}min`;
           return {
             id: `service:${s.id}`,
             title,

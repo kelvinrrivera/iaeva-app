@@ -1,3 +1,4 @@
+import { SELECTABLE_SHOP_TYPES, SHOP_TYPE_LABELS } from '@/lib/constants/shop-types';
 import Link from 'next/link';
 import { FOUNDER_PROGRAM, PLAN_CATALOG, PLAN_IDS, TRIAL_DAYS } from '@/lib/billing/plans';
 import type { Metadata } from 'next';
@@ -7,6 +8,9 @@ import {
   Mic, ShieldCheck, HelpCircle, Zap, Ticket,
   Bot, BellRing, CalendarCheck,
 } from 'lucide-react';
+
+// De la misma lista que el alta, para que la guía no prometa opciones que no están.
+const ESPECIALIDADES = SELECTABLE_SHOP_TYPES.map((t) => SHOP_TYPE_LABELS[t].toLowerCase()).join(', ');
 
 export const metadata: Metadata = {
   title: 'Guía de Usuario | IAEVA',
@@ -129,7 +133,7 @@ export default function GuiaPage() {
             <FeatureSection id="inicio" title="Primeros Pasos" icon={Store}>
               <p>
                 Bienvenido a <strong>IAEVA</strong>, el sistema de gestión de citas por WhatsApp pensado para
-                clínicas dentales, centros de estética, centros de terapia y negocios de salud de España y Latinoamérica.
+                clínicas y consultas de España y Latinoamérica.
               </p>
               <p>
                 En menos de 5 minutos tendrás tu negocio configurado, tu WhatsApp Business conectado y el chatbot
@@ -154,7 +158,7 @@ export default function GuiaPage() {
               </p>
               <div className="space-y-3 mt-4">
                 <StepCard number={1} title="Tipo de negocio" icon={Store}
-                  description="Elige entre Clínica Dental, Centro de Estética, Centro de Terapia o Centro de Bienestar. Esto adapta la terminología y los servicios sugeridos." />
+                  description={`Elige tu especialidad: ${ESPECIALIDADES}. Esto adapta la terminología y los servicios sugeridos.`} />
                 <StepCard number={2} title="Información del negocio" icon={Settings}
                   description="Nombre, dirección con autocompletado de Google Maps, teléfono y logotipo." />
                 <StepCard number={3} title="Servicios" icon={Stethoscope}
@@ -277,6 +281,9 @@ export default function GuiaPage() {
               <ul className="list-disc pl-6 space-y-2">
                 <li><strong>Clínica dental:</strong> "¿Tenéis algo mañana para una limpieza?" / "¿Cuánto cuesta un blanqueamiento?"</li>
                 <li><strong>Centro de estética:</strong> "¿Hay hora para un facial el viernes?" / "¿Cuánto sale la depilación láser?"</li>
+                <li><strong>Centro médico:</strong> "¿Pasa consulta mañana la pediatra?" / "Necesito un certificado médico"</li>
+                <li><strong>Oftalmología:</strong> "Quiero revisarme la vista" / "¿Tengo que ir acompañado?"</li>
+                <li><strong>Psicología:</strong> "Quiero pedir una primera consulta" / "¿Hacéis sesiones online?"</li>
                 <li><strong>Fisioterapia o terapia:</strong> "Quiero cita para mañana por la tarde" / "Necesito una sesión de fisio"</li>
                 <li>"¿Para cuándo tienen?" → propone los próximos horarios libres reales de tu agenda</li>
                 <li>"Quiero cancelar mi cita" → busca la cita activa y la cancela</li>
@@ -337,7 +344,7 @@ export default function GuiaPage() {
               <p>En <strong>Ajustes → WhatsApp → Chatbot</strong> puedes configurar:</p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li><strong>Personalidad:</strong> formal, casual, o con tu propio estilo — defines cómo habla el bot.</li>
-                <li><strong>Diccionario de jerga:</strong> añade las expresiones típicas de tus pacientes. Si dicen "la revisión de los seis meses" o "la limpieza de siempre", el bot lo entiende.</li>
+                <li><strong>Diccionario de jerga:</strong> añade las expresiones típicas de tus pacientes. Si dicen "la revisión de los seis meses" o "lo de siempre", el bot lo entiende.</li>
                 <li><strong>Modelo de IA:</strong> elige el motor de inteligencia artificial que más te guste entre las opciones disponibles.</li>
               </ul>
 
@@ -395,8 +402,8 @@ export default function GuiaPage() {
                 En la sección <strong>Servicios</strong> defines lo que tu negocio ofrece. Cada servicio tiene:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li><strong>Nombre:</strong> tal como lo verá tu paciente en WhatsApp (ej: "Limpieza dental", "Consulta general").</li>
-                <li><strong>Precio:</strong> en la moneda de tu clínica. El asistente lo usa al responder por WhatsApp.</li>
+                <li><strong>Nombre:</strong> tal como lo verá tu paciente en WhatsApp (ej: "Primera consulta", "Revisión").</li>
+                <li><strong>Precio:</strong> en la moneda de tu clínica. El asistente lo usa al responder por WhatsApp. Si lo dejas vacío, dirá que lo confirma la clínica.</li>
                 <li><strong>Duración:</strong> 15, 30, 45, 60, 90 o 120 minutos. Define los bloques del calendario.</li>
                 <li><strong>Categoría/Tipo:</strong> ayuda al chatbot a entender qué servicios ofrecer ante cada consulta.</li>
               </ul>

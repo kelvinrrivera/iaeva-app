@@ -1,5 +1,6 @@
 'use client';
 
+import { shopTypeLabel } from "@/lib/constants/shop-types";
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -109,7 +110,7 @@ export default function ProfileMenu({ profile, role, terminology, shop }: Profil
                                 <Building2 className="h-3.5 w-3.5 text-gray-400 mt-0.5 shrink-0" />
                                 <div className="min-w-0">
                                     <p className="text-xs font-semibold text-charcoal truncate">{shop.name}</p>
-                                    <p className="text-[10px] text-gray-400">{shop.plan} · {shop.shopType.replace('_', ' ')}</p>
+                                    <p className="text-[10px] text-gray-400">{shop.plan} · {shopTypeLabel(shop.shopType)}</p>
                                 </div>
                             </div>
                         )}

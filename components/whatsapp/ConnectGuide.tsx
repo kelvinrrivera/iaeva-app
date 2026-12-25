@@ -167,7 +167,7 @@ function MockScreen({ mock }: { mock: Mock }) {
         <div className="space-y-2">
           <p className="text-[11px] font-bold text-charcoal">Portfolio de negocio</p>
           <div className="h-6 rounded border-2 border-amber-400 bg-white px-1.5 flex items-center justify-between text-[9px] text-gray-700">
-            Clínica Dental Ejemplo <ChevronDown className="h-3 w-3" />
+            Clínica Ejemplo <ChevronDown className="h-3 w-3" />
           </div>
           <p className="text-[9px] text-[#1877F2] font-semibold">+ Crear un portfolio de negocio</p>
           <Field label="País" value="República Dominicana" />
@@ -180,7 +180,7 @@ function MockScreen({ mock }: { mock: Mock }) {
         <div className="space-y-2">
           <p className="text-[11px] font-bold text-charcoal">Cuenta de WhatsApp Business</p>
           <div className="rounded border-2 border-amber-400 px-1.5 py-1 text-[9px] text-gray-700">◉ Crear una cuenta de WhatsApp Business</div>
-          <Field label="Nombre visible" value="Clínica Dental Ejemplo" />
+          <Field label="Nombre visible" value="Clínica Ejemplo" />
           <Field label="Categoría" value="Medicina y salud" />
         </div>
       );

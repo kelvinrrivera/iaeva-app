@@ -4,7 +4,7 @@ import { useTerminology } from "@/contexts/TerminologyContext";
 
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useState, useEffect, useCallback } from 'react';
-import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+import { formatMinorUnits, formatServicePrice, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
 
 
 import Link from 'next/link';
@@ -191,7 +191,7 @@ export default function MembershipsPage() {
                     <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
                         <Ticket className="h-10 w-10 text-gray-300 mx-auto mb-3" />
                         <p className="text-sm text-gray-500">Aún no has creado ningún plan.</p>
-                        <p className="text-xs text-gray-400 mt-1">Crea tu primer bono, por ejemplo «4 limpiezas al año».</p>
+                        <p className="text-xs text-gray-400 mt-1">Crea tu primer bono, por ejemplo «Bono de 5 sesiones».</p>
                     </div>
                 ) : (
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -533,7 +533,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="Pack 5 Limpiezas"
+                            placeholder="Bono de 5 sesiones"
                             className="w-full mt-1.5 px-3 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 outline-none"
                         />
                     </div>
@@ -596,7 +596,7 @@ function PlanFormModal({ plan, services, onClose, onSaved }: {
                                         className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                                     />
                                     <span className="text-sm text-charcoal flex-1">{s.name}</span>
-                                    <span className="text-xs text-gray-400">{formatMinorUnits(s.priceMinor, currency)}</span>
+                                    <span className="text-xs text-gray-400">{formatServicePrice(s.priceMinor, currency)}</span>
                                 </label>
                             ))}
                         </div>

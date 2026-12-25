@@ -6,7 +6,7 @@ import { getServiceIcon } from "@/lib/shop-icons";
 import {
     toMinorUnits,
     fromMinorUnits,
-    formatMinorUnits,
+    formatServicePrice,
 } from "@/lib/localization/money";
 
 /**
@@ -156,7 +156,7 @@ export default function ServicesPage() {
         setFormData({
             name: service.name,
             description: service.description || "",
-            price: fromMinorUnits(service.priceMinor, currency).toString(),
+            price: service.priceMinor > 0 ? String(fromMinorUnits(service.priceMinor, currency)) : "",
             duration: service.duration.toString(),
             bufferTime: (service.bufferTime || 0).toString(),
             prepInstructions: service.prepInstructions || "",
@@ -243,12 +243,12 @@ export default function ServicesPage() {
                                 {service.bufferTime > 0 && (
                                     <div className="flex items-center gap-2 text-[10px] font-black text-amber-500 uppercase tracking-tighter">
                                         <div className="w-1 h-1 rounded-full bg-amber-500" />
-                                        +{service.bufferTime} min limpieza
+                                        +{service.bufferTime} min de margen
                                     </div>
                                 )}
                             </div>
                             <div className="flex items-center gap-1.5 text-2xl font-black text-primary">
-                                {formatMinorUnits(service.priceMinor, currency)}
+                                {formatServicePrice(service.priceMinor, currency)}
                             </div>
                         </div>
                     </div>
@@ -283,7 +283,7 @@ export default function ServicesPage() {
                                     <input
                                         required
                                         className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all"
-                                        placeholder="Ej: Limpieza dental"
+                                        placeholder="Ej: Primera consulta"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     />
@@ -314,10 +314,11 @@ export default function ServicesPage() {
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Precio ({currency})</label>
                                         <input
-                                            required
                                             type="number"
+                                            min={0}
+                                            step="any"
                                             className="w-full bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 text-sm font-semibold text-gray-700 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all"
-                                            placeholder="500"
+                                            placeholder="Sin precio"
                                             value={formData.price}
                                             onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                                         />
@@ -335,7 +336,7 @@ export default function ServicesPage() {
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Limpieza / Buffer (min)</label>
+                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Margen después (min)</label>
                                     <input
                                         required
                                         type="number"

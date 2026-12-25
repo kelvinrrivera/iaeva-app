@@ -21,27 +21,9 @@ import { ViewAsBanner, ViewAsButton } from "@/components/dashboard/ViewAs";
 import { canViewAs, isViewableRole } from "@/lib/auth/view-as";
 import { RoleProvider } from "@/components/dashboard/RoleContext";
 import { db } from "@/lib/database";
+import { getShopIcons } from "@/lib/shop-icons";
+import { shopTypeLabel } from "@/lib/constants/shop-types";
 import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
-
-function getShopIcon(shopType?: string) {
-    switch (shopType) {
-        case "DENTAL_CLINIC": return DentalIcon;
-        case "AESTHETIC_CENTER": return AestheticIcon;
-        case "THERAPY_CENTER": return TherapyIcon;
-        case "WELLNESS_CENTER": return TherapyIcon;
-        default: return DentalIcon;
-    }
-}
-
-function getShopTypeBadge(shopType?: string): string {
-    switch (shopType) {
-        case "DENTAL_CLINIC": return "Clínica Dental";
-        case "AESTHETIC_CENTER": return "Estética";
-        case "THERAPY_CENTER": return "Terapia";
-        case "WELLNESS_CENTER": return "Bienestar";
-        default: return "Negocio";
-    }
-}
 
 export default async function DashboardLayout({
     children,
@@ -74,11 +56,11 @@ export default async function DashboardLayout({
         ? await db.professional.findMany({ where: { shopId: shop.id }, select: { id: true, name: true }, orderBy: { name: 'asc' } })
         : [];
 
-    const shopType = shop?.shopType || "DENTAL_CLINIC";
+    const shopType = shop?.shopType || "OTHER";
     const plan = shop?.plan || "TEAM";
 
     const terminology = getTerminology(shopType as any);
-    const ShopIcon = getShopIcon(shopType);
+    const ShopIcon = getShopIcons(shopType).business;
 
     // Helper to check if a feature is available for the current plan
     const canAccessByPlan = (minPlan: "SOLO" | "TEAM" | "BUSINESS"): boolean => {
@@ -168,7 +150,7 @@ export default async function DashboardLayout({
                         <div className="min-w-0">
                             <span className="block text-sm font-bold text-charcoal leading-tight">IAEVA</span>
                             <span className="block text-[11px] text-gray-400">
-                                {getShopTypeBadge(shopType)}
+                                {shopTypeLabel(shopType)}
                             </span>
                         </div>
                     </div>
@@ -224,7 +206,7 @@ export default async function DashboardLayout({
                             <MobileSidebar
                                 navGroups={navGroups}
                                 shopName={shop?.name}
-                                shopTypeBadge={getShopTypeBadge(shopType)}
+                                shopTypeBadge={shopTypeLabel(shopType)}
                                 planLabel={shop?.plan}
                                 canSwitchShop={hasSeveralShops}
                             />

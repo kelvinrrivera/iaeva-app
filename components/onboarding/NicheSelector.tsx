@@ -3,7 +3,7 @@
 /**
  * NicheSelector Component
  *
- * Reusable component for selecting shop type (dental clinic, aesthetic center, therapy center)
+ * Reusable component for selecting shop type (las especialidades de `SELECTABLE_SHOP_TYPES`)
  * Used in both landing page and onboarding flow.
  *
  * Features:
@@ -14,48 +14,73 @@
  */
 
 import React, { useState } from 'react';
-import { Stethoscope as DentalIcon, Sparkles as AestheticIcon, HeartPulse as TherapyIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { SELECTABLE_SHOP_TYPES, SHOP_TYPE_LABELS, type SelectableShopType } from '@/lib/constants/shop-types';
+import { getShopIcons } from '@/lib/shop-icons';
 import type { ShopType } from '@prisma/client';
 
 interface NicheOption {
   value: ShopType;
   label: string;
   description: string;
-  icon: typeof DentalIcon;
+  icon: LucideIcon;
   color: string;
   bgColor: string;
   borderColor: string;
 }
 
-const NICHE_OPTIONS: NicheOption[] = [
-  {
-    value: 'DENTAL_CLINIC',
-    label: 'Clínica Dental',
+// `Record` completo: añadir una especialidad al alta sin su tarjeta no compila.
+const NICHE_STYLE: Record<SelectableShopType, Pick<NicheOption, 'description' | 'color' | 'bgColor' | 'borderColor'>> = {
+  DENTAL_CLINIC: {
     description: 'Consultas, limpiezas, ortodoncia y estética dental',
-    icon: DentalIcon,
-    color: 'text-blue-600',
+    color: 'text-blue-700',
     bgColor: 'bg-blue-50 hover:bg-blue-100',
     borderColor: 'border-blue-200 hover:border-blue-400',
   },
-  {
-    value: 'AESTHETIC_CENTER',
-    label: 'Centro de Estética',
+  MEDICAL_CENTER: {
+    description: 'Medicina general, especialistas, pruebas y enfermería',
+    color: 'text-teal-700',
+    bgColor: 'bg-teal-50 hover:bg-teal-100',
+    borderColor: 'border-teal-200 hover:border-teal-400',
+  },
+  AESTHETIC_CENTER: {
     description: 'Tratamientos faciales, corporales y depilación',
-    icon: AestheticIcon,
-    color: 'text-pink-500',
+    color: 'text-pink-700',
     bgColor: 'bg-pink-50 hover:bg-pink-100',
     borderColor: 'border-pink-200 hover:border-pink-400',
   },
-  {
-    value: 'THERAPY_CENTER',
-    label: 'Centro de Terapia',
-    description: 'Terapia física, ocupacional, del habla y psicología',
-    icon: TherapyIcon,
-    color: 'text-purple-600',
-    bgColor: 'bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100',
+  PHYSIOTHERAPY_CLINIC: {
+    description: 'Rehabilitación, terapia manual y suelo pélvico',
+    color: 'text-orange-700',
+    bgColor: 'bg-orange-50 hover:bg-orange-100',
+    borderColor: 'border-orange-200 hover:border-orange-400',
+  },
+  PSYCHOLOGY_CLINIC: {
+    description: 'Sesiones individuales, de pareja, familiares y online',
+    color: 'text-indigo-700',
+    bgColor: 'bg-indigo-50 hover:bg-indigo-100',
+    borderColor: 'border-indigo-200 hover:border-indigo-400',
+  },
+  OPHTHALMOLOGY_CLINIC: {
+    description: 'Revisiones de la vista, pruebas y cirugía',
+    color: 'text-cyan-700',
+    bgColor: 'bg-cyan-50 hover:bg-cyan-100',
+    borderColor: 'border-cyan-200 hover:border-cyan-400',
+  },
+  THERAPY_CENTER: {
+    description: 'Varias terapias juntas: ocupacional, del habla, física',
+    color: 'text-purple-700',
+    bgColor: 'bg-purple-50 hover:bg-purple-100',
     borderColor: 'border-purple-200 hover:border-purple-400',
   },
-];
+};
+
+const NICHE_OPTIONS: NicheOption[] = SELECTABLE_SHOP_TYPES.map((value) => ({
+  value,
+  label: SHOP_TYPE_LABELS[value],
+  icon: getShopIcons(value).business,
+  ...NICHE_STYLE[value],
+}));
 
 interface NicheSelectorProps {
   onSelect?: (shopType: ShopType) => void;
@@ -104,7 +129,7 @@ export function NicheSelector({
   };
 
   const gridClasses = layout === 'grid'
-    ? 'grid grid-cols-3 gap-4'
+    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4'
     : 'flex flex-col md:flex-row gap-4';
 
   return (

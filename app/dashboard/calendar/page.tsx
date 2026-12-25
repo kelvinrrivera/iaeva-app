@@ -8,7 +8,7 @@ import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useShopCountry } from "@/hooks/useShopCountry";
 import { useIsManager, useRole } from "@/components/dashboard/RoleContext";
 import { phoneExample } from "@/lib/phone";
-import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
+import { formatMinorUnits, formatServicePrice, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { format, isSameDay, isSameMonth, addDays } from "date-fns";
 import CalendarLoading from "./loading";
@@ -759,7 +759,7 @@ function CalendarScreen() {
                                 <select id="f-service" required className={inputCls} value={formData.serviceId} onChange={(e) => setFormData({ ...formData, serviceId: e.target.value })}>
                                     <option value="">Elige un servicio…</option>
                                     {services.map((s) => (
-                                        <option key={s.id} value={s.id}>{s.name} · {s.duration} min · {formatMinorUnits(s.priceMinor ?? 0, currency)}</option>
+                                        <option key={s.id} value={s.id}>{s.name} · {s.duration} min · {formatServicePrice(s.priceMinor, currency)}</option>
                                     ))}
                                 </select>
                             </div>

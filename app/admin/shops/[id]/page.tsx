@@ -1,3 +1,4 @@
+import { shopTypeLabel } from "@/lib/constants/shop-types";
 import { db } from '@/lib/database';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -127,7 +128,7 @@ export default async function ShopDetailPage({ params }: PageProps) {
           </div>
           <div>
             <p className="text-[11px] text-gray-400">Tipo</p>
-            <p>{shop.shopType}</p>
+            <p>{shopTypeLabel(shop.shopType)}</p>
           </div>
         </div>
       </div>

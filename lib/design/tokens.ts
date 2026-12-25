@@ -185,6 +185,66 @@ export const getColorPalette = (shopType: ShopType) => {
       },
       accent: 'emerald',
     },
+    MEDICAL_CENTER: {
+      primary: {
+        50: '#f0fdfa',
+        100: '#ccfbf1',
+        200: '#99f6e4',
+        300: '#5eead4',
+        400: '#2dd4bf',
+        500: '#14b8a6',
+        600: '#0d9488',
+        700: '#0f766e',
+        800: '#115e59',
+        900: '#134e4a',
+      },
+      accent: 'teal',
+    },
+    OPHTHALMOLOGY_CLINIC: {
+      primary: {
+        50: '#ecfeff',
+        100: '#cffafe',
+        200: '#a5f3fc',
+        300: '#67e8f9',
+        400: '#22d3ee',
+        500: '#06b6d4',
+        600: '#0891b2',
+        700: '#0e7490',
+        800: '#155e75',
+        900: '#164e63',
+      },
+      accent: 'cyan',
+    },
+    PHYSIOTHERAPY_CLINIC: {
+      primary: {
+        50: '#fff7ed',
+        100: '#ffedd5',
+        200: '#fed7aa',
+        300: '#fdba74',
+        400: '#fb923c',
+        500: '#f97316',
+        600: '#ea580c',
+        700: '#c2410c',
+        800: '#9a3412',
+        900: '#7c2d12',
+      },
+      accent: 'orange',
+    },
+    PSYCHOLOGY_CLINIC: {
+      primary: {
+        50: '#eef2ff',
+        100: '#e0e7ff',
+        200: '#c7d2fe',
+        300: '#a5b4fc',
+        400: '#818cf8',
+        500: '#6366f1',
+        600: '#4f46e5',
+        700: '#4338ca',
+        800: '#3730a3',
+        900: '#312e81',
+      },
+      accent: 'indigo',
+    },
     OTHER: {
       primary: {
         50: '#f8fafc',
@@ -374,6 +434,10 @@ export const getShopColorClass = (shopType: ShopType, type: 'bg' | 'text' | 'bor
     AESTHETIC_CENTER: { bg: 'bg-pink-500', text: 'text-pink-500', border: 'border-pink-500' },
     THERAPY_CENTER: { bg: 'bg-purple-600', text: 'text-purple-600', border: 'border-purple-600' },
     WELLNESS_CENTER: { bg: 'bg-emerald-600', text: 'text-emerald-600', border: 'border-emerald-600' },
+    MEDICAL_CENTER: { bg: 'bg-teal-600', text: 'text-teal-600', border: 'border-teal-600' },
+    OPHTHALMOLOGY_CLINIC: { bg: 'bg-cyan-600', text: 'text-cyan-600', border: 'border-cyan-600' },
+    PHYSIOTHERAPY_CLINIC: { bg: 'bg-orange-600', text: 'text-orange-600', border: 'border-orange-600' },
+    PSYCHOLOGY_CLINIC: { bg: 'bg-indigo-600', text: 'text-indigo-600', border: 'border-indigo-600' },
     OTHER: { bg: 'bg-slate-600', text: 'text-slate-600', border: 'border-slate-600' },
   };
 
@@ -389,6 +453,10 @@ export const getShopGradient = (shopType: ShopType) => {
     AESTHETIC_CENTER: 'from-pink-500 to-pink-400',
     THERAPY_CENTER: 'from-purple-600 to-purple-500',
     WELLNESS_CENTER: 'from-emerald-600 to-emerald-500',
+    MEDICAL_CENTER: 'from-teal-600 to-teal-500',
+    OPHTHALMOLOGY_CLINIC: 'from-cyan-600 to-cyan-500',
+    PHYSIOTHERAPY_CLINIC: 'from-orange-600 to-orange-500',
+    PSYCHOLOGY_CLINIC: 'from-indigo-600 to-indigo-500',
     OTHER: 'from-slate-600 to-slate-500',
   };
 

@@ -7,6 +7,7 @@
  * This is idempotent — calling it multiple times won't duplicate templates.
  */
 
+import type { ShopType } from '@prisma/client';
 import { db } from '@/lib/database';
 import { decryptShopSecrets } from '@/lib/security/shop-secrets';
 
@@ -47,7 +48,7 @@ function slugifyShopName(name: string): string {
  * and a therapy center says "tu sesión". Keeps Meta templates feeling native
  * to the shop's identity without duplicating the full template list per niche.
  */
-type ShopTypeKey = 'DENTAL_CLINIC' | 'AESTHETIC_CENTER' | 'THERAPY_CENTER' | 'WELLNESS_CENTER' | 'OTHER';
+type ShopTypeKey = ShopType;
 
 interface NicheVocabulary {
   /** «cita» / «tratamiento» / «sesión» */
@@ -87,6 +88,27 @@ const NICHE_VOCAB: Record<ShopTypeKey, NicheVocabulary> = {
     placeWord: 'el centro', reactivationReason: 'quizá quieras retomar tus sesiones',
     exampleService: 'Masaje relajante',
   },
+  MEDICAL_CENTER: {
+    serviceWord: 'cita', serviceFem: true, clientWord: 'paciente', professionalWord: 'profesional',
+    placeWord: 'el centro', reactivationReason: 'quizá te venga bien una revisión',
+    exampleService: 'Medicina general',
+  },
+  OPHTHALMOLOGY_CLINIC: {
+    serviceWord: 'cita', serviceFem: true, clientWord: 'paciente', professionalWord: 'especialista',
+    placeWord: 'la clínica', reactivationReason: 'quizá ya toque revisarte la vista',
+    exampleService: 'Revisión de la vista',
+  },
+  PHYSIOTHERAPY_CLINIC: {
+    serviceWord: 'cita', serviceFem: true, clientWord: 'paciente', professionalWord: 'fisioterapeuta',
+    placeWord: 'la clínica', reactivationReason: 'quizá quieras continuar con tus sesiones',
+    exampleService: 'Fisioterapia general',
+  },
+  // El texto no nombra la especialidad ni las sesiones: lo puede leer otra persona.
+  PSYCHOLOGY_CLINIC: {
+    serviceWord: 'cita', serviceFem: true, clientWord: 'paciente', professionalWord: 'profesional',
+    placeWord: 'el centro', reactivationReason: 'seguimos a tu disposición',
+    exampleService: 'Primera consulta',
+  },
   // Sin este, un centro de tipo «Otro» recibía plantillas de dentista.
   OTHER: {
     serviceWord: 'cita', serviceFem: true, clientWord: 'cliente', professionalWord: 'profesional',
@@ -110,7 +132,7 @@ export function reactivationText(shopName: string, shopType: string | null | und
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
-export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'DENTAL_CLINIC'): TemplateBlueprint[] {
+export function buildDefaultTemplates(shopName: string, shopType: ShopTypeKey = 'OTHER'): TemplateBlueprint[] {
   const slug = slugifyShopName(shopName) || 'shop';
   const safeName = shopName.trim() || 'tu centro';
   const v = vocabFor(shopType);

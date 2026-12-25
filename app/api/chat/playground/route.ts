@@ -1,8 +1,9 @@
+import { shopTypeLabel } from '@/lib/constants/shop-types';
 import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
 import { NextResponse } from "next/server";
 import { getGeminiResponse, DEFAULT_MODEL } from "@/lib/gemini";
 import { db } from "@/lib/database";
-import { formatMinorUnits } from "@/lib/localization/money";
+import { formatServicePrice, NO_PRICE_FOR_AGENT } from "@/lib/localization/money";
 import { startOfDay, endOfDay, addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -48,11 +49,11 @@ export async function POST(request: Request) {
         const curr = shop?.currency || 'DOP';
 
         const shopContext = shop
-            ? `\n\nDATOS DEL NEGOCIO:\n- Nombre: ${shop.name}\n- Dirección: ${shop.address || 'No configurada'}\n- Teléfono: ${shop.phoneNumber || 'No configurado'}\n- Tipo: ${shop.shopType}`
+            ? `\n\nDATOS DEL NEGOCIO:\n- Nombre: ${shop.name}\n- Dirección: ${shop.address || 'No configurada'}\n- Teléfono: ${shop.phoneNumber || 'No configurado'}\n- Tipo: ${shopTypeLabel(shop.shopType)}`
             : '';
 
         const servicesContext = services.length > 0
-            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${formatMinorUnits(s.priceMinor, curr)} (${s.duration} min)`).join('\n')}`
+            ? `\n\nSERVICIOS Y PRECIOS:\n${services.map(s => `- ${s.name}: ${formatServicePrice(s.priceMinor, curr, NO_PRICE_FOR_AGENT)} (${s.duration} min)`).join('\n')}`
             : '\n\n(No hay servicios configurados).';
 
         const hoursContext = hours.length > 0

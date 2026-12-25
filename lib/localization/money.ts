@@ -186,3 +186,18 @@ export function formatMinorUnits(
 ): string {
   return formatMoney(fromMinorUnits(minor, currency), currency);
 }
+
+/**
+ * Precio de un servicio. Cero significa que la clínica no lo ha puesto: se dice «Sin
+ * precio», no «0 €», que un paciente entendería como gratis.
+ */
+export function formatServicePrice(
+  minor: number | undefined | null,
+  currency: string | undefined | null,
+  empty = 'Sin precio',
+): string {
+  return minor && minor > 0 ? formatMinorUnits(minor, currency) : empty;
+}
+
+/** Lo que lee el asistente cuando un servicio no tiene precio: sin esto lo daría por gratis. */
+export const NO_PRICE_FOR_AGENT = 'precio NO publicado (di que lo confirma la clínica; no digas «gratis» ni «0» salvo que el nombre del servicio lo diga)';

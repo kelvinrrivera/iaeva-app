@@ -1,7 +1,8 @@
+import { ShopType } from '@prisma/client';
 import { describe, it, expect } from 'vitest';
 import { buildDefaultTemplates } from '@/lib/whatsapp/template-seeder';
 
-const TYPES = ['DENTAL_CLINIC', 'AESTHETIC_CENTER', 'THERAPY_CENTER', 'WELLNESS_CENTER'] as const;
+const TYPES = Object.values(ShopType);
 
 describe('plantillas por defecto', () => {
   for (const type of TYPES) {

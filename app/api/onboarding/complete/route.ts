@@ -17,6 +17,7 @@ import { toMinorUnits } from '@/lib/localization/money';
 import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
+import { SELECTABLE_SHOP_TYPES } from '@/lib/constants/shop-types';
 import { randomBytes } from 'crypto';
 import type { ShopType } from '@prisma/client';
 import { connectWhatsAppToShop } from '@/lib/whatsapp/embedded-signup';
@@ -33,7 +34,7 @@ function tempId(): string {
  * Validation schema for onboarding completion
  */
 const completeOnboardingSchema = z.object({
-  shopType: z.enum(['DENTAL_CLINIC', 'AESTHETIC_CENTER', 'THERAPY_CENTER']),
+  shopType: z.enum(SELECTABLE_SHOP_TYPES),
   shopName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   shopPhone: z.string().optional(),
   shopAddress: z.string().min(5, 'La dirección es requerida'),

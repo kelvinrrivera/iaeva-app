@@ -4,7 +4,7 @@
  * Multi-Nicho Onboarding Flow
  *
  * 6-step wizard for new shop setup:
- * 1. Shop Type Selection (Clínica Dental, Centro de Estética, Centro de Terapia, Centro de Bienestar)
+ * 1. Shop Type Selection (las especialidades de `SELECTABLE_SHOP_TYPES`)
  * 2. Shop Information (name, phone, address, logo)
  * 3. Services Setup (pre-configured by niche)
  * 4. Team Setup (add staff members)
@@ -23,8 +23,8 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { CountryLocaleFields } from '@/components/settings/CountryLocaleFields';
 import { guessLocaleFromBrowser } from '@/lib/localization/countries';
 import { phoneExample } from '@/lib/phone';
-import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { formatMoney } from "@/lib/localization/money";
+import { isSelectableShopType } from "@/lib/constants/shop-types";
 
 
 import Image from 'next/image';
@@ -41,7 +41,10 @@ import { ConnectGuide } from '@/components/whatsapp/ConnectGuide';
 import {
   getCatalogForShopType,
   getCategoriesForShopType,
-  getDefaultServices,
+  catalogPrice,
+  defaultServicesFor,
+  repriceForCurrency,
+  servicesForShopTypeChange,
   DURATION_OPTIONS,
   type CatalogService,
 } from '@/lib/constants/service-catalog';
@@ -89,8 +92,13 @@ const STEPS = [
  * menores la hace el servidor con la moneda de la clínica. Antes se enviaba `priceMinor` y
  * la API exigía `price`: el alta fallaba si no se editaba cada precio a mano.
  */
-function catalogToService(item: CatalogService): Service {
-  return { name: item.name, type: item.serviceType, price: item.price, duration: item.duration };
+function catalogToService(item: CatalogService, currency: string): Service {
+  return { name: item.name, type: item.serviceType, price: catalogPrice(item, currency), duration: item.duration };
+}
+
+/** La moneda elegida o, si aún no se ha tocado el selector, la que se propone y se enviará. */
+function currencyOf(data: OnboardingData): string {
+  return data.currency ?? guessLocaleFromBrowser().currency;
 }
 
 /**
@@ -106,9 +114,6 @@ export default function OnboardingPage() {
 }
 
 function OnboardingInner() {
-  // T24: la moneda viene de la clínica, no cableada. El exponente depende de ella —el
-  // peso chileno no tiene fracción— así que fijarla daría precios cien veces desviados.
-  const currency = useShopCurrency();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
@@ -132,15 +137,15 @@ function OnboardingInner() {
 
       // If we have shopType but no services, initialize defaults from catalog
       if (parsedData.shopType && !parsedData.services) {
-        const defaults = getDefaultServices(parsedData.shopType).map((it) => catalogToService(it));
+        const defaults = defaultServicesFor(parsedData.shopType, currencyOf(parsedData));
         setData((prev) => ({ ...prev, services: defaults }));
       }
     } else {
       // Fresh start: check ?type= in URL to pre-select shop type and skip step 1
       const urlType = searchParams.get('type');
-      if (urlType === 'DENTAL_CLINIC' || urlType === 'AESTHETIC_CENTER' || urlType === 'THERAPY_CENTER') {
-        const defaults = getDefaultServices(urlType).map((it) => catalogToService(it));
-        setData({ shopType: urlType as ShopType, services: defaults });
+      if (isSelectableShopType(urlType)) {
+        const defaults = defaultServicesFor(urlType, currencyOf({}));
+        setData({ shopType: urlType, services: defaults });
         setCurrentStep(2); // jump straight to "Shop Info"
       }
     }
@@ -159,9 +164,12 @@ function OnboardingInner() {
     setData((prev) => {
       const newData = { ...prev, ...updates };
 
-      // Initialize default services from catalog when shopType is selected
-      if (updates.shopType && !prev.services) {
-        newData.services = getDefaultServices(updates.shopType).map((it) => catalogToService(it));
+      if (updates.shopType) {
+        newData.services = servicesForShopTypeChange(prev.services, prev.shopType, updates.shopType, currencyOf(prev));
+      }
+      // La moneda se elige después que los servicios: hay que rehacer los precios sugeridos.
+      if (updates.currency && newData.services && newData.shopType) {
+        newData.services = repriceForCurrency(newData.services, newData.shopType, currencyOf(prev), updates.currency);
       }
 
       return newData;
@@ -385,7 +393,7 @@ function OnboardingInner() {
             {/* Step 3: Services Setup */}
             {currentStep === 3 && (
               <Step3Services
-                currency={data.currency ?? currency}
+                currency={currencyOf(data)}
                 shopType={data.shopType}
                 services={data.services || []}
                 onUpdate={(services: Service[]) => updateData({ services })}
@@ -535,7 +543,7 @@ function Step2ShopInfo({ data, onUpdate, errors }: any) {
           type="text"
           value={data.shopName || ''}
           onChange={(e) => onUpdate({ shopName: e.target.value })}
-          placeholder="Ej: Clínica Dental Sonrisas"
+          placeholder="Ej: Clínica Santa Elena"
           className={`
             w-full px-4 py-3 rounded-xl border-2 text-charcoal font-semibold
             ${errors.shopName ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-primary'}
@@ -592,21 +600,23 @@ function Step2ShopInfo({ data, onUpdate, errors }: any) {
 
 function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
   // T24: moneda elegida en el paso anterior (o la de la clínica si ya existía).
-  const [showAdjust, setShowAdjust] = React.useState(false);
+  const missingPrice = (services as Service[]).filter((s) => !s.price).length;
+  // Con servicios sin precio, los campos se enseñan ya abiertos.
+  const [showAdjust, setShowAdjust] = React.useState(missingPrice > 0);
   const [showCustom, setShowCustom] = React.useState(false);
   const [customName, setCustomName] = React.useState('');
-  const [customPrice, setCustomPrice] = React.useState(300);
+  const [customPrice, setCustomPrice] = React.useState(0);
   const [customDuration, setCustomDuration] = React.useState(30);
 
-  const catalog = getCatalogForShopType(shopType || 'DENTAL_CLINIC');
-  const categories = getCategoriesForShopType(shopType || 'DENTAL_CLINIC');
+  const catalog = getCatalogForShopType(shopType);
+  const categories = getCategoriesForShopType(shopType);
   const selectedNames = new Set((services as Service[]).map((s: Service) => s.name));
 
   const toggleService = (item: CatalogService) => {
     if (selectedNames.has(item.name)) {
       onUpdate((services as Service[]).filter((s: Service) => s.name !== item.name));
     } else {
-      onUpdate([...services, catalogToService(item)]);
+      onUpdate([...services, catalogToService(item, currency)]);
     }
   };
 
@@ -624,7 +634,7 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
     if (!customName.trim()) return;
     onUpdate([...services, { name: customName.trim(), type: 'CONSULTATION', price: customPrice, duration: customDuration }]);
     setCustomName('');
-    setCustomPrice(300);
+    setCustomPrice(0);
     setCustomDuration(30);
     setShowCustom(false);
   };
@@ -731,7 +741,7 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-charcoal text-sm leading-tight">{item.name}</p>
-                      <p className="text-xs text-gray-500">{formatMoney(item.price, currency)} · {item.duration} min</p>
+                      <p className="text-xs text-gray-500">{catalogPrice(item, currency) > 0 && `${formatMoney(catalogPrice(item, currency), currency)} · `}{item.duration} min</p>
                     </div>
                   </button>
                 );
@@ -756,7 +766,9 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
               <label className="text-xs font-semibold text-gray-600 mb-1 block">Precio ({currency})</label>
               <input
                 type="number"
-                value={customPrice}
+                min={0}
+                placeholder="Sin precio"
+                value={customPrice || ''}
                 onChange={(e) => setCustomPrice(parseInt(e.target.value) || 0)}
                 className="w-full px-3 py-2 rounded-lg border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm"
               />
@@ -801,7 +813,7 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-charcoal text-sm leading-tight">{s.name}</p>
-                  <p className="text-xs text-gray-500">{formatMoney(s.price, currency)} · {s.duration} min</p>
+                  <p className="text-xs text-gray-500">{s.price > 0 ? formatMoney(s.price, currency) : 'Sin precio'} · {s.duration} min</p>
                 </div>
                 <button
                   type="button"
@@ -828,6 +840,12 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
             Ajustar precios y duraciones ({services.length} seleccionados)
           </button>
 
+          {missingPrice > 0 && (
+            <p className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+              {missingPrice === 1 ? 'Un servicio no tiene precio.' : `${missingPrice} servicios no tienen precio.`} Ponlo si quieres que el asistente lo diga; si lo dejas vacío, responderá que lo confirma la clínica.
+            </p>
+          )}
+
           {showAdjust && (
             <div className="space-y-2">
               {(services as Service[]).map((service: Service, index: number) => (
@@ -838,7 +856,10 @@ function Step3Services({ currency, shopType, services, onUpdate, error }: any) {
                       <span className="text-xs text-gray-400">{currency}</span>
                       <input
                         type="number"
-                        value={service.price}
+                        min={0}
+                        placeholder="—"
+                        aria-label={`Precio de ${service.name} en ${currency}`}
+                        value={service.price || ''}
                         onChange={(e) => handleUpdateService(index, 'price', parseInt(e.target.value) || 0)}
                         className="w-20 px-2 py-1.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-0 text-sm text-center font-semibold"
                       />

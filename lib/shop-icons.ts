@@ -27,6 +27,10 @@ import {
   Stethoscope,
   Sparkles,
   HeartPulse,
+  Hospital,
+  Eye,
+  Activity,
+  Brain,
   type LucideIcon,
 } from 'lucide-react';
 import type { ShopType } from '@prisma/client';
@@ -60,6 +64,11 @@ const BIENESTAR: ShopIcons = {
   business: HeartPulse,
 };
 
+const MEDICO: ShopIcons = { service: Stethoscope, business: Hospital };
+const OFTALMOLOGIA: ShopIcons = { service: Eye, business: Eye };
+const FISIOTERAPIA: ShopIcons = { service: Activity, business: Activity };
+const PSICOLOGIA: ShopIcons = { service: Brain, business: Brain };
+
 const GENERICO: ShopIcons = {
   // Para `OTHER` y para cuando todavía no se sabe el tipo: neutro dentro del sector
   // salud, sin sugerir una especialidad que quizá no sea la suya.
@@ -84,6 +93,14 @@ export function getShopIcons(shopType: ShopType | null | undefined): ShopIcons {
       return TERAPIAS;
     case 'WELLNESS_CENTER':
       return BIENESTAR;
+    case 'MEDICAL_CENTER':
+      return MEDICO;
+    case 'OPHTHALMOLOGY_CLINIC':
+      return OFTALMOLOGIA;
+    case 'PHYSIOTHERAPY_CLINIC':
+      return FISIOTERAPIA;
+    case 'PSYCHOLOGY_CLINIC':
+      return PSICOLOGIA;
     default:
       return GENERICO;
   }

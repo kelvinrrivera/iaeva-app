@@ -98,7 +98,7 @@ export default function InviteMemberModal({
                         {receptionOnly ? <p className="text-sm text-gray-600">{RECEPTION_HINT}</p> : <label className={labelCls}>
                             Rol
                             <select className={inputCls} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-                                <option value="PROFESSIONAL">Profesional (dentista, terapeuta…)</option>
+                                <option value="PROFESSIONAL">Profesional (atiende pacientes)</option>
                                 <option value="RECEPTIONIST">Recepción</option>
                                 <option value="TEAM_LEADER">Líder de equipo</option>
                                 <option value="ORG_ADMIN">Administrador</option>

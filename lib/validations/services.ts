@@ -6,16 +6,13 @@
  */
 
 import { z } from 'zod';
+import { ShopType as PrismaShopType } from '@prisma/client';
 import { formatMinorUnits } from '@/lib/localization/money';
 
 /**
  * Shop Type enum (for multi-nicho support)
  */
-export const ShopTypeEnum = z.enum([
-  'DENTAL_CLINIC',
-  'AESTHETIC_CENTER',
-  'THERAPY_CENTER',
-] as const);
+export const ShopTypeEnum = z.nativeEnum(PrismaShopType);
 
 export type ShopType = z.infer<typeof ShopTypeEnum>;
 

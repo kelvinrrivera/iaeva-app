@@ -21,6 +21,12 @@ const CADENCE: Record<ShopType, ReactivationCadence> = {
   AESTHETIC_CENTER: { activeDays: 75, atRiskDays: 150 },
   // Fisioterapia y terapias: sesiones semanales; seis semanas sin venir es abandonar.
   THERAPY_CENTER: { activeDays: 45, atRiskDays: 120 },
+  PHYSIOTHERAPY_CLINIC: { activeDays: 45, atRiskDays: 120 },
+  // Sesiones semanales o quincenales, con pausas normales entre etapas.
+  PSYCHOLOGY_CLINIC: { activeDays: 60, atRiskDays: 180 },
+  // Revisión anual, con margen antes de escribir.
+  OPHTHALMOLOGY_CLINIC: { activeDays: 400, atRiskDays: 730 },
+  MEDICAL_CENTER: { activeDays: 365, atRiskDays: 545 },
   WELLNESS_CENTER: { activeDays: 60, atRiskDays: 150 },
   OTHER: { activeDays: 90, atRiskDays: 180 },
 };

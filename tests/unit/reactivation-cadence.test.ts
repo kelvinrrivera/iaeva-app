@@ -1,3 +1,4 @@
+import { ShopType } from '@prisma/client';
 import { describe, it, expect } from "vitest";
 import { reactivationCadence, segmentForDays } from "@/lib/clients/reactivation";
 import { reactivationText } from "@/lib/whatsapp/template-seeder";
@@ -23,7 +24,7 @@ describe("reactivationCadence", () => {
 
 describe("reactivationText", () => {
   it("usa el vocabulario del nicho y no el de barbería", () => {
-    for (const t of ["DENTAL_CLINIC", "AESTHETIC_CENTER", "THERAPY_CENTER", "WELLNESS_CENTER", "OTHER"] as const) {
+    for (const t of Object.values(ShopType)) {
       const text = reactivationText("Centro X", t, "Ana");
       expect(text).toContain("Ana");
       expect(text).toContain("Centro X");

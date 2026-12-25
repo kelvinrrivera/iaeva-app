@@ -1,3 +1,4 @@
+import { shopTypeLabel } from "@/lib/constants/shop-types";
 import { getProfileWithMembership } from "@/lib/auth-utils";
 import { redirect } from "next/navigation";
 import { User, Mail, Phone, Building2, Calendar, Shield } from "lucide-react";
@@ -112,7 +113,7 @@ export default async function ProfilePage() {
                                 <p className="text-sm font-semibold text-gray-600">{shop.name}</p>
                             </div>
                             <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold">
-                                {shop.shopType.replace('_', ' ')}
+                                {shopTypeLabel(shop.shopType)}
                             </span>
                         </div>
 

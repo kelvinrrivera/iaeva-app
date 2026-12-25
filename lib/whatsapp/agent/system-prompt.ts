@@ -12,7 +12,7 @@ import { DAY_LABELS } from './context-builder';
 import type { ScratchState } from './tools';
 import { getCulturalConfig } from './cultural-context';
 import { resolveJourneyLocale, defaultAddressForCountry } from '@/lib/localization/journey';
-import { formatMinorUnits } from '@/lib/localization/money';
+import { formatServicePrice, NO_PRICE_FOR_AGENT } from '@/lib/localization/money';
 
 export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {}): string {
   const lines: string[] = [];
@@ -213,7 +213,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   } else {
     for (const s of ctx.services) {
       const prep = s.prepInstructions ? ` · INSTRUCCIONES PREVIAS: "${s.prepInstructions}"` : '';
-      lines.push(`- ${s.name} · ${formatMinorUnits(s.priceMinor, ctx.currency)} · ${s.duration}min${prep} · id=${s.id}`);
+      lines.push(`- ${s.name} · ${formatServicePrice(s.priceMinor, ctx.currency, NO_PRICE_FOR_AGENT)} · ${s.duration}min${prep} · id=${s.id}`);
     }
   }
   lines.push('');
@@ -300,7 +300,7 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
   lines.push('═══ ESTADO ACTUAL DEL BOOKING (datos ya recolectados) ═══');
   const hasService = !!(scratch.serviceConfirmedByClient && scratch.serviceName);
   const hasSlots = !!(scratch.lastSlotsOffered && scratch.lastSlotsOffered.length > 0);
-  lines.push(`- Servicio confirmado: ${hasService ? `✅ ${scratch.serviceName} (${formatMinorUnits(scratch.servicePriceMinor ?? 0, ctx.currency)})` : '❌ pendiente'}`);
+  lines.push(`- Servicio confirmado: ${hasService ? `✅ ${scratch.serviceName} (${formatServicePrice(scratch.servicePriceMinor, ctx.currency, NO_PRICE_FOR_AGENT)})` : '❌ pendiente'}`);
   lines.push(`- Profesional: ${scratch.professionalId === 'any' ? '✅ le da igual (professionalId="any")' : scratch.professionalName ? `✅ ${scratch.professionalName}` : '❌ pendiente o auto'}`);
   lines.push(`- Fecha (último día con slots): ${scratch.lastSlotsDate ?? '❌ pendiente'}`);
   lines.push(`- Slots enseñados en la lista (solo caben 9): ${hasSlots ? scratch.lastSlotsOffered!.join(', ') : '❌ ninguno'}`);

@@ -16,6 +16,8 @@
  * servicios que dejaron de existir.
  */
 
+import { SELECTABLE_SHOP_TYPES } from '@/lib/constants/shop-types';
+import { defaultServicesFor } from '@/lib/constants/service-catalog';
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import type { PrismaClient } from '@prisma/client';
@@ -98,6 +100,17 @@ describe('T09 — el cliente NO elige su plan', () => {
     const r = await completeOnboarding(prisma, ctx(), draft());
     const shop = await prisma.shop.findUniqueOrThrow({ where: { id: r.shopId } });
     expect(shop.requestedPlan).toBeNull();
+  });
+});
+
+describe('especialidades del alta', () => {
+  it.each([...SELECTABLE_SHOP_TYPES])('la base de datos acepta %s con sus servicios sin precio', async (shopType) => {
+    const services = defaultServicesFor(shopType, 'EUR').map((s) => ({ ...s, type: s.type! }));
+    const r = await completeOnboarding(prisma, ctx(), draft({ shopType, currency: 'EUR', country: 'ES', timezone: 'Europe/Madrid', services }));
+    const shop = await prisma.shop.findUniqueOrThrow({ where: { id: r.shopId }, include: { services: true } });
+    expect(shop.shopType).toBe(shopType);
+    expect(shop.services).toHaveLength(4);
+    expect(shop.services.every((s) => s.priceMinor === 0)).toBe(true);
   });
 });
 
