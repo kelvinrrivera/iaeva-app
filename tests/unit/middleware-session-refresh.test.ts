@@ -43,4 +43,11 @@ describe('renovación de la sesión antes de pintar la página', () => {
     expect((await visit('/admin')).headers.get('location')).toBeNull();
     expect((await visit('/')).headers.get('location')).toBeNull();
   });
+
+  it('el micrófono se permite en la aplicación, no en la página que se incrusta en otras webs', async () => {
+    for (const path of ['/login', '/dashboard/inbox']) {
+      expect((await visit(path)).headers.get('Permissions-Policy')).toContain('microphone=(self)');
+    }
+    expect((await visit('/c/mi-clinica')).headers.get('Permissions-Policy')).toContain('microphone=()');
+  });
 });

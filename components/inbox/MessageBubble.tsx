@@ -79,6 +79,7 @@ export default function MessageBubble({ message, authorName, locale = 'es' }: Pr
               src={`/api/inbox/conversations/${encodeURIComponent(message.conversationId)}/messages/${encodeURIComponent(message.id)}/media`}
               mimeType={message.mediaType}
               label={attachmentLabel(message.mediaType)}
+              outbound={esSaliente}
             />
           )}
           {message.body ?? (!message.hasMedia && <span className="italic opacity-70">Sin contenido</span>)}
@@ -93,6 +94,9 @@ export default function MessageBubble({ message, authorName, locale = 'es' }: Pr
           </time>
           {esSaliente && <DeliveryMark message={message} />}
         </span>
+        {esSaliente && message.deliveryStatus === 'failed' && (
+          <span className="text-xs text-red-700 px-1">No se envió. {message.failureReason}</span>
+        )}
       </div>
     </div>
   );

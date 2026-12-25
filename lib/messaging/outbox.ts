@@ -117,16 +117,18 @@ export interface ClaimedMessage {
 export async function claimOutboxMessage(
   prisma: PrismaClient,
   workerId: string,
-  opts: { shopId?: string } = {},
+  opts: { shopId?: string; id?: string } = {},
 ): Promise<ClaimedMessage | null> {
   const now = new Date();
 
   const candidate = await prisma.outboxMessage.findFirst({
     where: {
       ...(opts.shopId ? { shopId: opts.shopId } : {}),
+      ...(opts.id ? { id: opts.id } : {}),
       attempts: { lt: MAX_ATTEMPTS },
       OR: [
-        { status: 'pending', nextAttemptAt: { lte: now } },
+        // Pedido por su id: se quiere ya, sin depender de que los relojes coincidan.
+        opts.id ? { status: 'pending' } : { status: 'pending', nextAttemptAt: { lte: now } },
         { status: 'leased', leaseExpiresAt: { lt: now } },
       ],
     },

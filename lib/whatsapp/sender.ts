@@ -372,15 +372,17 @@ export async function sendWhatsAppTemplate({
       template: {
         name: templateName,
         language: { code: language },
-        components: [
-          {
-            type: 'body',
-            parameters: parameters.map((param) => ({
-              type: 'text',
-              text: param,
-            })),
-          },
-        ],
+        ...(parameters.length > 0 && {
+          components: [
+            {
+              type: 'body',
+              parameters: parameters.map((param) => ({
+                type: 'text',
+                text: param,
+              })),
+            },
+          ],
+        }),
       },
     };
 

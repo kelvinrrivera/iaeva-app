@@ -29,6 +29,7 @@ import { decideSendMode, type TemplateCandidate } from '@/lib/whatsapp/session-w
 import { canSendOnOfficialChannel } from '@/lib/whatsapp/connection-health';
 import { checkKillSwitch } from '@/lib/monitoring/kill-switch';
 import { supersedeDrafts } from './drafts';
+import type { OutboundKind } from './attachment';
 
 export type CommandError =
   | 'NOT_FOUND'
@@ -37,6 +38,7 @@ export type CommandError =
   | 'WINDOW_CLOSED'
   | 'CHANNEL_BLOCKED'
   | 'FEATURE_STOPPED'
+  | 'UPLOAD_FAILED'
   | 'ALREADY_TAKEN'
   | 'CONFLICT';
 
@@ -51,6 +53,8 @@ export interface CommandContext {
 
 /** Longitud máxima de un mensaje de WhatsApp. */
 const MAX_BODY = 4096;
+/** Y del texto que acompaña a una foto o un documento. */
+const MAX_CAPTION = 1024;
 
 /**
  * Acepta la atención de una conversación.
@@ -213,6 +217,17 @@ export interface ReplyInput {
   /** Para decidir plantilla si la ventana está cerrada. */
   purpose?: string;
   language?: string;
+  /** Archivo o nota de voz. Con él, `body` es el texto que lo acompaña y puede ir vacío. */
+  attachment?: ReplyAttachment;
+}
+
+export interface ReplyAttachment {
+  kind: OutboundKind;
+  mime: string;
+  filename: string;
+  voice: boolean;
+  /** Sube el archivo y devuelve su id. Solo se llama cuando ya se sabe que se puede enviar. */
+  upload: () => Promise<string>;
 }
 
 export interface ReplyDeps {
@@ -246,14 +261,17 @@ export async function sendHumanReply(
 ): Promise<CommandResult<{ messageId: string; outboxId: string; duplicate: boolean }>> {
   const body = input.body.trim();
 
-  if (!body) {
+  const file = input.attachment;
+
+  if (!body && !file) {
     return { ok: false, code: 'EMPTY_BODY', detail: 'El mensaje está vacío.' };
   }
-  if (body.length > MAX_BODY) {
+  const maxBody = file ? MAX_CAPTION : MAX_BODY;
+  if (body.length > maxBody) {
     return {
       ok: false,
       code: 'EMPTY_BODY',
-      detail: `El mensaje supera los ${MAX_BODY} caracteres que admite WhatsApp.`,
+      detail: `El mensaje supera los ${maxBody} caracteres que admite WhatsApp${file ? ' junto a un archivo' : ''}.`,
     };
   }
 
@@ -295,6 +313,14 @@ export async function sendHumanReply(
     };
   }
 
+  if (file && decision.mode !== 'free_text') {
+    return {
+      ok: false,
+      code: 'WINDOW_CLOSED',
+      detail: 'Solo se pueden enviar archivos y audios en las 24 h siguientes al último mensaje del paciente.',
+    };
+  }
+
   // 5. Propiedad.
   const conv = await prisma.whatsAppConversation.findFirst({
     where: { id: input.conversationId, shopId: ctx.shopId },
@@ -310,6 +336,27 @@ export async function sendHumanReply(
       code: 'NOT_OWNER',
       detail: 'Otra persona la tiene aceptada. Pídele que te la transfiera.',
     };
+  }
+
+  // Idempotencia: si el mismo `clientMessageId` ya existe, se devuelve aquel. Un doble
+  // clic o un reintento tras un timeout no pueden producir dos mensajes al paciente.
+  const ya = await prisma.inboxMessage.findFirst({
+    where: { shopId: ctx.shopId, clientMessageId: input.clientMessageId },
+    select: { id: true },
+  });
+
+  if (ya) {
+    return { ok: true, messageId: ya.id, outboxId: '', duplicate: true };
+  }
+
+  // Antes de quedarse la conversación: si el archivo no sube, no ha cambiado nada.
+  let mediaId: string | null = null;
+  if (file) {
+    try {
+      mediaId = await file.upload();
+    } catch (e) {
+      return { ok: false, code: 'UPLOAD_FAILED', detail: e instanceof Error ? e.message : 'No se pudo subir el archivo.' };
+    }
   }
 
   // Responder es aceptar. Si la conversación no la atiende nadie, quien escribe se la
@@ -335,17 +382,6 @@ export async function sendHumanReply(
     }
   }
 
-  // Idempotencia: si el mismo `clientMessageId` ya existe, se devuelve aquel. Un doble
-  // clic o un reintento tras un timeout no pueden producir dos mensajes al paciente.
-  const ya = await prisma.inboxMessage.findFirst({
-    where: { shopId: ctx.shopId, clientMessageId: input.clientMessageId },
-    select: { id: true },
-  });
-
-  if (ya) {
-    return { ok: true, messageId: ya.id, outboxId: '', duplicate: true };
-  }
-
   const message = await prisma.inboxMessage.create({
     data: {
       shopId: ctx.shopId,
@@ -353,7 +389,10 @@ export async function sendHumanReply(
       actorKind: 'staff',
       actorId: ctx.actorId,
       direction: 'outbound',
-      body,
+      // Un documento sin texto se reconoce en el hilo por su nombre.
+      body: body || (file?.kind === 'document' ? file.filename : null),
+      mediaRef: mediaId,
+      mediaType: file?.mime ?? null,
       clientMessageId: input.clientMessageId,
       // `sent` es lo que sabemos: que se encoló. Entregado y leído los fija el recibo.
       deliveryStatus: 'sent',
@@ -367,15 +406,19 @@ export async function sendHumanReply(
     shopId: ctx.shopId,
     channel: 'whatsapp',
     recipient: deps.recipient,
-    purpose: input.purpose ?? 'service',
+    // Responder a un paciente es prestar el servicio, también al retomar con plantilla.
+    purpose: 'service',
     // La clave de deduplicación es la del cliente: un reintento de la misma petición no
     // encola dos envíos aunque la fila de mensaje ya existiera.
     dedupKey: `inbox:${input.clientMessageId}`,
     payload: {
-      kind: decision.mode === 'template' ? 'template' : 'text',
-      body,
+      kind: file ? 'media' : decision.mode === 'template' ? 'template' : 'text',
+      text: body,
       ...(decision.mode === 'template'
-        ? { templateName: decision.templateName, language: decision.language }
+        ? { templateKey: input.purpose ?? 'service' }
+        : {}),
+      ...(file && mediaId
+        ? { media: { mediaId, kind: file.kind, filename: file.filename, caption: body || null, voice: file.voice } }
         : {}),
       inboxMessageId: message.id,
       actorId: ctx.actorId,

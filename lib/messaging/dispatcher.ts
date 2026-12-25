@@ -39,6 +39,7 @@ import {
   reserveUsage, commitUsage, releaseUsage,
 } from '@/lib/billing/usage-reservation';
 import { getPlanLimits } from '@/lib/plan-enforcement';
+import { phoneLookupVariants } from '@/lib/phone';
 
 export interface DispatchResult {
   claimed: number;
@@ -69,6 +70,8 @@ export interface DispatchOptions {
   /** Máximo de mensajes por ciclo. Acota el tiempo de una ejecución de cron. */
   limit?: number;
   shopId?: string;
+  /** Solo este mensaje: lo que escribe una persona sale en el momento, sin esperar al cron. */
+  messageId?: string;
   transport: Transport;
   now?: Date;
 }
@@ -86,11 +89,40 @@ async function resolveClientId(
   recipient: string,
 ): Promise<string | null> {
   const client = await prisma.client.findFirst({
-    where: { shopId, phoneNumber: recipient },
+    // La ficha puede tener el número con otro formato que el de WhatsApp.
+    where: { shopId, phoneNumber: { in: phoneLookupVariants(recipient.replace(/\D/g, ''), recipient) } },
     select: { id: true },
   });
   return client?.id ?? null;
 }
+
+/** Mensaje de la bandeja al que corresponde este envío, si lo escribió una persona. */
+export function inboxMessageIdOf(message: { payload: unknown }): string | null {
+  const id = (message.payload as { inboxMessageId?: unknown } | null)?.inboxMessageId;
+  return typeof id === 'string' ? id : null;
+}
+
+/**
+ * Lleva el resultado a la bandeja. Sin esto, un mensaje rechazado se queda como «enviado» y
+ * la clínica cree que el paciente lo recibió; y sin el id de Meta no se le pueden aplicar
+ * después los recibos de entregado y leído.
+ */
+async function settleInboxMessage(prisma: PrismaClient, message: ClaimedMessage, outcome: TransportOutcome): Promise<void> {
+  const id = inboxMessageIdOf(message);
+  if (!id) return;
+  await prisma.inboxMessage.updateMany({
+    where: { id, shopId: message.shopId },
+    data: outcome.kind === 'sent'
+      ? { providerMessageId: outcome.providerMessageId ?? null }
+      : { deliveryStatus: outcome.kind === 'unknown' ? 'unknown' : 'failed', failureReason: outcome.error.slice(0, 300) },
+  }).catch((e) => console.error('[outbox] No se pudo anotar el envío en la bandeja', { id, error: e instanceof Error ? e.message : String(e) }));
+}
+
+/** Motivo de un bloqueo, dicho a quien escribió el mensaje. */
+const blockedForStaff = (reason: string): string =>
+  reason.startsWith('killswitch') ? 'El envío de mensajes está detenido ahora mismo.'
+  : reason.startsWith('Cuota') ? reason
+  : 'No se puede escribir a este número desde la clínica.';
 
 /** Finalidades reconocidas. Una desconocida no se envía: falla cerrado. */
 const KNOWN_PURPOSES: ReadonlySet<string> = new Set<Purpose>([
@@ -115,6 +147,7 @@ export async function dispatchOutbox(
   for (let i = 0; i < limit; i++) {
     const message = await claimOutboxMessage(prisma, opts.workerId, {
       shopId: opts.shopId,
+      id: opts.messageId,
     });
 
     // Cola vacía: no hay más trabajo en este ciclo.
@@ -126,6 +159,7 @@ export async function dispatchOutbox(
     if (blocked) {
       // No es un fallo del transporte: es una decisión, y reintentarla no la cambiaría.
       await markBlocked(prisma, message.id, blocked);
+      await settleInboxMessage(prisma, message, { kind: 'failed', error: blockedForStaff(blocked), retryable: false });
       result.blocked += 1;
       continue;
     }
@@ -145,6 +179,7 @@ export async function dispatchOutbox(
       // No es un fallo del transporte: es el plan. Reintentarlo no lo cambia, así que se
       // bloquea en vez de dejarlo girando en la cola.
       await markBlocked(prisma, message.id, quota.blocked);
+      await settleInboxMessage(prisma, message, { kind: 'failed', error: blockedForStaff(quota.blocked), retryable: false });
       result.blocked += 1;
       continue;
     }
@@ -161,6 +196,10 @@ export async function dispatchOutbox(
         error: error instanceof Error ? error.message : String(error),
       };
     }
+
+    // Lo que escribió una persona no se reintenta solo: ve el fallo y decide si lo repite.
+    if (outcome.kind === 'failed' && inboxMessageIdOf(message)) outcome = { ...outcome, retryable: false };
+    await settleInboxMessage(prisma, message, outcome);
 
     if (outcome.kind === 'sent') {
       // `sent`, no `delivered`: la entrega la confirma el webhook de estado. Sin id del
@@ -277,6 +316,16 @@ async function isBlocked(
 
   if (!KNOWN_PURPOSES.has(message.purpose)) {
     return 'unknown_purpose';
+  }
+
+  // Respuesta escrita por una persona en una conversación que existe. Quien escribe a la
+  // clínica puede no tener ficha todavía, y hay que poder contestarle.
+  if (message.purpose === 'service' && inboxMessageIdOf(message)) {
+    const conversation = await prisma.whatsAppConversation.findUnique({
+      where: { phoneNumber_shopId: { phoneNumber: message.recipient, shopId: message.shopId } },
+      select: { id: true },
+    });
+    if (conversation) return null;
   }
 
   const clientId = await resolveClientId(prisma, message.shopId, message.recipient);

@@ -85,7 +85,11 @@ function withSecurityHeaders(res: NextResponse, pathname: string): NextResponse 
     res.headers.set('X-Content-Type-Options', 'nosniff');
     res.headers.set('X-XSS-Protection', '1; mode=block');
     res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self)');
+    // El micrófono es para las notas de voz de la bandeja. Se permite en toda la aplicación y no
+    // solo en el panel porque vale la política de la primera página cargada: quien entra por
+    // /login llega a la bandeja sin recargar. El navegador pide permiso igualmente.
+    const embeddable = pathname.startsWith('/c/');
+    res.headers.set('Permissions-Policy', `camera=(), microphone=(${embeddable ? '' : 'self'}), geolocation=(), payment=(self)`);
     res.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     res.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
 
@@ -95,6 +99,8 @@ function withSecurityHeaders(res: NextResponse, pathname: string): NextResponse 
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https://*.supabase.co https://*.facebook.com https://*.fbcdn.net",
         "font-src 'self' data:",
+        // Escuchar una nota de voz antes de enviarla.
+        "media-src 'self' blob:",
         "connect-src 'self' https://*.supabase.co https://api.stripe.com https://*.googleapis.com https://graph.facebook.com https://*.facebook.com https://*.facebook.net",
         "frame-src 'self' https://js.stripe.com https://www.facebook.com https://web.facebook.com",
     ].join('; ');
@@ -102,7 +108,6 @@ function withSecurityHeaders(res: NextResponse, pathname: string): NextResponse 
     // Página pública de reservas: la clínica la incrusta en su web (widget), así que puede
     // ir dentro de un iframe de cualquier dominio. Es una página sin sesión ni datos de
     // nadie: no hay nada que un iframe ajeno pueda robar o pulsar en nombre de otro.
-    const embeddable = pathname.startsWith('/c/');
     if (embeddable) res.headers.delete('X-Frame-Options');
     res.headers.set('Content-Security-Policy', embeddable ? `${csp}; frame-ancestors *` : csp);
 

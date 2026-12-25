@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { canAccessConversation } from '@/lib/inbox/permissions';
+import { extensionFor } from '@/lib/inbox/attachment';
 import { MediaUnavailableError, openMetaMedia } from '@/lib/whatsapp/meta-media';
 
 export const maxDuration = 60;
@@ -47,7 +48,7 @@ export async function GET(
       const inline = INLINE.test(message.mediaType ?? '');
       const headers = new Headers({
         'Content-Type': inline ? message.mediaType! : 'application/octet-stream',
-        'Content-Disposition': inline ? 'inline' : `attachment; filename="documento${message.mediaType === 'application/pdf' ? '.pdf' : ''}"`,
+        'Content-Disposition': inline ? 'inline' : `attachment; filename="documento${extensionFor(message.mediaType)}"`,
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
       });

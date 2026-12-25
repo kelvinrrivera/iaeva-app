@@ -236,14 +236,19 @@ function InboxContent() {
   }, [selectedId, cursor, loadingMore, loadMessages]);
 
   // ── Acciones ───────────────────────────────────────────────────────────────
-  const onSend = useCallback(async (body: string, clientMessageId: string) => {
+  const onSend = useCallback(async (body: string, clientMessageId: string, attachment?: { file: File; voice: boolean }) => {
     if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
 
-    const r = await fetch(`/api/inbox/conversations/${selectedId}/reply`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ body, clientMessageId }),
-    });
+    let init: RequestInit = { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, clientMessageId }) };
+    if (attachment) {
+      const form = new FormData();
+      form.set('file', attachment.file);
+      form.set('body', body);
+      form.set('clientMessageId', clientMessageId);
+      if (attachment.voice) form.set('voice', '1');
+      init = { body: form };
+    }
+    const r = await fetch(`/api/inbox/conversations/${selectedId}/reply`, { method: 'POST', ...init });
 
     if (r.ok) {
       const page = await loadMessages(selectedId);
