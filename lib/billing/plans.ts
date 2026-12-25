@@ -49,7 +49,7 @@ export const PLAN_CATALOG: Record<PlanId, PlanCatalogEntry> = {
     maxWhatsAppMessages: 1500,
     multiLocation: false,
     features: [
-      '1 profesional',
+      '1 profesional, con acceso para recepción',
       'Asistente de WhatsApp 24/7 que agenda, cambia y cancela citas',
       'Confirmaciones y recordatorios automáticos',
       'Agenda, sala de espera y pantalla de turnos',

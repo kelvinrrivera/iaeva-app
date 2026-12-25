@@ -97,6 +97,7 @@ export default function TeamPage() {
     ).length;
     const atProfessionalLimit =
         maxProfessionals !== Infinity && professionalCount >= maxProfessionals;
+    const solo = planName === "SOLO"; // Consulta: una persona atiende y el resto es recepción.
     const canAdd = !atProfessionalLimit || planName === "BUSINESS";
 
     const updateRole = async (memberId: string, newRoleVal: string) => {
@@ -120,10 +121,11 @@ export default function TeamPage() {
         if (!confirm("¿Seguro de que quieres eliminar a este miembro?")) return;
         setUpdatingId(memberId);
         try {
-            await fetch(`/api/team/members/${memberId}`, {
+            const res = await fetch(`/api/team/members/${memberId}`, {
                 method: "DELETE",
                 credentials: "include",
             });
+            setAddError(res.ok ? null : (await res.json().catch(() => ({}))).error || "No se pudo eliminar.");
             await fetchMembers();
         } catch (error) {
             console.error("Error removing member:", error);
@@ -160,24 +162,22 @@ export default function TeamPage() {
                 <div>
                     <h1 className="text-2xl font-black text-charcoal">Gestión de equipo</h1>
                     <p className="text-gray-500 mt-2 font-medium">
-                        Invita a tu equipo con un enlace por WhatsApp o email. Cada persona crea su acceso y entra directamente en tu clínica.
+                        {solo
+                            ? "Da acceso a tu secretaría o recepción para que lleve la agenda y las conversaciones. Está incluido en tu plan."
+                            : "Invita a tu equipo con un enlace por WhatsApp o email. Cada persona crea su acceso y entra directamente en tu clínica."}
                     </p>
                 </div>
                 {canManage && <div className="flex flex-col items-end gap-2">
                     <button
                         onClick={() => {
-                            if (planName === "SOLO") {
-                                setAddError("Para añadir más profesionales necesitas el plan Clínica o Centro.");
-                                return;
-                            }
                             setAddError(null);
                             setShowAddModal(true);
                         }}
                         className="flex items-center gap-2 bg-charcoal hover:bg-black text-white px-6 py-3 rounded-xl font-black text-sm transition-all shadow-lg active:scale-95"
                     >
-                        <UserPlus className="h-4 w-4" /> Invitar al equipo
+                        <UserPlus className="h-4 w-4" /> {solo ? "Invitar a recepción" : "Invitar al equipo"}
                     </button>
-                    {!canAdd && planName !== "SOLO" && (
+                    {!canAdd && !solo && (
                         <p className="text-xs text-gray-400 font-medium">
                             Límite del plan {planName} ({maxProfessionals} prof.); recepción no cuenta.{" "}
                             <a href="/dashboard/plans" className="text-primary underline">Actualizar</a>
@@ -216,7 +216,7 @@ export default function TeamPage() {
                         <p className="text-sm text-gray-500 mt-1">Los pacientes pueden reservar con ellos aunque no usen la app.</p>
                     </div>
                     {agenda.length === 0 ? (
-                        <p className="px-6 py-8 text-center text-gray-500 font-medium">Todavía no hay profesionales en la agenda. Invita al primero.</p>
+                        <p className="px-6 py-8 text-center text-gray-500 font-medium">Todavía no hay profesionales en la agenda.{!solo && " Invita al primero."}</p>
                     ) : (
                         <ul className="divide-y divide-gray-100">
                             {agenda.map((p) => (
@@ -313,9 +313,9 @@ export default function TeamPage() {
                                                     disabled={!canManage || updatingId === member.id || member.role === "SUPER_ADMIN"}
                                                     className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full border-none focus:ring-0 ${roleInfo.color} cursor-pointer hover:brightness-95 transition-all`}
                                                 >
-                                                    <option value="ORG_ADMIN">Dueño</option>
-                                                    <option value="TEAM_LEADER">Líder de equipo</option>
-                                                    <option value="PROFESSIONAL">Profesional</option>
+                                                    {(!solo || member.role === "ORG_ADMIN") && <option value="ORG_ADMIN">Dueño</option>}
+                                                    {(!solo || member.role === "TEAM_LEADER") && <option value="TEAM_LEADER">Líder de equipo</option>}
+                                                    {(!solo || member.role === "PROFESSIONAL") && <option value="PROFESSIONAL">Profesional</option>}
                                                     <option value="RECEPTIONIST">Recepción</option>
                                                     {member.role === "SUPER_ADMIN" && <option value="SUPER_ADMIN">Admin Global</option>}
                                                 </select>
@@ -350,6 +350,7 @@ export default function TeamPage() {
             {showAddModal && (
                 <InviteMemberModal
                     shopCountry={shopCountry}
+                    receptionOnly={solo}
                     onClose={(changed) => {
                         setShowAddModal(false);
                         if (changed) setInvitesKey((k) => k + 1);

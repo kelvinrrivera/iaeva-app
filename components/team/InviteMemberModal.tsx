@@ -11,6 +11,8 @@ const inputCls =
     "w-full mt-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal";
 const labelCls = "block text-sm font-semibold text-gray-600";
 
+const RECEPTION_HINT = "Verá tu agenda, la sala de espera, las conversaciones y los datos de contacto. No verá las notas de la ficha, las finanzas ni los ajustes.";
+
 const ROLE_HINT: Record<InvitableRole, string> = {
     PROFESSIONAL: "Ve solo sus citas, sus pacientes y sus conversaciones.",
     RECEPTIONIST: "Agenda de todos, sala de espera, conversaciones y datos de contacto. No ve notas de la ficha, finanzas ni ajustes, y no ocupa plaza de profesional.",
@@ -20,15 +22,18 @@ const ROLE_HINT: Record<InvitableRole, string> = {
 
 export default function InviteMemberModal({
     shopCountry,
+    receptionOnly = false,
     onClose,
 }: {
     shopCountry?: string | null;
+    /** Plan Consulta: el único acceso que se añade es el de recepción. */
+    receptionOnly?: boolean;
     onClose: (changed: boolean) => void;
 }) {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
-    const [role, setRole] = useState<InvitableRole>("PROFESSIONAL");
+    const [role, setRole] = useState<InvitableRole>(receptionOnly ? "RECEPTIONIST" : "PROFESSIONAL");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [created, setCreated] = useState<{ invitation: TeamInvitationView; shopName: string } | null>(null);
@@ -60,7 +65,7 @@ export default function InviteMemberModal({
             <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between mb-4">
                     <h2 id="invite-title" className="text-xl font-black text-charcoal">
-                        {created ? `Envía la invitación a ${created.invitation.name}` : "Invitar al equipo"}
+                        {created ? `Envía la invitación a ${created.invitation.name}` : receptionOnly ? "Invitar a recepción" : "Invitar al equipo"}
                     </h2>
                     <button onClick={() => onClose(Boolean(created))} aria-label="Cerrar" className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
                         <X className="h-5 w-5" />
@@ -90,7 +95,7 @@ export default function InviteMemberModal({
                             Nombre
                             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Carlos Rodríguez" autoFocus required />
                         </label>
-                        <label className={labelCls}>
+                        {receptionOnly ? <p className="text-sm text-gray-600">{RECEPTION_HINT}</p> : <label className={labelCls}>
                             Rol
                             <select className={inputCls} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
                                 <option value="PROFESSIONAL">Profesional (dentista, terapeuta…)</option>
@@ -99,7 +104,7 @@ export default function InviteMemberModal({
                                 <option value="ORG_ADMIN">Administrador</option>
                             </select>
                             <span className="mt-1.5 block text-xs font-medium text-gray-500">{ROLE_HINT[role]}</span>
-                        </label>
+                        </label>}
                         <label className={labelCls}>
                             Teléfono (opcional)
                             <span className="relative block">

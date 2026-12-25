@@ -133,7 +133,8 @@ export default async function DashboardLayout({
             label: "Clínica",
             items: [
                 { name: "Servicios y precios", iconName: "Stethoscope", href: "/dashboard/services", roles: ADMINS, minPlan: "SOLO" },
-                { name: terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: LEADS, minPlan: "TEAM" },
+                // En Consulta solo sirve para dar acceso a recepción.
+                { name: plan === "SOLO" ? "Equipo" : terminology.professional.professionals, iconName: "Users", href: "/dashboard/team", roles: LEADS, minPlan: "SOLO" },
                 { name: "Horarios", iconName: "Clock", href: "/dashboard/availability", roles: ALL, minPlan: "SOLO" },
                 { name: "Reservas online", iconName: "Globe", href: "/dashboard/reservas-online", roles: ADMINS, minPlan: "SOLO" },
                 { name: "Sedes", iconName: "MapPin", href: "/dashboard/locations", roles: ADMINS, minPlan: "BUSINESS" },

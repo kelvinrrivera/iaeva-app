@@ -17,7 +17,7 @@ import {
     loadShopChannelFlags,
     professionalSeatAvailable,
 } from "@/lib/team/invitation-service";
-import { INVITABLE_ROLES, INVITATION_TTL_HOURS } from "@/lib/team/invitation-shared";
+import { INVITABLE_ROLES, INVITATION_TTL_HOURS, PLAN_ROLE_ERROR, planAllowsRole } from "@/lib/team/invitation-shared";
 import { serializeInvitation } from "@/lib/team/invitation-serialize";
 import { appBaseUrl } from "@/lib/team/app-url";
 
@@ -74,6 +74,7 @@ export async function POST(request: Request) {
             if (!phone) return NextResponse.json({ error: "Teléfono no válido" }, { status: 400 });
         }
 
+        if (!planAllowsRole(shop.plan, role)) return NextResponse.json({ error: PLAN_ROLE_ERROR }, { status: 403 });
         if (role === "PROFESSIONAL" && !(await professionalSeatAvailable(db, shopId, shop.plan))) {
             return NextResponse.json(
                 { error: "Tu plan no admite más profesionales. Amplíalo en Planes para invitar a más." },

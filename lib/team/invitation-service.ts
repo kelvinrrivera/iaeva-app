@@ -14,6 +14,7 @@ import type { PrismaClient, Prisma } from '@prisma/client';
 import { PLAN_CATALOG } from '@/lib/billing/plans';
 import {
   invitationStatus,
+  planAllowsRole,
   type ChannelAvailability,
   type InvitationStatus,
 } from './invitation-shared';
@@ -184,6 +185,9 @@ export async function acceptInvitation(
   const existing = await db.membership.findFirst({ where: { userId: p.userId, shopId: inv.shopId }, select: { id: true } });
   if (existing) return { ok: false, httpStatus: 409, error: 'Ya formas parte de esta clínica.' };
 
+  if (!planAllowsRole(inv.shop.plan, inv.role)) {
+    return { ok: false, httpStatus: 403, error: 'El plan actual de la clínica no admite este rol. Avísale para que lo amplíe.' };
+  }
   if (inv.role === 'PROFESSIONAL' && !(await professionalSeatAvailable(db, inv.shopId, inv.shop.plan))) {
     return { ok: false, httpStatus: 403, error: 'La clínica alcanzó el límite de profesionales de su plan. Avísale para que lo amplíe.' };
   }

@@ -18,7 +18,7 @@ vi.mock('@/lib/auth-middleware', () => ({
   withAuth: async (handler: (u: any) => Promise<Response>) => handler(auth.user),
 }));
 
-vi.mock('@/lib/database', () => ({ db: { membership } }));
+vi.mock('@/lib/database', () => ({ db: { membership, shop: { findUnique: async () => ({ plan: 'TEAM' }) } } }));
 
 import { PATCH, DELETE } from '@/app/api/team/members/[id]/route';
 

@@ -544,8 +544,8 @@ export default function GuiaPage() {
 
             <FeatureSection id="equipo" title="Gestión de Equipo" icon={UserPlus}>
               <p>
-                Si tienes varios profesionales, en <strong>Equipo</strong> los gestionas. Disponible desde el
-                plan Clínica.
+                Si tienes varios profesionales, en <strong>Equipo</strong> los gestionas, desde el plan
+                Clínica. En el plan Consulta, <strong>Equipo</strong> sirve para dar acceso a tu recepción o secretaría.
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li><strong>Invitar:</strong> envía invitación por email a cada profesional — recibirán un link para registrarse.</li>

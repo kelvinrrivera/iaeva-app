@@ -40,7 +40,9 @@ import * as assignments from '@/app/api/memberships/assignments/route';
 import * as waitlist from '@/app/api/waitlist/route';
 import * as finance from '@/app/api/finance/summary/route';
 import * as analytics from '@/app/api/chatbot/analytics/route';
-import { ensureProfessional } from '@/lib/team/invitation-service';
+import * as invitations from '@/app/api/team/invitations/route';
+import * as member from '@/app/api/team/members/[id]/route';
+import { acceptInvitation, ensureProfessional } from '@/lib/team/invitation-service';
 import { viewAsValue } from '@/lib/auth/view-as';
 
 const PHONE = { ana: '18095550101', beto: '18095550202', nuevo: '18095550303' };
@@ -251,4 +253,51 @@ it('al pasar a alguien a profesional se le enlaza con su agenda, sin duplicarla'
   await ensureProfessional(h.prisma, { shopId: shop, userId: 'lola', knownAs: 'lola', name: 'lola' });
   await ensureProfessional(h.prisma, { shopId: shop, userId: 'lola', knownAs: 'lola', name: 'lola' });
   expect(await h.prisma.professional.findMany({ where: { shopId: shop, userId: 'lola' }, select: { id: true } })).toEqual([{ id: suelta.id }]);
+});
+
+describe('plan Consulta: una persona atiende y puede dar acceso a su recepción', () => {
+  let solo: string;
+  const invite = (role: string, email: string) =>
+    call(invitations.POST, '/api/team/invitations', { method: 'POST', body: { name: 'Sara Secretaria', role, email } });
+
+  beforeAll(async () => {
+    solo = (await h.prisma.shop.create({ data: { name: 'Consulta', country: 'DO', plan: 'SOLO' } })).id;
+    for (const u of ['doc', 'sara', 'otra']) await h.prisma.user.create({ data: { id: u, email: `${u}@x.test`, name: u } });
+    id.doc = (await h.prisma.membership.create({ data: { userId: 'doc', shopId: solo, role: 'ORG_ADMIN' } })).id;
+  });
+  beforeEach(() => as('doc'));
+
+  it('invita a recepción, que entra con ese rol y sin aparecer en la agenda', async () => {
+    const r = await invite('RECEPTIONIST', 'sara@x.test');
+    expect([r.status, r.json.error]).toEqual([201, undefined]);
+    const { code } = await h.prisma.invitation.findFirstOrThrow({ where: { shopId: solo, email: 'sara@x.test' } });
+    expect(await acceptInvitation(h.prisma, { code, userId: 'sara', userEmail: 'sara@x.test' })).toMatchObject({ ok: true, role: 'RECEPTIONIST' });
+    expect(await h.prisma.professional.count({ where: { shopId: solo } })).toBe(0);
+    as('sara');
+    expect((await call(appointments.GET, '/api/appointments')).status).toBe(200);
+    expect((await call(finance.GET, '/api/finance/summary')).status).toBe(403);
+  });
+
+  it.each(['PROFESSIONAL', 'TEAM_LEADER', 'ORG_ADMIN'])('no admite invitar como %s', async (role) => {
+    expect((await invite(role, 'otra@x.test')).status).toBe(403);
+    expect(await h.prisma.invitation.count({ where: { email: 'otra@x.test' } })).toBe(0);
+  });
+
+  it('una invitación creada con un plan mayor no se salta el límite al aceptarla', async () => {
+    await h.prisma.invitation.create({ data: { code: 'vieja', shopId: solo, role: 'TEAM_LEADER', expiresAt: new Date(Date.now() + 3_600_000) } });
+    expect(await acceptInvitation(h.prisma, { code: 'vieja', userId: 'otra' })).toMatchObject({ ok: false, httpStatus: 403 });
+  });
+
+  it('tampoco cambiando después el rol de recepción', async () => {
+    const sara = await h.prisma.membership.findFirstOrThrow({ where: { shopId: solo, userId: 'sara' } });
+    const r = await call(member.PATCH, `/api/team/members/${sara.id}`, { method: 'PATCH', params: { id: sara.id }, body: { role: 'PROFESSIONAL' } });
+    expect(r.status).toBe(403);
+  });
+
+  it('el único administrador no puede quitarse el puesto ni borrarse', async () => {
+    const one = { params: { id: id.doc } };
+    expect((await call(member.PATCH, `/api/team/members/${id.doc}`, { ...one, method: 'PATCH', body: { role: 'RECEPTIONIST' } })).status).toBe(409);
+    expect((await call(member.DELETE, `/api/team/members/${id.doc}`, { ...one, method: 'DELETE' })).status).toBe(409);
+    expect(await h.prisma.membership.findUnique({ where: { id: id.doc } })).toMatchObject({ role: 'ORG_ADMIN' });
+  });
 });

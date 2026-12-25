@@ -13,6 +13,16 @@ export type InvitationChannel = (typeof INVITATION_CHANNELS)[number];
 export const INVITABLE_ROLES = ['PROFESSIONAL', 'RECEPTIONIST', 'TEAM_LEADER', 'ORG_ADMIN'] as const;
 export type InvitableRole = (typeof INVITABLE_ROLES)[number];
 
+/**
+ * Roles que admite el plan. En Consulta atiende una sola persona, que es la titular: el único
+ * acceso que se añade es el de recepción (o secretaría), sin límite de personas.
+ */
+export function planAllowsRole(plan: string | null | undefined, role: string): boolean {
+  return (plan ?? 'SOLO') !== 'SOLO' || role === 'RECEPTIONIST';
+}
+
+export const PLAN_ROLE_ERROR = 'El plan Consulta es para un solo profesional y su recepción. Para sumar a más gente, pasa al plan Clínica.';
+
 export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'revoked';
 
 export interface ChannelState {

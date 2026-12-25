@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { ensureProfessional, professionalSeatAvailable } from "@/lib/team/invitation-service";
+import { PLAN_ROLE_ERROR, planAllowsRole } from "@/lib/team/invitation-shared";
 import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 /**
@@ -19,6 +20,12 @@ async function findInShop(id: string, shopId: string | null | undefined) {
     return db.membership.findFirst({ where: { id, shopId }, select: { id: true, shopId: true, userId: true, role: true } });
 }
 
+/** Sin ningún administrador, nadie podría gestionar la clínica ni recuperar el acceso. */
+async function isLastAdmin(member: { shopId: string; role: string }) {
+    return member.role === "ORG_ADMIN" && (await db.membership.count({ where: { shopId: member.shopId, role: "ORG_ADMIN" } })) <= 1;
+}
+const LAST_ADMIN_ERROR = "Es el único administrador de la clínica. Nombra antes a otro.";
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
     return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
@@ -34,8 +41,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             const member = await findInShop(id, authUser.shopId);
             if (!member) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-            if (role === "PROFESSIONAL" && member.role !== "PROFESSIONAL") {
-                const shop = await db.shop.findUnique({ where: { id: member.shopId }, select: { plan: true } });
+            const changes = role !== undefined && role !== member.role;
+            if (changes && (await isLastAdmin(member))) return NextResponse.json({ error: LAST_ADMIN_ERROR }, { status: 409 });
+            const shop = changes ? await db.shop.findUnique({ where: { id: member.shopId }, select: { plan: true } }) : null;
+            if (changes && !planAllowsRole(shop?.plan, role)) return NextResponse.json({ error: PLAN_ROLE_ERROR }, { status: 403 });
+
+            if (changes && role === "PROFESSIONAL") {
                 if (!(await professionalSeatAvailable(db, member.shopId, shop?.plan ?? "SOLO"))) {
                     return NextResponse.json({ error: "Tu plan no admite más profesionales. Amplíalo para añadir otro." }, { status: 403 });
                 }
@@ -66,6 +77,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
             const member = await findInShop(id, authUser.shopId);
             if (!member) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+            if (await isLastAdmin(member)) return NextResponse.json({ error: LAST_ADMIN_ERROR }, { status: 409 });
 
             await db.membership.delete({ where: { id: member.id } });
 

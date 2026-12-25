@@ -29,6 +29,7 @@ const COMPARISON_ROWS: { feature: string; values: string[] }[] = [
   { feature: 'Agenda, sala de espera y pantalla de turnos', values: ['✓', '✓', '✓'] },
   { feature: 'Fichas, reactivación y finanzas', values: ['✓', '✓', '✓'] },
   { feature: 'Bonos y paquetes de sesiones', values: ['—', '✓', '✓'] },
+  { feature: 'Acceso para recepción', values: ['✓', '✓', '✓'] },
   { feature: 'Equipo con roles', values: ['—', '✓', '✓'] },
   { feature: 'Varias sedes', values: ['—', '—', '✓'] },
   { feature: 'Configuración inicial por nuestro equipo', values: ['—', '—', '✓'] },
