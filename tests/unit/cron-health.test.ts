@@ -19,6 +19,7 @@ import {
   evaluateJobHealth,
   summariseHealth,
   MONITORED_JOBS,
+  jobsToWatch,
   type LastRunInfo,
 } from '@/lib/monitoring/cron-health';
 
@@ -147,6 +148,12 @@ describe('cobertura de trabajos', () => {
 
   it('vigila la sincronización con Dentalink y Medilink: si se para, su agenda deja de leerse', () => {
     expect(MONITORED_JOBS.map((j) => j.name)).toContain('pms-sync');
+  });
+
+  it('no alerta por esa sincronización mientras ninguna clínica la use', () => {
+    expect(jobsToWatch(0).map((j) => j.name)).not.toContain('pms-sync');
+    expect(jobsToWatch(0)).toHaveLength(12);
+    expect(jobsToWatch(1)).toHaveLength(13);
   });
 
   it('vigila los workers de cola y seguimientos (T15/T38)', () => {

@@ -80,6 +80,7 @@ export default function PmsCard() {
     const [token, setToken] = useState("");
     const [changingToken, setChangingToken] = useState(false);
     const [busy, setBusy] = useState<string | null>(null);
+    const [pilot] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("piloto") === "1");
 
     const load = useCallback(async () => {
         const d = await call<Overview>("/api/integrations/pms").catch(() => null);
@@ -93,7 +94,8 @@ export default function PmsCard() {
         try { await fn(); } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo completar la acción."); } finally { setBusy(null); }
     };
 
-    if (!data) return null;
+    // Sin anunciar todavía: solo la ve quien ya está conectado o entra con el enlace de piloto (&piloto=1).
+    if (!data || (!data.connection && !pilot)) return null;
     const conn = data.connection;
     const current = conn?.provider ?? provider;
     const label = LABEL[current];

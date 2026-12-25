@@ -51,6 +51,14 @@ export const MONITORED_JOBS: MonitoredJob[] = [
   { name: 'followups', expectedIntervalMinutes: 30, graceMinutes: 30 },
 ];
 
+/**
+ * Trabajos que hay que vigilar ahora. `pms-sync` solo cuenta si alguna clínica tiene su
+ * programa conectado: sin ninguna, no se activa y su silencio no es un problema.
+ */
+export function jobsToWatch(activePmsConnections: number): MonitoredJob[] {
+  return MONITORED_JOBS.filter((j) => j.name !== 'pms-sync' || activePmsConnections > 0);
+}
+
 export type JobHealthStatus =
   | 'ok'
   | 'never_run'       // no hay ninguna ejecución registrada

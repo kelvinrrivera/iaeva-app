@@ -34,6 +34,14 @@ entonces va como «Beta» y no se anuncia como integración terminada.
 
 ## Prueba con la clínica piloto
 
+**Sin anunciar (decisión del 2026-12-25).** La tarjeta solo aparece con el enlace de piloto,
+`https://app.iaeva.com/dashboard/settings?tab=integraciones&piloto=1`, o si la clínica ya está conectada.
+
+**Antes de que la primera clínica se conecte, activar el cron `iaeva-pms-sync`** (`supabase/cron.sql`),
+que en producción está sin crear a propósito. Sin él, lo apuntado en su programa solo se lee al pulsar
+«Igualar ahora», y los envíos fallidos no se reintentan. Con una clínica conectada y el cron parado, el estado
+del sistema en `/admin` lo marca como problema.
+
 1. La clínica contrata la API y crea el token (Configuración API, «Agregar cliente»).
 2. Emparejar a **un** profesional, con un paciente de prueba y una hora sin uso.
 3. Reservar, confirmar, mover y cancelar por WhatsApp, y mirar cada paso en su programa.

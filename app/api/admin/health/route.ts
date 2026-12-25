@@ -4,7 +4,7 @@
  */
 
 import { NextResponse, NextRequest } from 'next/server';
-import { evaluateJobHealth, summariseHealth, MONITORED_JOBS } from '@/lib/monitoring/cron-health';
+import { evaluateJobHealth, summariseHealth, jobsToWatch } from '@/lib/monitoring/cron-health';
 import { withOwnerAuth, type AdminUser } from '@/lib/admin-auth';
 import { db } from '@/lib/database';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit';
@@ -131,8 +131,9 @@ async function handler(admin: AdminUser, _req: NextRequest) {
   // Un cron que FALLA deja una fila que alguien puede mirar. Un cron que NO CORRE no deja
   // nada, y el silencio se parece demasiado a que todo va bien. Aquí se evalúa lo
   // contrario: cuándo se esperaba una ejecución y no la hubo.
+  const activePms = await db.pmsConnection.count({ where: { status: 'active' } });
   const cronHealth = await Promise.all(
-    MONITORED_JOBS.map(async (job) => {
+    jobsToWatch(activePms).map(async (job) => {
       const lastRun = await db.cronRun.findFirst({
         where: { name: job.name },
         orderBy: { startedAt: 'desc' },
