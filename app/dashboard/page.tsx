@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import LocalTime from "@/components/ui/LocalTime";
 import { onboardingChecklist } from "@/lib/dashboard/onboarding";
 import Link from "next/link";
+import { inboxLink } from "@/lib/inbox/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useTerminology } from "@/contexts/TerminologyContext";
@@ -289,9 +290,9 @@ export default function DashboardPage() {
                                         <span className={`text-xs font-semibold rounded-full px-2.5 py-1 ${a.risk.level === "high" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
                                             {a.risk.level === "high" ? "Riesgo alto" : "Riesgo medio"}
                                         </span>
-                                        <a href={`https://wa.me/${a.clientWhatsApp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg">
+                                        <Link href={inboxLink(a.clientWhatsApp)} className="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg">
                                             WhatsApp
-                                        </a>
+                                        </Link>
                                     </div>
                                 </li>
                             );

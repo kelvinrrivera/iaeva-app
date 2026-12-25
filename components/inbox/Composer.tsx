@@ -25,8 +25,8 @@ import { Send, Loader2, Lock, StickyNote, AlertTriangle, RotateCcw } from 'lucid
 export interface ComposerProps {
   /** ¿Se puede escribir texto libre ahora? */
   windowOpen: boolean;
-  /** Por qué no, cuando no se puede. */
-  blockedReason?: string | null;
+  /** El paciente nunca ha escrito: no hay ventana que haya caducado, no se ha abierto. */
+  firstContact?: boolean;
   /** ¿Tiene esta persona la conversación aceptada? */
   canSend: boolean;
   /** Motivo de no poder enviar, por ejemplo que la tiene otra persona. */
@@ -41,7 +41,7 @@ export interface ComposerProps {
 type Mode = 'reply' | 'note';
 
 export default function Composer({
-  windowOpen, blockedReason, canSend, cannotSendReason, onSend, onAddNote, followup, onSendFollowup,
+  windowOpen, firstContact, canSend, cannotSendReason, onSend, onAddNote, followup, onSendFollowup,
 }: ComposerProps) {
   const [sendingFollowup, setSendingFollowup] = useState(false);
   const [mode, setMode] = useState<Mode>('reply');
@@ -112,10 +112,11 @@ export default function Composer({
           <p className="flex items-start gap-2">
             <Lock className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
             <span>
-              {blockedReason ??
-                'Han pasado más de 24 h desde el último mensaje del paciente, así que Meta no permite texto libre.'}
+              {firstContact
+                ? 'Este paciente todavía no ha escrito a la clínica, así que Meta no permite empezar con texto libre.'
+                : 'Han pasado más de 24 h desde el último mensaje del paciente, así que Meta no permite texto libre.'}
               {followup?.status === 'APPROVED' && canSend
-                ? ' Puedes enviarle este mensaje aprobado para retomar la conversación; cuando responda, podrás escribirle con normalidad.'
+                ? ` Puedes enviarle este mensaje aprobado para ${firstContact ? 'iniciar' : 'retomar'} la conversación; cuando responda, podrás escribirle con normalidad.`
                 : ' Puedes escribir una nota interna.'}
             </span>
           </p>
@@ -137,13 +138,13 @@ export default function Composer({
                 {sendingFollowup
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   : <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />}
-                Enviar para retomar la conversación
+                Enviar para {firstContact ? 'iniciar' : 'retomar'} la conversación
               </button>
             </div>
           )}
           {followup && followup.status !== 'APPROVED' && (
             <p className="text-amber-700">
-              El mensaje para retomar conversaciones está {followup.status === 'REJECTED' ? 'rechazado' : 'pendiente de aprobación'} por Meta.
+              El mensaje para {firstContact ? 'iniciar' : 'retomar'} conversaciones está {followup.status === 'REJECTED' ? 'rechazado' : 'pendiente de aprobación'} por Meta.
             </p>
           )}
         </div>

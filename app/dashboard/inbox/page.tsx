@@ -44,6 +44,8 @@ function InboxContent() {
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get('c');
+  // Se llega así desde la ficha, la agenda o la sala de espera (lib/inbox/link.ts).
+  const phoneParam = params.get('tel');
   const filterParam = params.get('f') as ConversationFilter | null;
 
   const professionalParam = params.get('p');
@@ -60,6 +62,9 @@ function InboxContent() {
   const [me, setMe] = useState<string | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Conversación cuyos mensajes ya se ven. Hasta entonces no se sabe si se puede escribir. */
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
 
   const { events, connection, refetch, refetchToken } = useConversationEvents(shopId);
 
@@ -104,6 +109,27 @@ function InboxContent() {
 
   useEffect(() => { loadList(); }, [loadList, refetchToken, events.length]);
 
+  // ── Abrir por teléfono ─────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!phoneParam) return;
+    let cancelado = false;
+    setOpenError(null);
+    (async () => {
+      const r = await fetch('/api/inbox/conversations', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone: phoneParam }),
+      }).catch(() => null);
+      const d = await r?.json().catch(() => null);
+      if (cancelado) return;
+      if (!r?.ok || !d?.id) setOpenError(d?.detail ?? 'No se pudo abrir la conversación. Inténtalo otra vez.');
+      // `replace`: al volver atrás se regresa a la ficha o a la agenda, no a este paso.
+      router.replace(r?.ok && d?.id ? `/dashboard/inbox?c=${encodeURIComponent(d.id)}` : '/dashboard/inbox');
+      loadList(); // por si se acaba de crear
+    })();
+    return () => { cancelado = true; };
+  }, [phoneParam, router, loadList]);
+
   // ── Hilo ───────────────────────────────────────────────────────────────────
   // Notas internas del equipo. Se guardaban pero ninguna pantalla las leía.
   const loadNotes = useCallback(async (id: string): Promise<ConversationNoteView[]> => {
@@ -138,6 +164,7 @@ function InboxContent() {
       setMessages([...page.messages].reverse());
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
+      setLoadedId(selectedId);
 
       // Marcar leído: es «leído por recepción», no «leído en WhatsApp».
       fetch(`/api/inbox/conversations/${selectedId}/messages`, {
@@ -175,8 +202,15 @@ function InboxContent() {
     });
   }, [eventosDeEsta, selectedId, loadMessages]);
 
+  // Al cambiar de conversación no queda nada de la anterior mientras llega la nueva.
   useEffect(() => {
     setDraft(null);
+    setMessages([]);
+    setNotes([]);
+    setContext(null);
+    setHasMore(false);
+    setLoadedId(null);
+    if (selectedId) setOpenError(null);
   }, [selectedId]);
 
   useEffect(() => {
@@ -281,10 +315,14 @@ function InboxContent() {
     return Date.now() - new Date(ultimoEntrante.createdAt).getTime() < 24 * 60 * 60 * 1000;
   }, [messages]);
 
+  // Sin ningún mensaje suyo en todo el historial: es el primer contacto.
+  const firstContact = !hasMore && !messages.some((m) => m.direction === 'inbound');
+
   const canSend = !context?.assigneeId || context.assigneeId === me;
 
-  // Cabecera del hilo: con quién se habla. Sale de la lista para pintarse al instante.
-  const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
+  // Cabecera del hilo: con quién se habla. Sale de la lista para pintarse al instante; si no
+  // está en ella (por el filtro, o porque es antigua), del contexto.
+  const selectedConv = conversations.find((c) => c.id === selectedId) ?? context;
 
   const onHandoff = useCallback(async (a: { action: string; toUserId?: string }) => {
     if (!selectedId) return { ok: false, detail: 'Sin conversación seleccionada.' };
@@ -333,6 +371,15 @@ function InboxContent() {
         <InboxIcon className="w-5 h-5 text-emerald-600" aria-hidden="true" />
         <h1 className="text-lg font-semibold text-gray-900">Bandeja</h1>
       </header>
+
+      {(phoneParam || openError) && (
+        <p
+          role={openError ? 'alert' : 'status'}
+          className={`px-4 py-2 text-sm border-b ${openError ? 'bg-red-50 border-red-200 text-red-800' : 'bg-gray-50 border-gray-200 text-gray-600'}`}
+        >
+          {openError ?? 'Abriendo la conversación…'}
+        </p>
+      )}
 
       <InboxLayout
         selectedId={selectedId}
@@ -392,8 +439,11 @@ function InboxContent() {
               // La clave descarta lo que se estaba corrigiendo si llega una respuesta nueva.
               <DraftCard key={draft.id} draft={draft} canSend={canSend && windowOpen} onDecide={onDecideDraft} />
             )}
-            <Composer
+            {/* La clave descarta lo escrito al cambiar de paciente: no debe llegarle a otro. */}
+            {loadedId === selectedId && <Composer
+              key={selectedId}
               windowOpen={windowOpen}
+              firstContact={firstContact}
               canSend={canSend}
               cannotSendReason={
                 canSend ? null : 'Otra persona tiene aceptada esta conversación.'
@@ -402,7 +452,7 @@ function InboxContent() {
               onAddNote={onAddNote}
               followup={context?.followupTemplate ?? null}
               onSendFollowup={onSendFollowup}
-            />
+            />}
           </>
         }
         context={context ? <ContextPanel data={context} onClientCreated={reloadContext} /> : null}

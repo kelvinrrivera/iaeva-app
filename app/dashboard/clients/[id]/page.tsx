@@ -8,6 +8,7 @@ import { useTerminology } from "@/contexts/TerminologyContext";
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { inboxLink } from '@/lib/inbox/link';
 import {
     ArrowLeft, Phone, Mail, MessageSquare, Calendar, Clock, TrendingUp,
     DollarSign, AlertCircle, CheckCircle2, XCircle, Ticket, Plus, Globe,
@@ -246,15 +247,13 @@ export default function ClientDetailPage() {
 
                     {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <a
-                            href={`https://wa.me/${client.phoneNumber.replace(/\D/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                        <Link
+                            href={inboxLink(client.phoneNumber)}
                             className="flex items-center gap-1.5 bg-[#25D366] text-white px-3.5 py-2 rounded-xl font-bold text-xs hover:bg-[#20BD5A]"
                         >
                             <MessageSquare className="h-3.5 w-3.5" />
                             WhatsApp
-                        </a>
+                        </Link>
                         {plans.length > 0 && (
                             <button
                                 onClick={() => setShowAssign(true)}

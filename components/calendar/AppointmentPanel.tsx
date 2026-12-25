@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -17,6 +18,7 @@ import {
     UserX,
     X,
 } from "lucide-react";
+import { inboxLink } from "@/lib/inbox/link";
 import type { CalendarAppointment } from "./types";
 
 interface Props {
@@ -31,10 +33,6 @@ interface Props {
     onStatus: (status: "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED") => void;
     /** Sin ella no se ofrece borrar: solo lo hace quien gestiona la clínica. */
     onDelete?: () => void;
-}
-
-function waLink(phone: string) {
-    return `https://wa.me/${phone.replace(/\D/g, "")}`;
 }
 
 function formatPhone(raw: string) {
@@ -117,14 +115,12 @@ export default function AppointmentPanel({ apt, priceLabel, paidLabel, busy, pro
                                     {visits > 0 && <> · {visits === 1 ? "1 visita" : `${visits} visitas`}</>}
                                 </p>
                             </div>
-                            <a
-                                href={waLink(apt.clientWhatsApp)}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                            <Link
+                                href={inboxLink(apt.clientWhatsApp)}
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg"
                             >
                                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
-                            </a>
+                            </Link>
                         </div>
                         <div className="flex items-center gap-3 p-3">
                             <Stethoscope className="h-4 w-4 text-gray-400 shrink-0" aria-hidden="true" />

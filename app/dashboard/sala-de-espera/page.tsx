@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { inboxLink } from "@/lib/inbox/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -317,7 +318,6 @@ function ExpectedCard(props: CardProps) {
     const late = minutesBetween(a.startTime, new Date(now));
     const isLate = now > +new Date(a.startTime) + LATE_AFTER * 60_000;
     const started = now >= +new Date(a.startTime);
-    const phone = a.clientWhatsApp?.replace(/\D/g, "");
     return (
         <CardShell
             {...props}
@@ -332,16 +332,14 @@ function ExpectedCard(props: CardProps) {
             <PrimaryButton onClick={() => act(a, "arrive", `${a.clientName} está en sala`)} disabled={busy === a.id} icon={<Check className="h-3.5 w-3.5" />}>
                 Llegó
             </PrimaryButton>
-            {phone && (
-                <a
-                    href={`https://wa.me/${phone}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+            {a.clientWhatsApp && (
+                <Link
+                    href={inboxLink(a.clientWhatsApp)}
                     className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-100 hover:text-charcoal"
                 >
                     <MessageCircle className="h-3.5 w-3.5" />
                     WhatsApp
-                </a>
+                </Link>
             )}
             {started && (
                 <GhostButton onClick={() => act(a, "no_show", `${a.clientName}: no vino`)} disabled={busy === a.id} icon={<UserX className="h-3.5 w-3.5" />} danger>

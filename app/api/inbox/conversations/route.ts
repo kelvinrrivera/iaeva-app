@@ -1,7 +1,8 @@
 /**
  * Lista de conversaciones (T45).
  *
- *   GET /api/inbox/conversations?filter=…&search=…&professional=<id>|none
+ *   GET  /api/inbox/conversations?filter=…&search=…&professional=<id>|none
+ *   POST /api/inbox/conversations   → { phone }: abre la de ese paciente, o la crea
  *
  * El filtrado por clínica ocurre en la consulta, no aquí: el plan es explícito en que «el
  * filtrado del navegador no es seguridad», y filtrar en memoria significa que los datos
@@ -13,6 +14,7 @@ import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { INBOX_ROLES } from '@/lib/inbox/permissions';
 import { conversationScope, conversationsByProfessional } from '@/lib/auth/scope';
+import { openConversation } from '@/lib/inbox/open';
 import { listConversations } from '@/lib/inbox/queries';
 import type { ConversationFilter } from '@/lib/inbox/types';
 
@@ -48,5 +50,30 @@ export async function GET(request: NextRequest) {
     );
 
     return NextResponse.json({ conversations });
+  }, request);
+}
+
+export async function POST(request: NextRequest) {
+  return withAuth(async (user: AuthenticatedUser) => {
+    if (!user.shopId) {
+      return NextResponse.json({ error: 'TENANT_REQUIRED' }, { status: 403 });
+    }
+    if (!user.role || !INBOX_ROLES.includes(user.role)) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    const body = await request.json().catch(() => null);
+    if (typeof body?.phone !== 'string' || !body.phone.trim() || body.phone.length > 40) {
+      return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 });
+    }
+
+    const result = await openConversation(prisma, { ...user, shopId: user.shopId }, body.phone);
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.code, detail: result.detail },
+        { status: result.code === 'NOT_FOUND' ? 404 : 422 },
+      );
+    }
+    return NextResponse.json({ id: result.id });
   }, request);
 }

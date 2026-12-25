@@ -215,6 +215,51 @@ describe('bandeja: filtro por profesional', () => {
   });
 });
 
+describe('abrir la conversación de un paciente desde su ficha, la agenda o la sala de espera', () => {
+  const open = (phone: unknown) => call(conversations.POST, '/api/inbox/conversations', { method: 'POST', body: { phone } });
+  const total = () => h.prisma.whatsAppConversation.count({ where: { shopId: shop } });
+
+  it('continúa la que ya existe, aunque la ficha tenga el formato antiguo', async () => {
+    as('lola');
+    const before = await total();
+    expect((await open('809-555-0101')).json).toEqual({ id: id.conv_ana });
+    expect(await total()).toBe(before);
+  });
+
+  it('si nunca escribió, crea una sola con el número de WhatsApp', async () => {
+    as('lola');
+    await h.prisma.client.create({ data: { shopId: shop, name: 'Eva', phoneNumber: '809-555-0404' } });
+    const [a, b] = [await open('809-555-0404'), await open('+1 809 555 0404')];
+    expect(a.status).toBe(200);
+    expect(b.json.id).toBe(a.json.id);
+    expect(await h.prisma.whatsAppConversation.findUnique({ where: { id: a.json.id } })).toMatchObject({ phoneNumber: '18095550404', controlMode: 'BOT', humanTakerId: null });
+    // Y se puede abrir en la bandeja.
+    expect((await call(messages.GET, `/api/inbox/conversations/${a.json.id}/messages`, { params: { id: a.json.id } })).json.messages).toEqual([]);
+    await h.prisma.whatsAppConversation.delete({ where: { id: a.json.id } });
+    await h.prisma.client.deleteMany({ where: { shopId: shop, name: 'Eva' } });
+  });
+
+  it('un número que no es de la clínica, uno inválido o vacío no crean nada', async () => {
+    as('jefa');
+    const before = await total();
+    expect((await open('18095559999')).status).toBe(404);
+    expect((await open('123')).status).toBe(422);
+    expect((await open(undefined)).status).toBe(400);
+    expect(await total()).toBe(before);
+  });
+
+  it('un profesional abre la de su paciente, no la de otro', async () => {
+    expect((await open('809-555-0101')).json).toEqual({ id: id.conv_ana });
+    expect((await open(PHONE.beto)).status).toBe(404);
+    // Tampoco si el paciente ajeno aún no tiene conversación: no se crea.
+    await h.prisma.client.create({ data: { shopId: shop, name: 'Leo', phoneNumber: '18095550505' } });
+    const before = await total();
+    expect((await open('18095550505')).status).toBe(404);
+    expect(await total()).toBe(before);
+    await h.prisma.client.deleteMany({ where: { shopId: shop, name: 'Leo' } });
+  });
+});
+
 describe('el asistente de WhatsApp es de quien gestiona la clínica', () => {
   const routes: [string, unknown, string, string][] = [
     ['respuestas', faqs.GET, '/api/knowledge/faqs', 'GET'],

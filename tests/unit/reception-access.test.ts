@@ -17,7 +17,7 @@ const ALLOWED = [
   'GET /api/clients/x/consent', 'POST /api/clients/x/consent',
   'GET /api/waiting-room', 'GET /api/services', 'GET /api/shop',
   'GET /api/chatbot/slots-optimized', 'GET /api/availability/slots', 'GET /api/memberships/assignments',
-  'GET /api/inbox/conversations', 'GET /api/inbox/conversations/x/context',
+  'GET /api/inbox/conversations', 'POST /api/inbox/conversations', 'GET /api/inbox/conversations/x/context',
   'GET /api/inbox/conversations/x/draft', 'POST /api/inbox/conversations/x/draft',
   'GET /api/inbox/conversations/x/messages', 'POST /api/inbox/conversations/x/messages',
   'GET /api/inbox/conversations/x/messages/x/media',
