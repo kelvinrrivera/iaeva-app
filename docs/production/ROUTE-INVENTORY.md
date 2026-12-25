@@ -105,6 +105,11 @@ Columna **Control** = guard detectado en el fichero y verificado contra
 | 97 | `cron/google-calendar` | GET | cron |
 | 98 | `import` | POST | dueños y responsables |
 | 99 | `inbox/conversations/[id]/draft` | GET, POST | equipo con acceso a la bandeja; POST exige poder responder |
+| 100 | `cron/pms-sync` | GET | cron |
+| 101 | `integrations/pms` | GET POST PUT DELETE | dueños de la clínica |
+| 102 | `integrations/pms/options` | GET | dueños de la clínica |
+| 103 | `integrations/pms/sync` | POST | dueños de la clínica |
+| 104 | `integrations/pms/conflicts/[id]` | POST | dueños de la clínica |
 
 ---
 

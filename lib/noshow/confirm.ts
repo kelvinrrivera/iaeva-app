@@ -16,6 +16,7 @@ import { isWithinServiceWindow } from '@/lib/whatsapp/session-window';
 import { recordAiReply } from '@/lib/inbox/ingest';
 import { fmtDay, fmtTime, replyToPatient, type ShopClock } from '@/lib/gapfill/messages';
 import { isWeakYes, parseOfferReply } from '@/lib/gapfill/policy';
+import { pushAppointmentChange } from '@/lib/pms/push';
 import { rememberForAgent } from '@/lib/whatsapp/agent/memory';
 
 const firstName = (name: string) => sanitizeUserText(name, 60).split(/\s+/)[0] || 'qué tal';
@@ -123,5 +124,6 @@ export async function handleConfirmationReply(
   const clock = { timeZone: shop?.timezone ?? 'America/Santo_Domingo', country: shop?.country ?? 'DO' };
   await replyToPatient(db, args.shopId, args.phone,
     `Gracias, ${firstName(appt.clientName)}. Te esperamos el ${fmtDay(appt.startTime, clock)} a las ${fmtTime(appt.startTime, clock)}.`);
+  await pushAppointmentChange(db, appt.id);
   return true;
 }

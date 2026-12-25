@@ -37,6 +37,7 @@ describe('rendimiento de zonas horarias y disponibilidad', () => {
       availability: { findMany: async () => pros.flatMap((p) => [1, 2, 3, 4, 5, 6].map((d) => ({ professionalId: p, dayOfWeek: d, startTime: '09:00', endTime: '18:00' }))) },
       appointment: { findMany: async () => appts },
       timeBlock: { findMany: async () => [] },
+      pmsProfessional: { findMany: async () => [] },
     } as any;
     const t0 = performance.now();
     const res = await loadRangeAvailability(db, { shopId: 's', timeZone: 'America/Mexico_City', serviceId: 'x', professionalIds: pros, from: '2026-12-01', days: 31,

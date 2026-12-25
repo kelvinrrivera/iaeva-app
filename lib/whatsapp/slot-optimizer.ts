@@ -28,6 +28,7 @@ import { areIntervalsOverlapping, addMinutes, isBefore } from 'date-fns';
 import { db } from '@/lib/database';
 import { zonedTimeToInstant, weekdayOf } from '@/lib/time/zoned';
 import { slotStepMinutes } from '@/lib/public-booking/online';
+import { offerStep } from '@/lib/pms/grid';
 import { hardToFillBonus, loadDemandProfile } from '@/lib/gapfill/demand';
 
 /** «09:30» a partir de minutos desde medianoche. */
@@ -46,11 +47,12 @@ export async function getOptimizedSlots(
     // del servidor con citas guardadas como instantes ofrecía horas ya ocupadas.
     const dayOfWeek = weekdayOf(dateStr);
 
-    const [service, availability, shopHours, shopTz] = await Promise.all([
+    const [service, availability, shopHours, shopTz, pms] = await Promise.all([
       db.service.findFirst({ where: { id: serviceId, shopId } }),
       db.availability.findFirst({ where: { professionalId, dayOfWeek } }),
       db.shopAvailability.findFirst({ where: { shopId, dayOfWeek } }),
       db.shop.findUnique({ where: { id: shopId }, select: { timezone: true, bookingSlug: true } }),
+      db.pmsProfessional.findFirst({ where: { professionalId, connection: { status: 'active' } }, select: { intervalMinutes: true } }),
     ]);
     const tz = shopTz?.timezone || 'America/Santo_Domingo';
     const at = (min: number) => zonedTimeToInstant(dateStr, min, tz);
@@ -97,7 +99,8 @@ export async function getOptimizedSlots(
     const dayOpen = at(effectiveStartMin);
     const dayClose = at(effectiveEndMin);
 
-    const step = slotStepMinutes(shopTz?.bookingSlug);
+    // Con el programa de la clínica conectado, solo las horas que caen en una de sus casillas.
+    const step = pms ? offerStep(pms.intervalMinutes) : slotStepMinutes(shopTz?.bookingSlug);
     const scored: { time: string; score: number }[] = [];
 
     for (let min = effectiveStartMin; min + totalDuration <= effectiveEndMin; min += step) {

@@ -23,6 +23,7 @@ const ALLOWED_CRON_PATHS = new Set<string>([
   '/api/cron/gap-fill',
   '/api/cron/recall',
   '/api/cron/google-calendar',
+  '/api/cron/pms-sync',
   '/api/cron/owner-digest',
   '/api/cron/whatsapp-health',
   '/api/cron/refresh-meta-tokens',

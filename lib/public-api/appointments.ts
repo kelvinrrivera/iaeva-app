@@ -18,6 +18,7 @@ import { normalizePhone } from '@/lib/phone';
 import { parseApiDateTime } from '@/lib/time/zoned';
 import { recordOutcome } from '@/lib/outcomes/events';
 import { releaseSlot } from '@/lib/gapfill/engine';
+import { pmsSlotFree, pushAppointmentChange } from '@/lib/pms/push';
 import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from '@/lib/integrations/google-calendar';
 import {
   ApiError,
@@ -218,6 +219,13 @@ export async function updateAppointment(ctx: ApiContext, rawId: string, body: Re
       throw BOOKING_ERRORS.SLOT_TAKEN;
     }
 
+    if (start.getTime() !== current.startTime.getTime() || professionalId !== current.professionalId) {
+      const minutes = service.duration + (service.bufferTime ?? 0);
+      if (!(await pmsSlotFree(prisma as never, { shopId: ctx.shop.id, professionalId, startsAt: start, minutes, ignoreAppointmentId: current.id }))) {
+        throw BOOKING_ERRORS.SLOT_TAKEN;
+      }
+    }
+
     Object.assign(data, { startTime: start, endTime: end, professionalId, serviceId });
     if (start.getTime() !== current.startTime.getTime()) {
       // T17: la hora nueva necesita sus propios recordatorios.
@@ -270,6 +278,7 @@ export async function updateAppointment(ctx: ApiContext, rawId: string, body: Re
     throw e;
   }
 
+  await pushAppointmentChange(prisma as never, current.id);
   const updated = await loadAppointment(ctx, current.id);
 
   // Reprogramar deja libre la hora antigua: la ofrece el motor de llenado.
@@ -322,6 +331,7 @@ export async function cancelAppointment(ctx: ApiContext, rawId: string, body: Re
   );
 
   deleteAppointmentFromCalendar(current.id).catch(() => undefined);
+  await pushAppointmentChange(prisma as never, current.id);
   // El hueco liberado lo ofrece el motor de llenado, igual que al cancelar en el panel.
   await releaseSlot(prisma as never, {
     shopId: ctx.shop.id,

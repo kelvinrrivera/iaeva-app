@@ -21,6 +21,7 @@ import { DEFAULT_MODEL } from '@/lib/gemini';
 import { zonedDate, zonedTimeToInstant, weekdayOf } from '@/lib/time/zoned';
 import { fmtDay, fmtTime, replyToPatient, type ShopClock } from '@/lib/gapfill/messages';
 import { fitsAt, releaseSlot } from '@/lib/gapfill/engine';
+import { pmsSlotFree, pushAppointmentChange } from '@/lib/pms/push';
 import { loadRisks } from '@/lib/noshow/risk';
 import { computeValueReport } from '@/lib/reports/value';
 import { getOptimizedSlots } from '@/lib/whatsapp/slot-optimizer';
@@ -218,6 +219,7 @@ export async function runOwnerAssistant(
         const g = await gate('cancelar_cita', input, `Cancelar la cita de ${a.clientName} (${a.service?.name}) del ${label(a.startTime)}${input.avisarPaciente ? ' y avisarle por WhatsApp' : ' sin avisarle'}.`);
         if (!g.proceed) return g.result;
         await db.appointment.update({ where: { id: a.id }, data: { status: 'CANCELLED', cancelledAt: now } });
+        await pushAppointmentChange(db as never, a.id);
         if (input.avisarPaciente) {
           await sendTemplateByPurpose({
             shopId: shop.id, to: a.clientWhatsApp, purpose: 'cancellation',
@@ -258,6 +260,9 @@ export async function runOwnerAssistant(
         }
         const g = await gate('mover_cita', input, `Mover la cita de ${a.clientName} (${a.service.name}) del ${label(a.startTime)} al ${label(start)}${pro ? ` con ${pro.name}` : ''}, y avisarle por WhatsApp.`);
         if (!g.proceed) return g.result;
+        if (!(await pmsSlotFree(db as never, { shopId: shop.id, professionalId, startsAt: start, minutes, ignoreAppointmentId: a.id }))) {
+          return { error: `${label(start)} no está libre en el programa de la clínica. Usa horarios_libres para ver opciones.` };
+        }
         await db.appointment.update({
           where: { id: a.id },
           data: {
@@ -267,6 +272,7 @@ export async function runOwnerAssistant(
           },
         });
         await pushAppointmentToCalendar(a.id).catch(() => null);
+        await pushAppointmentChange(db as never, a.id);
         await sendTemplateByPurpose({
           shopId: shop.id, to: a.clientWhatsApp, purpose: 'appointment_confirmed',
           variables: { '1': a.clientName.split(/\s+/)[0] || 'qué tal', '2': fmtDay(start, clock), '3': fmtTime(start, clock), '4': a.service.name },

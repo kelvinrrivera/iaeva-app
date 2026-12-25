@@ -745,6 +745,7 @@ model Shop {
   slotOffers            SlotOffer[]
   slotReleases          SlotRelease[]
   otpCodes              OtpCode[]
+  pmsConnection         PmsConnection?
 
   @@index([shopType])
   @@index([plan])
@@ -815,8 +816,9 @@ model Professional {
   appointments Appointment[]
   availability Availability[]
   timeBlocks   TimeBlock[]
-  shop         Shop           @relation(fields: [shopId], references: [id])
-  location     Location?      @relation(fields: [locationId], references: [id])
+  pms          PmsProfessional?
+  shop         Shop             @relation(fields: [shopId], references: [id])
+  location     Location?        @relation(fields: [locationId], references: [id])
 
   @@unique([shopId, externalId])
 }
@@ -1989,4 +1991,79 @@ model DemoLeadEvent {
   createdAt DateTime @default(now())
 
   @@index([leadId, createdAt])
+}
+
+/// Programa de gestión de la clínica conectado directamente (Dentalink o Medilink).
+/// Ese programa manda sobre la agenda: ver lib/pms.
+model PmsConnection {
+  id              String    @id @default(cuid())
+  shopId          String    @unique
+  /// dentalink | medilink
+  provider        String
+  /// Token de la API, cifrado (lib/security/secret-box).
+  token           String
+  /// draft (sin emparejar) | active
+  status          String    @default("draft")
+  /// Estados de cita del programa que significan «anulada» y «confirmada».
+  cancelStateIds  Int[]     @default([])
+  confirmStateIds Int[]     @default([])
+  cancelStateId   Int?
+  confirmStateId  Int?
+  activatedAt     DateTime?
+  lastSyncAt      DateTime?
+  /// Última lectura de los días lejanos, que se hace una vez por hora.
+  lastFarSyncAt   DateTime?
+  /// auth | rate | unavailable | rejected
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  shop          Shop                 @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  professionals PmsProfessional[]
+  links         PmsAppointmentLink[]
+}
+
+model PmsProfessional {
+  id              String        @id @default(cuid())
+  connectionId    String
+  professionalId  String        @unique
+  externalId      Int
+  branchId        Int
+  /// Minutos de cada casilla de su agenda en el programa.
+  intervalMinutes Int           @default(15)
+  connection      PmsConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  professional    Professional  @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, externalId, branchId])
+}
+
+/// Una cita de IAEVA y su copia en el programa de la clínica. Sin nombre ni teléfono.
+model PmsAppointmentLink {
+  id                   String        @id @default(cuid())
+  connectionId         String
+  /// Sin clave foránea: si la cita se borra aquí, hay que poder anularla allí.
+  appointmentId        String        @unique
+  externalId           Int?
+  /// Cita antigua que falta anular tras un cambio de hora (Medilink no sabe moverlas).
+  staleExternalId      Int?
+  patientExternalId    Int?
+  /// Lo último que se envió: profesional, sillón, inicio, minutos y estado.
+  pushedProfessionalId String?
+  pushedChairId        Int?
+  pushedStart          DateTime?
+  pushedMinutes        Int?
+  /// SCHEDULED | CONFIRMED | CANCELLED
+  pushedStatus         String?
+  /// PENDING | SYNCED | CONFLICT
+  state                String        @default("PENDING")
+  attempts             Int           @default(0)
+  nextAttemptAt        DateTime?
+  checkedAt            DateTime?
+  lastError            String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  connection           PmsConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, state, nextAttemptAt])
+  @@index([connectionId, pushedStart])
 }

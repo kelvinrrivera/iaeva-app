@@ -20,6 +20,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { slotStepMinutes } from './online';
+import { offerStep } from '@/lib/pms/grid';
 import { weekdayOf, zonedTimeToInstant, zonedDate } from '@/lib/time/zoned';
 
 export interface Window { startTime: string; endTime: string }
@@ -130,7 +131,7 @@ export async function loadRangeAvailability(
   const rangeStart = zonedTimeToInstant(bookable[0], 0, args.timeZone);
   const rangeEnd = zonedTimeToInstant(bookable.at(-1)!, 24 * 60, args.timeZone);
 
-  const [service, shopHours, proHours, appointments, blocks] = await Promise.all([
+  const [service, shopHours, proHours, appointments, blocks, pmsPros] = await Promise.all([
     db.service.findFirst({
       where: { id: args.serviceId, shopId: args.shopId, isActive: true, isBookable: true },
       select: { duration: true, bufferTime: true, shop: { select: { bookingSlug: true } } },
@@ -154,8 +155,13 @@ export async function loadRangeAvailability(
       where: { professionalId: { in: args.professionalIds }, startTime: { lt: rangeEnd }, endTime: { gt: rangeStart } },
       select: { professionalId: true, startTime: true, endTime: true },
     }),
+    db.pmsProfessional.findMany({
+      where: { professionalId: { in: args.professionalIds }, connection: { status: 'active' } },
+      select: { professionalId: true, intervalMinutes: true },
+    }),
   ]);
   if (!service) return result;
+  const pmsStep = new Map(pmsPros.map((p) => [p.professionalId, offerStep(p.intervalMinutes)]));
 
   // Una fila por día, como `findFirst` en el optimizador: la primera que aparece.
   const shopByDay = new Map<number, Window>();
@@ -196,7 +202,7 @@ export async function loadRangeAvailability(
         occupied: busy.get(proId) ?? [],
         now: args.now,
         minNoticeMinutes: args.minNoticeMinutes,
-        stepMinutes: slotStepMinutes(service.shop?.bookingSlug),
+        stepMinutes: pmsStep.get(proId) ?? slotStepMinutes(service.shop?.bookingSlug),
       });
       for (const t of times) {
         const list = byTime.get(t) ?? [];

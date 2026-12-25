@@ -302,6 +302,14 @@ export async function eraseSubjectData(
         data: { clientName: 'Paciente eliminado', clientWhatsApp: anonPhone, notes: null },
       })).count);
 
+      // Programa de la clínica: se olvida qué ficha es la suya, y lo que faltaba por enviar ya
+      // no se envía. Su ficha allí es de la clínica, que la borra en su programa.
+      const apptIds = (await tx.appointment.findMany({ where: { shopId, clientWhatsApp: anonPhone }, select: { id: true } })).map((a) => a.id);
+      await tx.pmsAppointmentLink.deleteMany({ where: { appointmentId: { in: apptIds }, externalId: null } });
+      add('pms_patient_ref', (await tx.pmsAppointmentLink.updateMany({
+        where: { appointmentId: { in: apptIds }, patientExternalId: { not: null } }, data: { patientExternalId: null },
+      })).count);
+
       // Ofertas de horario, lista de espera y envíos pendientes: nada que conservar, y un
       // envío pendiente seguiría escribiendo a quien pidió que se le olvidara.
       add('slot_offers', (await tx.slotOffer.deleteMany({ where: { shopId, clientId } })).count);

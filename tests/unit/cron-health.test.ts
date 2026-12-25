@@ -137,12 +137,16 @@ describe('resumen del conjunto', () => {
 });
 
 describe('cobertura de trabajos', () => {
-  it('vigila los doce cron del repositorio', () => {
-    expect(MONITORED_JOBS).toHaveLength(12);
+  it('vigila los trece cron del repositorio', () => {
+    expect(MONITORED_JOBS).toHaveLength(13);
   });
 
   it('vigila el llenado de huecos: si se para, las ofertas caducadas no pasan al siguiente', () => {
     expect(MONITORED_JOBS.map((j) => j.name)).toContain('gap-fill');
+  });
+
+  it('vigila la sincronización con Dentalink y Medilink: si se para, su agenda deja de leerse', () => {
+    expect(MONITORED_JOBS.map((j) => j.name)).toContain('pms-sync');
   });
 
   it('vigila los workers de cola y seguimientos (T15/T38)', () => {

@@ -7,6 +7,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { createBooking, type BookingFailureCode } from '@/lib/booking/service';
 import { releaseSlot, setAdvanceOptIn } from '@/lib/gapfill/engine';
+import { pushAppointmentChange } from '@/lib/pms/push';
 import type { ScratchState } from './tools';
 
 /** `label` es lo que lee quien aprueba. */
@@ -47,6 +48,7 @@ export async function cancelPatientAppointment(
   if (!appt) return false;
   if (appt.status === 'CANCELLED') return true;
   await prisma.appointment.update({ where: { id: appt.id }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
+  await pushAppointmentChange(prisma, appt.id);
   // El horario liberado se ofrece a la lista de espera y a la cola de adelanto. No lanza.
   if (appt.startTime > new Date()) {
     await releaseSlot(prisma, {

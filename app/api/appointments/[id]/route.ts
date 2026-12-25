@@ -5,6 +5,7 @@ import { pushAppointmentToCalendar, deleteAppointmentFromCalendar } from "@/lib/
 import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
 import { recordOutcome } from "@/lib/outcomes/events";
 import { releaseSlot } from "@/lib/gapfill/engine";
+import { pmsSlotFree, pushAppointmentChange } from "@/lib/pms/push";
 import type { Role, Prisma } from "@prisma/client";
 import { applyWaitingRoomAction, WAITING_ROOM_ACTIONS, type WaitingRoomAction } from "@/lib/waiting-room";
 
@@ -170,6 +171,22 @@ export async function PATCH(
                 }
             }
 
+            // La hora nueva también tiene que estar libre en el programa de la clínica.
+            if (updateData.startTime && updateData.startTime.getTime() !== existingAppointment.startTime.getTime()) {
+                const end = updateData.endTime ?? existingAppointment.endTime;
+                const from = updateData.endTime ? updateData.startTime : existingAppointment.startTime;
+                const free = await pmsSlotFree(db as never, {
+                    shopId,
+                    professionalId: existingAppointment.professionalId,
+                    startsAt: updateData.startTime,
+                    minutes: Math.round((end.getTime() - from.getTime()) / 60_000),
+                    ignoreAppointmentId: id,
+                });
+                if (!free) {
+                    return NextResponse.json({ error: 'Esa hora no está libre en el programa de la clínica.' }, { status: 409 });
+                }
+            }
+
             const appointment = await db.appointment.update({
                 where: { id },
                 data: updateData,
@@ -179,6 +196,8 @@ export async function PATCH(
                     professional: true,
                 }
             });
+
+            await pushAppointmentChange(db as never, id);
 
             // If we just redeemed a membership, decrement the counter and update its status
             if (updateData.clientMembershipId && existingAppointment.clientMembershipId !== updateData.clientMembershipId) {
@@ -361,6 +380,7 @@ export async function DELETE(
             await db.appointment.delete({
                 where: { id }
             });
+            await pushAppointmentChange(db as never, id);
 
             // Una cita futura borrada deja el hueco libre: se ofrece como una cancelación.
             if (existingAppointment.status !== 'CANCELLED') {

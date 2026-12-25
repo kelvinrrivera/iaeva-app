@@ -14,6 +14,7 @@ const KNOWN_CRONS = [
   { name: 'cleanup-logs', label: 'Limpieza de registros', schedule: 'Diario', path: '/api/cron/cleanup-logs' },
   { name: 'gap-fill', label: 'Llenado de huecos', schedule: 'Cada 5 min', path: '/api/cron/gap-fill' },
   { name: 'google-calendar', label: 'Google Calendar', schedule: 'Cada 5 min', path: '/api/cron/google-calendar' },
+  { name: 'pms-sync', label: 'Dentalink y Medilink', schedule: 'Cada 5 min', path: '/api/cron/pms-sync' },
   { name: 'recall', label: 'Revisiones periódicas', schedule: 'Cada hora', path: '/api/cron/recall' },
   { name: 'owner-digest', label: 'Resumen al dueño', schedule: 'Diario', path: '/api/cron/owner-digest' },
   { name: 'whatsapp-health', label: 'Salud de WhatsApp', schedule: 'Cada hora', path: '/api/cron/whatsapp-health' },

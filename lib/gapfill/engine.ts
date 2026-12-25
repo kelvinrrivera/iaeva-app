@@ -27,6 +27,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { pmsSlotFree, pushAppointmentChange } from '@/lib/pms/push';
 import { hasBlockingOverlap, isWithinBusinessHours } from '@/lib/booking/service';
 import { isSlotOverlapError } from '@/lib/booking/errors';
 import { acceptOffer } from '@/lib/waitlist/offers';
@@ -485,8 +486,8 @@ export async function acceptGapOffer(db: Db, shopId: string, offerId: string, cl
     data: { status: 'cancelled', cancelReason: 'slot_changed', revision: { increment: 1 } },
   });
 
-  const ok = await fitsAt(db, { shopId, professionalId: appt.professionalId, startsAt: newStart, minutes: service.duration + (service.bufferTime ?? 0), ignoreAppointmentId: appt.id });
-  if (!ok) {
+  const target = { shopId, professionalId: appt.professionalId, startsAt: newStart, minutes: service.duration + (service.bufferTime ?? 0), ignoreAppointmentId: appt.id };
+  if (!(await fitsAt(db, target)) || !(await pmsSlotFree(db, target))) {
     await revert();
     return { ok: false, code: 'gone', kind, currentStart: appt.startTime };
   }
@@ -511,6 +512,7 @@ export async function acceptGapOffer(db: Db, shopId: string, offerId: string, cl
     await closeRelease(db, offer.releaseId, 'filled', { filledVia: 'advance', filledAppointmentId: appt.id, valueMinor: service.priceMinor }, now);
   }
   pushAppointmentToCalendar(appt.id).catch(() => undefined);
+  await pushAppointmentChange(db, appt.id);
 
   // Cascada: la hora antigua queda libre y se ofrece al siguiente.
   const parent = offer.releaseId ? await db.slotRelease.findUnique({ where: { id: offer.releaseId }, select: { chainDepth: true } }) : null;

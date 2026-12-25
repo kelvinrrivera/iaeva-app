@@ -10,6 +10,7 @@ import {
     Plug, KeyRound, Copy, Check, Trash2, Loader2, Send, BookOpen, AlertTriangle, Webhook, Plus,
 } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
+import PmsCard from "./PmsCard";
 
 interface ApiKeyView {
     id: string; name: string; prefix: string; scopes: string[];
@@ -230,12 +231,14 @@ export default function IntegrationsTab({ clinicName }: { clinicName?: string })
 
     return (
         <div className="space-y-6">
+            <PmsCard />
+
             {/* ── Qué es ─────────────────────────────────────────────────── */}
             <div className="card-luxury p-6 space-y-4">
                 <div className="flex items-center gap-4">
                     <div className="p-3 bg-primary/10 rounded-2xl text-primary"><Plug className="h-7 w-7" /></div>
                     <div>
-                        <h2 className="text-2xl font-black text-charcoal">Conecta tu software de gestión</h2>
+                        <h2 className="text-2xl font-black text-charcoal">¿Usas otro programa?</h2>
                         <p className="text-sm text-gray-500 font-medium">
                             Comparte la agenda entre IAEVA y el programa que ya usa tu clínica.
                         </p>

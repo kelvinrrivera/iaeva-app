@@ -29,6 +29,7 @@ import { isSlotOverlapError, isTransientConcurrencyError } from './errors';
 import { toZonedIso, weekdayOf } from '@/lib/time/zoned';
 import { recordOutcome } from '@/lib/outcomes/events';
 import { OFFICIAL_MESSAGE_COST_MINOR, AGENT_TURN_COST_MINOR } from '@/lib/outcomes/costs';
+import { completePmsBooking, preparePmsBooking } from '@/lib/pms/push';
 
 export interface BookingContext {
   /** Tenant activo, resuelto en servidor desde credenciales verificadas. */
@@ -203,6 +204,14 @@ async function attemptBooking(
   });
   if (blocked) return { ok: false, code: 'SLOT_TAKEN' };
 
+  // --- Programa de la clínica (Dentalink, Medilink) ---------------------------
+  // Si lo tiene conectado, su agenda manda: se mira ahora mismo, no hace cinco minutos.
+  // Una cita importada o que trae su propio id ya está apuntada en su sistema.
+  const pms = command.source === 'import' || command.externalId ? null : await preparePmsBooking(prisma, {
+    shopId, professionalId: professional.id, startsAt, minutes: occupiedMinutes,
+  });
+  if (pms === 'taken') return { ok: false, code: 'SLOT_TAKEN' };
+
   // --- Cliente del tenant ---------------------------------------------------
   const client = await prisma.client.upsert({
     where: { shopId_phoneNumber: { shopId, phoneNumber: command.clientPhone } },
@@ -232,6 +241,12 @@ async function attemptBooking(
       },
       select: { id: true, startTime: true, endTime: true },
     });
+
+    // Se la quitaron en el programa entre mirarla y apuntarla: aquí tampoco queda.
+    if (pms && (await completePmsBooking(prisma, pms, appointment.id)) === 'taken') {
+      await prisma.appointment.delete({ where: { id: appointment.id } });
+      return { ok: false, code: 'SLOT_TAKEN' };
+    }
 
     // Evento de resultado (T42): se reservó.
     //

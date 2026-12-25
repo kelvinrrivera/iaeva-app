@@ -29,6 +29,7 @@ pasa por Deepgram, cuya retención está sin verificar (D-06).
 | Personal y roles | `User`, `Membership` | `Membership.status` permite revocar sin borrar |
 | Credenciales de proveedor | `Shop.twilioAuthToken`, `metaAccessToken`, `googleCalendarRefreshToken` | ⚠️ **En texto plano** — [DEF-007](DEFECTS.md), abierto |
 | Facturación | `Shop.stripe*` | `invoices` |
+| Conexión con Dentalink o Medilink | `PmsConnection`, `PmsProfessional`, `PmsAppointmentLink` | Token cifrado. De cada cita, solo el número de cita y de ficha en su programa |
 
 ## Leads de la demo de IAEVA
 
@@ -56,7 +57,10 @@ del proveedor.
 
 1. **Mensaje entrante:** Meta → webhook → (si hay audio) Deepgram → modelo → respuesta.
 2. **Recordatorio:** cron → outbox → Meta/Twilio.
-3. **Sincronización de agenda:** IAEVA ↔ Google Calendar.
+3. **Sincronización de agenda:** IAEVA ↔ Google Calendar; IAEVA ↔ Dentalink o Medilink si la clínica
+   lo conecta. A ellos va nombre, teléfono y hora de la cita. De ellos se lee qué horas están
+   libres, el estado de las citas creadas aquí y, para no duplicar fichas, el nombre de quien
+   tiene ese celular; ese nombre se compara y no se guarda.
 4. **Errores:** aplicación → Sentry. Redactado en origen desde [DEF-006](DEFECTS.md), pero
    falta revisar replay y captura de payloads (T06).
 

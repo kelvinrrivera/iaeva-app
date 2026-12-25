@@ -1,3 +1,4 @@
+import { offerStep } from '@/lib/pms/grid';
 import { NextResponse } from "next/server";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { db } from "@/lib/database";
@@ -190,7 +191,12 @@ export async function GET(request: Request) {
                 totalOccupancyMinutes += bookedMinutes;
 
                 // 4.6 Encontrar huecos disponibles y puntuarlos
+                const pms = await db.pmsProfessional.findFirst({
+                    where: { professionalId: professional.id, connection: { status: 'active' } },
+                    select: { intervalMinutes: true },
+                });
                 const slots = await findOptimizedSlots({
+                    stepMinutes: pms ? offerStep(pms.intervalMinutes) : 15,
                     date,
                     effectiveStart,
                     effectiveEnd,
@@ -244,6 +250,7 @@ export async function GET(request: Request) {
  * Encuentra huecos disponibles y los puntúa según optimización
  */
 async function findOptimizedSlots(params: {
+    stepMinutes: number;
     date: Date;
     effectiveStart: Date;
     effectiveEnd: Date;
@@ -313,8 +320,7 @@ async function findOptimizedSlots(params: {
             });
         }
 
-        // Siguiente slot de 15 min
-        currentSlot = addMinutes(currentSlot, 15);
+        currentSlot = addMinutes(currentSlot, params.stepMinutes);
     }
 
     return slots;

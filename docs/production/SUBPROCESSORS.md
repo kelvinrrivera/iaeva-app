@@ -30,6 +30,7 @@
 | **Google (Gemini)** | Modelo alternativo | Ídem | Sin verificar | Sin verificar |
 | **Supabase** | Base de datos y autenticación | **Todo**: pacientes, citas, conversaciones | Sin verificar | Sin verificar |
 | **Google Calendar** | Sincronización de agenda | Citas; hoy con nombre y servicio (ver DEF-016 para ICS) | Sin verificar | Sin verificar |
+| **Healthatom (Dentalink, Medilink)** | Programa de gestión de la clínica, si lo conecta | Nombre, teléfono y hora de la cita. Es proveedor de la clínica, no de IAEVA: el token y el contrato son suyos | De la clínica | Sin verificar |
 
 ### No deberían tratar datos de paciente
 
