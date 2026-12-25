@@ -183,6 +183,38 @@ describe('profesional: solo lo suyo', () => {
   });
 });
 
+describe('bandeja: filtro por profesional', () => {
+  const list = async (professional: string) =>
+    (await call(conversations.GET, `/api/inbox/conversations?professional=${professional}`)).json.conversations.map((c: { id: string }) => c.id);
+
+  it.each(['lola', 'jefa'])('%s ve las de cada profesional y las de quien aún no tiene cita', async (user) => {
+    as(user);
+    // Ana está en la agenda con el formato antiguo y escribe con prefijo: sí tiene cita.
+    expect(await list(id.gil)).toEqual([id.conv_ana]);
+    expect(await list(id.paz)).toEqual([id.conv_beto]);
+    expect(await list('none')).toEqual([id.conv_nuevo]);
+    expect(await list('de-otra-clinica')).toEqual([]);
+  });
+
+  it('incluye las que ese profesional atiende sin haberle dado cita', async () => {
+    as('lola');
+    const taker = (humanTakerId: string | null) => h.prisma.whatsAppConversation.update({ where: { id: id.conv_nuevo }, data: { humanTakerId } });
+    await taker('gil');
+    expect((await list(id.gil)).sort()).toEqual([id.conv_ana, id.conv_nuevo].sort());
+    await taker(null);
+  });
+
+  it('se combina con los demás filtros', async () => {
+    as('lola');
+    const r = await call(conversations.GET, `/api/inbox/conversations?professional=${id.gil}&filter=waiting_human`);
+    expect(r.json.conversations).toEqual([]);
+  });
+
+  it('a un profesional no le abre las de otro', async () => {
+    for (const p of [id.paz, 'none']) expect(await list(p)).toEqual([id.conv_ana]);
+  });
+});
+
 describe('el asistente de WhatsApp es de quien gestiona la clínica', () => {
   const routes: [string, unknown, string, string][] = [
     ['respuestas', faqs.GET, '/api/knowledge/faqs', 'GET'],

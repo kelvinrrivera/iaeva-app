@@ -18,6 +18,10 @@ interface Props {
   onSelect: (id: string) => void;
   onFilterChange: (f: ConversationFilter | null) => void;
   loading?: boolean;
+  /** Para filtrar por profesional. Vacío: no se ofrece (uno solo, o quien mira es profesional). */
+  professionals?: { id: string; name: string }[];
+  professional?: string | null;
+  onProfessionalChange?: (id: string | null) => void;
 }
 
 const FILTERS: Array<{ key: ConversationFilter | null; label: string; icon: typeof Bot }> = [
@@ -30,7 +34,7 @@ const FILTERS: Array<{ key: ConversationFilter | null; label: string; icon: type
 ];
 
 export default function ConversationList({
-  conversations, selectedId, filter, onSelect, onFilterChange, loading,
+  conversations, selectedId, filter, onSelect, onFilterChange, loading, professionals = [], professional = null, onProfessionalChange,
 }: Props) {
   return (
     <div className="flex flex-col h-full border-r border-gray-200 bg-gray-50">
@@ -60,6 +64,21 @@ export default function ConversationList({
         })}
       </div>
 
+      {professionals.length > 1 && (
+        <label className="flex items-center gap-2 border-b border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600">
+          Profesional
+          <select
+            value={professional ?? ''}
+            onChange={(e) => onProfessionalChange?.(e.target.value || null)}
+            className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white py-1.5 pl-2.5 pr-8 text-xs font-medium text-gray-900"
+          >
+            <option value="">Todos</option>
+            {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="none">Sin cita todavía</option>
+          </select>
+        </label>
+      )}
+
       <div className="flex-1 overflow-y-auto" role="list">
         {loading && conversations.length === 0 && (
           <p className="p-4 text-sm text-gray-500">Cargando conversaciones…</p>
@@ -68,7 +87,9 @@ export default function ConversationList({
         {!loading && conversations.length === 0 && (
           // Un vacío explicado, no una lista en blanco que parece un fallo.
           <p className="p-4 text-sm text-gray-500">
-            {filter === 'waiting_human'
+            {professional
+              ? 'No hay conversaciones con estos filtros.'
+              : filter === 'waiting_human'
               ? 'No hay nadie esperando. La IA está atendiendo.'
               : filter === 'needs_approval'
               ? 'No hay respuestas por aprobar.'

@@ -1,7 +1,7 @@
 /**
  * Lista de conversaciones (T45).
  *
- *   GET /api/inbox/conversations?filter=…&search=…
+ *   GET /api/inbox/conversations?filter=…&search=…&professional=<id>|none
  *
  * El filtrado por clínica ocurre en la consulta, no aquí: el plan es explícito en que «el
  * filtrado del navegador no es seguridad», y filtrar en memoria significa que los datos
@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { INBOX_ROLES } from '@/lib/inbox/permissions';
-import { conversationScope } from '@/lib/auth/scope';
+import { conversationScope, conversationsByProfessional } from '@/lib/auth/scope';
 import { listConversations } from '@/lib/inbox/queries';
 import type { ConversationFilter } from '@/lib/inbox/types';
 
@@ -35,9 +35,15 @@ export async function GET(request: NextRequest) {
     // correcto, y fallar por un parámetro de más rompe enlaces guardados.
     const filter = raw && FILTERS.has(raw) ? (raw as ConversationFilter) : undefined;
 
+    // Un profesional ya recibe solo las suyas: el parámetro no le dice nada de los demás.
+    const professional = url.searchParams.get('professional');
+    const scope = professional && user.role !== 'PROFESSIONAL'
+      ? await conversationsByProfessional(prisma, user.shopId, professional)
+      : await conversationScope(prisma, user);
+
     const conversations = await listConversations(
       prisma,
-      { shopId: user.shopId, userId: user.id, scope: await conversationScope(prisma, user) },
+      { shopId: user.shopId, userId: user.id, scope },
       { filter, search: url.searchParams.get('search') ?? undefined },
     );
 

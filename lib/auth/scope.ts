@@ -70,15 +70,14 @@ export async function canSeeConversation(
   return isOwnPatientPhone(db, user.shopId!, ids, conv.phoneNumber);
 }
 
-/** Lo mismo como filtro de consulta, para la lista. `null` = sin límite. */
-export async function conversationScope(db: Db, user: ScopedUser): Promise<Prisma.WhatsAppConversationWhereInput | null> {
-  const ids = await ownProfessionalIds(db, user);
-  if (!ids) return null;
-  if (!user.shopId || ids.length === 0) return { humanTakerId: user.id };
+/** Conversaciones de los pacientes de esos profesionales, más las que atiende `takerId`. */
+async function conversationsOf(
+  db: Db, shopId: string, ids: string[], takerId: string | null,
+): Promise<Prisma.WhatsAppConversationWhereInput> {
   const [shop, rows] = await Promise.all([
-    db.shop.findUnique({ where: { id: user.shopId }, select: { country: true } }),
+    db.shop.findUnique({ where: { id: shopId }, select: { country: true } }),
     db.appointment.findMany({
-      where: { shopId: user.shopId, professionalId: { in: ids } },
+      where: { shopId, professionalId: { in: ids } },
       distinct: ['clientWhatsApp'],
       orderBy: { startTime: 'desc' },
       take: MAX_INBOX_PATIENTS,
@@ -93,5 +92,43 @@ export async function conversationScope(db: Db, user: ScopedUser): Promise<Prism
       for (const v of wa ? phoneLookupVariants(wa, raw) : [raw]) phones.add(v);
     }
   }
-  return { OR: [{ humanTakerId: user.id }, { phoneNumber: { in: [...phones] } }] };
+  return { OR: [...(takerId ? [{ humanTakerId: takerId }] : []), { phoneNumber: { in: [...phones] } }] };
+}
+
+/** Lo mismo como filtro de consulta, para la lista. `null` = sin límite. */
+export async function conversationScope(db: Db, user: ScopedUser): Promise<Prisma.WhatsAppConversationWhereInput | null> {
+  const ids = await ownProfessionalIds(db, user);
+  if (!ids) return null;
+  if (!user.shopId || ids.length === 0) return { humanTakerId: user.id };
+  return conversationsOf(db, user.shopId, ids, user.id);
+}
+
+/** Quien escribe y aún no ha tenido ninguna cita. */
+export const NO_APPOINTMENT = 'none';
+const MAX_RECENT_CONVERSATIONS = 1000;
+
+/**
+ * Filtro «Profesional» de la bandeja, para quien ve la clínica entera: lo mismo que vería ese
+ * profesional, o los pacientes sin ninguna cita. Un profesional de otra clínica no da nada.
+ */
+export async function conversationsByProfessional(
+  db: Db & Pick<PrismaClient, 'whatsAppConversation'>, shopId: string, choice: string,
+): Promise<Prisma.WhatsAppConversationWhereInput> {
+  if (choice !== NO_APPOINTMENT) {
+    const pro = await db.professional.findFirst({ where: { id: choice, shopId }, select: { id: true, userId: true } });
+    return pro ? conversationsOf(db, shopId, [pro.id], pro.userId) : { id: { in: [] } };
+  }
+  // Al revés que arriba: se parte de las conversaciones recientes y se quitan las que tienen cita.
+  // Partir de las citas daría por nuevo a un paciente antiguo en una clínica con muchos.
+  const recent = await db.whatsAppConversation.findMany({
+    where: { shopId }, orderBy: { lastActivityAt: 'desc' }, take: MAX_RECENT_CONVERSATIONS, select: { id: true, phoneNumber: true },
+  });
+  const variants = new Map(recent.map((c) => [c.id, phoneLookupVariants(c.phoneNumber.replace(/\D/g, ''), c.phoneNumber)]));
+  const all = [...new Set([...variants.values()].flat())];
+  const booked = await db.appointment.findMany({
+    where: { shopId, OR: [{ clientWhatsApp: { in: all } }, { client: { phoneNumber: { in: all } } }] },
+    select: { clientWhatsApp: true, client: { select: { phoneNumber: true } } },
+  });
+  const seen = new Set(booked.flatMap((a) => [a.clientWhatsApp, a.client?.phoneNumber]));
+  return { id: { in: recent.filter((c) => !variants.get(c.id)!.some((v) => seen.has(v))).map((c) => c.id) } };
 }

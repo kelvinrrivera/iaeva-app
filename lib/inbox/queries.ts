@@ -89,7 +89,7 @@ export async function listConversations(
     ];
   }
 
-  // Un profesional solo recibe las suyas (lib/auth/scope.ts).
+  // Un profesional solo recibe las suyas; los demás pueden filtrar por profesional (lib/auth/scope.ts).
   if (ctx.scope) where.AND = [...((where.AND as unknown[]) ?? []), ctx.scope];
 
   const convs = await prisma.whatsAppConversation.findMany({

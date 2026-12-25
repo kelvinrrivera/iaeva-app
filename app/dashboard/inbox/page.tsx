@@ -10,7 +10,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Inbox as InboxIcon } from 'lucide-react';
 import InboxLayout from '@/components/inbox/InboxLayout';
@@ -46,6 +46,9 @@ function InboxContent() {
   const selectedId = params.get('c');
   const filterParam = params.get('f') as ConversationFilter | null;
 
+  const professionalParam = params.get('p');
+
+  const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
   const [shopId, setShopId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [messages, setMessages] = useState<InboxMessageView[]>([]);
@@ -73,17 +76,31 @@ function InboxContent() {
       .catch(() => { /* la bandeja se queda sin tiempo real; sigue usable */ });
   }, []);
 
+  // Para filtrar por profesional. A un profesional la API solo le da su propio nombre: sin selector.
+  useEffect(() => {
+    fetch('/api/shop')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => setProfessionals((s?.professionals ?? []).map((p: { id: string; name: string }) => ({ id: p.id, name: p.name }))))
+      .catch(() => { /* sin selector; la lista sigue completa */ });
+  }, []);
+
   // ── Lista ──────────────────────────────────────────────────────────────────
+  const lastList = useRef(0);
   const loadList = useCallback(async () => {
+    const turn = ++lastList.current;
     setLoadingList(true);
     try {
-      const qs = filterParam ? `?filter=${filterParam}` : '';
-      const r = await fetch(`/api/inbox/conversations${qs}`);
-      if (r.ok) setConversations((await r.json()).conversations ?? []);
+      const q = new URLSearchParams();
+      if (filterParam) q.set('filter', filterParam);
+      if (professionalParam) q.set('professional', professionalParam);
+      const r = await fetch(`/api/inbox/conversations?${q}`);
+      const rows = r.ok ? (await r.json()).conversations ?? [] : null;
+      // Al cambiar rápido de filtro, una respuesta anterior no pisa a la última.
+      if (rows && turn === lastList.current) setConversations(rows);
     } finally {
-      setLoadingList(false);
+      if (turn === lastList.current) setLoadingList(false);
     }
-  }, [filterParam]);
+  }, [filterParam, professionalParam]);
 
   useEffect(() => { loadList(); }, [loadList, refetchToken, events.length]);
 
@@ -250,6 +267,13 @@ function InboxContent() {
     router.push(`/dashboard/inbox?${q.toString()}`);
   }, [params, router]);
 
+  const setProfessional = useCallback((id: string | null) => {
+    const q = new URLSearchParams(params.toString());
+    if (id) q.set('p', id); else q.delete('p');
+    q.delete('c');
+    router.push(`/dashboard/inbox?${q.toString()}`);
+  }, [params, router]);
+
   // La ventana se deduce del último entrante: si pasaron 24 h, Meta no admite texto libre.
   const windowOpen = useMemo(() => {
     const ultimoEntrante = [...messages].reverse().find((m) => m.direction === 'inbound');
@@ -323,6 +347,9 @@ function InboxContent() {
             onSelect={select}
             onFilterChange={setFilter}
             loading={loadingList}
+            professionals={professionals}
+            professional={professionalParam}
+            onProfessionalChange={setProfessional}
           />
         }
         thread={
