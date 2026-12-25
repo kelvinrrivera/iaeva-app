@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { assertMembershipsEnabled } from '@/lib/memberships/guard';
+import { clientScope, ownProfessionalIds } from '@/lib/auth/scope';
 import { z } from 'zod';
 
 const createSchema = z.object({
@@ -21,10 +22,13 @@ export async function GET(request: Request) {
         const url = new URL(request.url);
         const clientId = url.searchParams.get('clientId') || undefined;
         const status = url.searchParams.get('status') || undefined;
+        // Recepción lo usa para cobrar una cita con el bono de ese paciente, no para ver los de todos.
+        if (authUser.role === 'RECEPTIONIST' && !clientId) return NextResponse.json({ error: 'clientId is required' }, { status: 400 });
 
         const assignments = await db.clientMembership.findMany({
             where: {
                 shopId,
+                client: clientScope(await ownProfessionalIds(db, authUser)),
                 ...(clientId && { clientId }),
                 ...(status && { status }),
             },
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
         // Verify plan + client belong to this shop
         const [plan, client] = await Promise.all([
             db.membershipPlan.findFirst({ where: { id: parsed.data.planId, shopId } }),
-            db.client.findFirst({ where: { id: parsed.data.clientId, shopId } }),
+            db.client.findFirst({ where: { id: parsed.data.clientId, shopId, ...clientScope(await ownProfessionalIds(db, authUser)) } }),
         ]);
         if (!plan) return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
         if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });

@@ -35,7 +35,7 @@ export async function POST(
     const { id } = await params;
 
     const access = await canAccessConversation(
-      prisma, { id: user.id, shopId: user.shopId, role: user.role }, id,
+      prisma, user, id,
     );
     if (!access.allowed) {
       return NextResponse.json(

@@ -29,7 +29,8 @@ interface Props {
     onEdit: () => void;
     onCharge: () => void;
     onStatus: (status: "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED") => void;
-    onDelete: () => void;
+    /** Sin ella no se ofrece borrar: solo lo hace quien gestiona la clínica. */
+    onDelete?: () => void;
 }
 
 function waLink(phone: string) {
@@ -198,9 +199,9 @@ export default function AppointmentPanel({ apt, priceLabel, paidLabel, busy, pro
                             <Edit2 className="h-4 w-4" aria-hidden="true" /> Editar
                         </button>
                     )}
-                    <button disabled={busy} onClick={onDelete} className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-red-600 disabled:opacity-50">
+                    {onDelete && <button disabled={busy} onClick={onDelete} className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-red-600 disabled:opacity-50">
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Eliminar
-                    </button>
+                    </button>}
                 </footer>
             </aside>
         </>

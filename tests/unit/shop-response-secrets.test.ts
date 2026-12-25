@@ -34,7 +34,7 @@ vi.mock('@/lib/auth-middleware', () => ({
 }));
 const findUnique = vi.fn();
 const update = vi.fn();
-vi.mock('@/lib/database', () => ({ db: { shop: { findUnique: (...a: unknown[]) => findUnique(...a), update: (...a: unknown[]) => update(...a) } } }));
+vi.mock('@/lib/database', () => ({ db: { professional: { findMany: async () => [{ id: 'p1' }] }, shop: { findUnique: (...a: unknown[]) => findUnique(...a), update: (...a: unknown[]) => update(...a) } } }));
 vi.mock('@/lib/db', () => ({ prisma: { professional: { findMany: async () => [] }, shop: { findUnique: (...a: unknown[]) => findUnique(...a) } } }));
 
 describe('toShopResponse', () => {

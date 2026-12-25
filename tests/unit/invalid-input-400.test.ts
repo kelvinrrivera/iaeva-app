@@ -9,7 +9,7 @@ const { auth, db } = vi.hoisted(() => ({
   auth: { user: { id: 'u1', shopId: 'shop-A', role: 'ORG_ADMIN' } as any },
   db: {
     $transaction: vi.fn(async (fn: any) => fn({ shopAvailability: { deleteMany: vi.fn(), createMany: vi.fn() } })),
-    professional: { findFirst: vi.fn() },
+    professional: { findFirst: vi.fn(), findMany: vi.fn(async () => [{ id: 'p1' }]) },
     timeBlock: { create: vi.fn() },
   },
 }));

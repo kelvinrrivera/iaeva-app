@@ -4,12 +4,19 @@
 import { useState } from "react";
 import { Loader2, Phone, UserPlus, X } from "lucide-react";
 import { phoneExample } from "@/lib/phone";
-import type { TeamInvitationView } from "@/lib/team/invitation-shared";
+import type { InvitableRole, TeamInvitationView } from "@/lib/team/invitation-shared";
 import InviteChannels from "./InviteChannels";
 
 const inputCls =
     "w-full mt-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary focus:ring-0 text-sm font-semibold text-charcoal";
 const labelCls = "block text-sm font-semibold text-gray-600";
+
+const ROLE_HINT: Record<InvitableRole, string> = {
+    PROFESSIONAL: "Ve solo sus citas, sus pacientes y sus conversaciones.",
+    RECEPTIONIST: "Agenda de todos, sala de espera, conversaciones y datos de contacto. No ve notas de la ficha, finanzas ni ajustes, y no ocupa plaza de profesional.",
+    TEAM_LEADER: "Gestiona la clínica: agenda, pacientes, equipo y analíticas. Sin finanzas ni ajustes.",
+    ORG_ADMIN: "Acceso a todo, incluidos plan y facturación.",
+};
 
 export default function InviteMemberModal({
     shopCountry,
@@ -21,7 +28,7 @@ export default function InviteMemberModal({
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [email, setEmail] = useState("");
-    const [role, setRole] = useState<"PROFESSIONAL" | "TEAM_LEADER" | "ORG_ADMIN">("PROFESSIONAL");
+    const [role, setRole] = useState<InvitableRole>("PROFESSIONAL");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [created, setCreated] = useState<{ invitation: TeamInvitationView; shopName: string } | null>(null);
@@ -87,9 +94,11 @@ export default function InviteMemberModal({
                             Rol
                             <select className={inputCls} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
                                 <option value="PROFESSIONAL">Profesional (dentista, terapeuta…)</option>
+                                <option value="RECEPTIONIST">Recepción</option>
                                 <option value="TEAM_LEADER">Líder de equipo</option>
                                 <option value="ORG_ADMIN">Administrador</option>
                             </select>
+                            <span className="mt-1.5 block text-xs font-medium text-gray-500">{ROLE_HINT[role]}</span>
                         </label>
                         <label className={labelCls}>
                             Teléfono (opcional)

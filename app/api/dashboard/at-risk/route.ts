@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { appointmentScope, ownProfessionalIds } from '@/lib/auth/scope';
 import { loadRisks } from '@/lib/noshow/risk';
 
 export async function GET(request: Request) {
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
     const appts = await db.appointment.findMany({
       where: {
         shopId: user.shopId,
+        ...appointmentScope(await ownProfessionalIds(db, user)),
         status: { in: ['SCHEDULED', 'CONFIRMED'] },
         patientConfirmedAt: null,
         startTime: { gt: now, lt: new Date(now.getTime() + 48 * 3_600_000) },

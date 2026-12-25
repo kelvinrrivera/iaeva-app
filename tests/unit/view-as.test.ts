@@ -8,12 +8,15 @@ vi.mock('@/lib/supabase/server', () => ({ createRouteHandlerClient: async () => 
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({}) }));
 vi.mock('@/lib/auth/session-user', () => ({ verifiedSessionUser: async () => (s.session ? { id: 'u1', email: 'a@ejemplo.test', phone: '' } : null) }));
 vi.mock('@/lib/db', () => ({ prisma: { membership: { findMany: async () => [{ id: 'm1', shopId: 'a', role: s.role }] } } }));
-vi.mock('@/lib/database', () => ({ db: { user: { findUnique: async () => ({ id: 'u1', memberships: [{ shopId: 'a', role: s.role }, { shopId: 'b', role: s.role }] }) } } }));
+vi.mock('@/lib/database', () => ({ db: {
+  professional: { findFirst: async ({ where }: { where: { id?: string } }) => (!where.id || where.id === 'p1' ? { id: 'p1' } : null) },
+  appointment: { groupBy: async () => [{ professionalId: 'p2' }] },
+  user: { findUnique: async () => ({ id: 'u1', memberships: [{ shopId: 'a', role: s.role }, { shopId: 'b', role: s.role }] }) } } }));
 
 import { POST } from '@/app/api/auth/view-as/route';
 import { requireAuth, requireRole } from '@/lib/auth-middleware';
 import { getProfileWithMembership } from '@/lib/auth-utils';
-import { VIEW_AS_COOKIE, effectiveRole, viewAsValue } from '@/lib/auth/view-as';
+import { VIEW_AS_COOKIE, effectiveView, viewAsValue } from '@/lib/auth/view-as';
 
 const req = (body?: unknown) => new NextRequest('https://app.iaeva.com/api/auth/view-as', { method: 'POST', body: JSON.stringify(body ?? {}) });
 const view = (v: string) => s.jar.set(VIEW_AS_COOKIE, v);
@@ -31,9 +34,9 @@ describe('la cookie nunca da más permisos', () => {
   it('un valor manipulado, de otra persona o de otra clínica no hace nada', () => {
     const who = { userId: 'u1', shopId: 'a' };
     for (const c of ['SUPER_ADMIN.u1.a', 'ORG_ADMIN.u1.a', 'PROFESSIONAL', viewAsValue('PROFESSIONAL', 'u2', 'a'), viewAsValue('PROFESSIONAL', 'u1', 'b'), '']) {
-      expect(effectiveRole('ORG_ADMIN', who, c)).toBe('ORG_ADMIN');
+      expect(effectiveView('ORG_ADMIN', who, c)).toEqual({ role: 'ORG_ADMIN', viewProfessionalId: null });
     }
-    expect(effectiveRole(null, who, viewAsValue('PROFESSIONAL', 'u1', 'a'))).toBeNull();
+    expect(effectiveView(null, who, viewAsValue('PROFESSIONAL', 'u1', 'a')).role).toBeNull();
   });
 });
 
@@ -57,6 +60,20 @@ describe('POST /api/auth/view-as', () => {
     const c = (await POST(req({ role: 'PROFESSIONAL' }))).headers.get('set-cookie') ?? '';
     expect(c).toContain(`${VIEW_AS_COOKIE}=PROFESSIONAL.u1.a`);
     expect(c.toLowerCase()).toContain('httponly');
+  });
+
+  it('la vista de profesional lleva de quién es la agenda: el elegido o, si no, el que más citas tiene', async () => {
+    expect((await POST(req({ role: 'PROFESSIONAL' }))).headers.get('set-cookie')).toContain('PROFESSIONAL.u1.a.p2');
+    expect((await POST(req({ role: 'PROFESSIONAL', professionalId: 'p1' }))).headers.get('set-cookie')).toContain('PROFESSIONAL.u1.a.p1');
+    expect((await POST(req({ role: 'PROFESSIONAL', professionalId: 'de-otra-clinica' }))).status).toBe(404);
+    view(viewAsValue('PROFESSIONAL', 'u1', 'a', 'p1'));
+    expect(await requireAuth(req())).toMatchObject({ role: 'PROFESSIONAL', viewProfessionalId: 'p1' });
+  });
+
+  it('en la vista de recepción manda su lista cerrada, y se puede salir', async () => {
+    view(viewAsValue('RECEPTIONIST', 'u1', 'a'));
+    await expect(requireAuth(new NextRequest('https://app.iaeva.com/api/finance/summary'))).rejects.toThrow('Forbidden');
+    expect((await POST(req({ role: null }))).status).toBe(200);
   });
 
   it('desde dentro de una vista se puede volver a administrador', async () => {

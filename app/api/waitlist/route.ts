@@ -15,7 +15,7 @@ import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { parseWindows } from '@/lib/waitlist/eligibility';
 
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'RECEPTIONIST'];
 
 /** Tope de antelación admitida, para que un valor absurdo no deje a alguien fuera siempre. */
 const MAX_NOTICE_HOURS = 24 * 30;

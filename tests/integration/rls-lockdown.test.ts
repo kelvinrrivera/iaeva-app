@@ -67,7 +67,7 @@ SELECT EXISTS (
   WHERE m."userId" = auth.uid()::text
     AND m."shopId" = substring($1 from 'private-inbox:(.*)')
     AND m."status" = 'ACTIVE'
-    AND m."role" IN ('SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL')
+    AND m."role"::text IN ('SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST')
 ) AS ok`;
 
 beforeAll(async () => {

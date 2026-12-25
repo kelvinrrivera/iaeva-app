@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
+import { ownProfessionalIds, ownsProfessional } from "@/lib/auth/scope";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 export async function GET(request: Request) {
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
                 }
             });
 
-            if (!professional) {
+            if (!professional || !ownsProfessional(await ownProfessionalIds(db, authUser), professional.id)) {
                 return NextResponse.json({ error: "Professional not found" }, { status: 404 });
             }
 
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
                 }
             });
 
-            if (!professional) {
+            if (!professional || !ownsProfessional(await ownProfessionalIds(db, authUser), professional.id)) {
                 return NextResponse.json({ error: "Professional not found in your shop" }, { status: 404 });
             }
 
@@ -132,7 +133,7 @@ export async function DELETE(request: Request) {
                 }
             });
 
-            if (!block || block.professional.shopId !== shopId) {
+            if (!block || block.professional.shopId !== shopId || !ownsProfessional(await ownProfessionalIds(db, authUser), block.professionalId)) {
                 return NextResponse.json({ error: "Time block not found" }, { status: 404 });
             }
 

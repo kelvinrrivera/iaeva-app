@@ -16,6 +16,7 @@ export const RoleEnum = z.enum([
   'TEAM_LEADER',
   'PROFESSIONAL',
   'CUSTOMER',
+  'RECEPTIONIST',
 ] as const);
 
 export type Role = z.infer<typeof RoleEnum>;
@@ -47,8 +48,8 @@ export const createTeamMemberSchema = z.object({
 
   // Role (required)
   role: RoleEnum.refine(
-    (val) => ['TEAM_LEADER', 'PROFESSIONAL'].includes(val),
-    'Role must be TEAM_LEADER or PROFESSIONAL'
+    (val) => ['TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST'].includes(val),
+    'Role must be TEAM_LEADER, PROFESSIONAL or RECEPTIONIST'
   ),
 
   // Specialties (optional)
@@ -102,8 +103,8 @@ export const updateTeamMemberSchema = z.object({
 
   // Role (optional)
   role: RoleEnum.refine(
-    (val) => ['TEAM_LEADER', 'PROFESSIONAL'].includes(val),
-    'Role must be TEAM_LEADER or PROFESSIONAL'
+    (val) => ['TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST'].includes(val),
+    'Role must be TEAM_LEADER, PROFESSIONAL or RECEPTIONIST'
   ).optional(),
 
   // Specialties (optional)
@@ -140,7 +141,7 @@ export const inviteTeamMemberSchema = z.object({
 
   // Role (required)
   role: RoleEnum.refine(
-    (val) => ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'].includes(val),
+    (val) => ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST'].includes(val),
     'Invalid role for invitation'
   ),
 

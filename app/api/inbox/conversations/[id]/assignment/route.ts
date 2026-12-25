@@ -27,7 +27,7 @@ export async function POST(
 ) {
   return withAuth(async (user: AuthenticatedUser) => {
     const { id } = await params;
-    const actor = { id: user.id, shopId: user.shopId, role: user.role };
+    const actor = user;
 
     const access = await canAccessConversation(prisma, actor, id);
     if (!access.allowed) {

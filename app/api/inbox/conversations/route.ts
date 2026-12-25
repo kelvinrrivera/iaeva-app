@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { INBOX_ROLES } from '@/lib/inbox/permissions';
+import { conversationScope } from '@/lib/auth/scope';
 import { listConversations } from '@/lib/inbox/queries';
 import type { ConversationFilter } from '@/lib/inbox/types';
 
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
 
     const conversations = await listConversations(
       prisma,
-      { shopId: user.shopId, userId: user.id },
+      { shopId: user.shopId, userId: user.id, scope: await conversationScope(prisma, user) },
       { filter, search: url.searchParams.get('search') ?? undefined },
     );
 

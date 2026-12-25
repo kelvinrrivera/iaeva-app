@@ -6,7 +6,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, authErrorResponse } from '@/lib/auth-middleware';
+import { requireRole, authErrorResponse } from '@/lib/auth-middleware';
+import { CLINIC_OWNER_ROLES } from '@/lib/auth/route-roles';
 import { createHmac } from 'crypto';
 
 const META_APP_ID = process.env.NEXT_PUBLIC_APP_ID;
@@ -27,7 +28,7 @@ function signState(payload: object): string {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
+    const user = await requireRole(req, CLINIC_OWNER_ROLES);
     if (!user.shopId) {
       return NextResponse.json({ error: 'No shop found' }, { status: 400 });
     }

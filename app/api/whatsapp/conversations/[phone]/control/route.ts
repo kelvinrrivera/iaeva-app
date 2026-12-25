@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { markHumanTakeover, returnControlToBot } from '@/lib/whatsapp/bot-control';
+import { canSeeConversation } from '@/lib/auth/scope';
 import { z } from 'zod';
 
 const bodySchema = z.object({
@@ -21,10 +22,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ phon
 
         const conv = await db.whatsAppConversation.findUnique({
             where: { phoneNumber_shopId: { phoneNumber: decoded, shopId } },
-            select: { controlMode: true, botResumesAt: true, humanTookOverAt: true, takeoverReason: true },
+            select: { controlMode: true, botResumesAt: true, humanTookOverAt: true, takeoverReason: true, humanTakerId: true },
         });
+        if (!(await canSeeConversation(db, authUser, { phoneNumber: decoded, humanTakerId: conv?.humanTakerId }))) {
+            return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        }
 
-        return NextResponse.json(conv ?? { controlMode: 'BOT', botResumesAt: null, humanTookOverAt: null, takeoverReason: null });
+        return NextResponse.json(conv ? {
+            controlMode: conv.controlMode, botResumesAt: conv.botResumesAt,
+            humanTookOverAt: conv.humanTookOverAt, takeoverReason: conv.takeoverReason,
+        } : { controlMode: 'BOT', botResumesAt: null, humanTookOverAt: null, takeoverReason: null });
     }, request as any);
 }
 
@@ -42,6 +49,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ pho
 
         const decoded = decodeURIComponent(phone);
         if (!PHONE_RE.test(decoded)) return NextResponse.json({ error: 'Invalid phone' }, { status: 400 });
+
+        // Sin esto, un profesional tomaría cualquier conversación y con ella el permiso de leerla.
+        const conv = await db.whatsAppConversation.findUnique({
+            where: { phoneNumber_shopId: { phoneNumber: decoded, shopId } }, select: { humanTakerId: true },
+        });
+        if (!(await canSeeConversation(db, authUser, { phoneNumber: decoded, humanTakerId: conv?.humanTakerId }))) {
+            return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        }
 
         if (parsed.data.action === 'take') {
             await markHumanTakeover(shopId, decoded, 'dashboard', authUser.id);

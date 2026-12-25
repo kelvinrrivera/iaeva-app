@@ -11,7 +11,8 @@ import type { Role } from '@prisma/client';
 import { cookies } from 'next/headers';
 import { resolveTenant } from '@/lib/tenancy/context';
 import { verifiedSessionUser } from '@/lib/auth/session-user';
-import { VIEW_AS_COOKIE, effectiveRole } from '@/lib/auth/view-as';
+import { VIEW_AS_COOKIE, effectiveView } from '@/lib/auth/view-as';
+import { receptionMayCall } from '@/lib/auth/reception-access';
 import { ACTIVE_SHOP_COOKIE, pickRequestedShopId } from '@/lib/tenancy/active-shop-server';
 
 /**
@@ -27,6 +28,8 @@ export interface AuthenticatedUser {
   role?: Role | null;
   /** Rol de la membresía. Solo para entrar y salir de «Ver como»; no autoriza nada más. */
   realRole?: Role | null;
+  /** En «Ver como» profesional, de quién es la agenda que se ve. Lo usa `lib/auth/scope.ts`. */
+  viewProfessionalId?: string | null;
 }
 
 /**
@@ -70,13 +73,19 @@ export async function requireAuth(request: NextRequest): Promise<AuthenticatedUs
     console.warn('[requireAuth] Sin membresía activa resuelta para la sesión');
   }
 
+  const view = effectiveView(realRole, { userId: user.id, shopId }, cookieStore.get(VIEW_AS_COOKIE)?.value);
+
+  // Recepción solo entra en su lista cerrada de rutas. Aquí, y no en cada ruta, para que una
+  // ruta nueva quede cerrada sin que nadie tenga que acordarse.
+  if (view.role === 'RECEPTIONIST' && !receptionMayCall(request)) throw new Error('Forbidden');
+
   return {
     id: user.id,
     email: user.email,
     phone: user.phone,
     name: user.name,
     shopId,
-    role: effectiveRole(realRole, { userId: user.id, shopId }, cookieStore.get(VIEW_AS_COOKIE)?.value),
+    ...view,
     realRole,
   };
 }

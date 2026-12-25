@@ -13,6 +13,7 @@ import {
     DollarSign, AlertCircle, CheckCircle2, XCircle, Ticket, Plus, Globe,
     Loader2, Edit2, Save, Power, Sparkles, ChevronDown, MessagesSquare, ShieldCheck, ExternalLink,
 } from 'lucide-react';
+import { useRole } from '@/components/dashboard/RoleContext';
 import { useToast } from '@/contexts/ToastContext';
 import ClientAvatar from '@/components/ui/ClientAvatar';
 import BotControlWidget from '@/components/dashboard/BotControlWidget';
@@ -158,6 +159,7 @@ export default function ClientDetailPage() {
     const money = (minor: number | null | undefined) => formatMinorUnits(minor ?? 0, currency);
     const T = useTerminology().terminology.client;
     const one = T.clientMale; // «paciente» / «cliente»
+    const desk = useRole() === 'RECEPTIONIST'; // Recepción: contacto y citas (lib/auth/reception-access.ts).
     const [detail, setDetail] = useState<Detail | null>(null);
     const [loading, setLoading] = useState(true);
     const [showAssign, setShowAssign] = useState(false);
@@ -170,7 +172,7 @@ export default function ClientDetailPage() {
         try {
             const [detailRes, plansRes] = await Promise.all([
                 fetch(`/api/clients/${params.id}`),
-                fetch('/api/memberships/plans').then(r => r.ok ? r.json() : { plans: [] }),
+                desk ? { plans: [] } : fetch('/api/memberships/plans').then(r => r.ok ? r.json() : { plans: [] }),
             ]);
             if (!detailRes.ok) {
                 if (detailRes.status === 404) { toast.error(`${T.client} no encontrado`); router.push('/dashboard/clients'); return; }
@@ -183,7 +185,7 @@ export default function ClientDetailPage() {
         } finally {
             setLoading(false);
         }
-    }, [params.id, router, toast]);
+    }, [params.id, router, toast, desk]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -282,20 +284,20 @@ export default function ClientDetailPage() {
                     value={String(stats.completedCount)}
                     sub={stats.lastVisitAt ? `Última ${relativeDate(stats.lastVisitAt)}` : 'Sin visitas aún'}
                 />
-                <KpiCard
+                {!desk && <KpiCard
                     icon={DollarSign}
                     iconClass="text-primary bg-primary/10"
                     label="Gasto total"
                     value={money(stats.totalSpent)}
                     sub={`Promedio ${stats.completedCount > 0 ? money(Math.round(stats.totalSpent / stats.completedCount)) : '—'} por cita`}
-                />
-                <KpiCard
+                />}
+                {!desk && <KpiCard
                     icon={Clock}
                     iconClass="text-blue-600 bg-blue-50"
                     label="Frecuencia"
                     value={stats.avgDaysBetween ? `${stats.avgDaysBetween}d` : '—'}
                     sub={stats.avgDaysBetween ? 'Días promedio entre visitas' : 'Aún sin patrón'}
-                />
+                />}
                 <KpiCard
                     icon={Calendar}
                     iconClass="text-amber-600 bg-amber-50"
@@ -305,11 +307,11 @@ export default function ClientDetailPage() {
                 />
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* LEFT COLUMN — bonos + favoritos */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Bonos activos */}
-                    <Section
+                    {!desk && <Section
                         icon={Ticket}
                         title="Bonos y Membresías"
                         action={plans.length > 0 ? (
@@ -371,7 +373,7 @@ export default function ClientDetailPage() {
                                 </div>
                             </details>
                         )}
-                    </Section>
+                    </Section>}
 
                     {/* Servicios favoritos */}
                     {favoriteServices.length > 0 && (
@@ -422,7 +424,7 @@ export default function ClientDetailPage() {
                                             <th className="px-2 pb-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Servicio</th>
                                             <th className="px-2 pb-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Profesional</th>
                                             <th className="px-2 pb-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Estado</th>
-                                            <th className="px-2 pb-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Pago</th>
+                                            <th className="px-2 pb-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">{desk ? '' : 'Pago'}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-50">
@@ -444,7 +446,7 @@ export default function ClientDetailPage() {
                                                                     <p className="text-[10px] text-gray-400">{PAYMENT_LABELS[a.paymentMethod] || a.paymentMethod}</p>
                                                                 )}
                                                             </div>
-                                                        ) : (
+                                                        ) : !desk && (
                                                             <span className="text-gray-300">—</span>
                                                         )}
                                                     </td>
@@ -545,16 +547,16 @@ export default function ClientDetailPage() {
                     <ConsentSection clientId={client.id} />
 
                     {/* Notas */}
-                    <NotesSection
+                    {!desk && <NotesSection
                         clientId={client.id}
                         initialNotes={client.notes}
                         conversationNotes={detail.conversationNotes ?? []}
                         conversationId={detail.conversation?.id ?? null}
                         onSaved={(notes) => setDetail(d => d ? { ...d, client: { ...d.client, notes } } : d)}
-                    />
+                    />}
 
                     {/* Acciones */}
-                    <Section icon={AlertCircle} title="Acciones" iconClass="text-gray-500 bg-gray-100">
+                    {!desk && <Section icon={AlertCircle} title="Acciones" iconClass="text-gray-500 bg-gray-100">
                         <button
                             onClick={async () => {
                                 const action = client.isActive ? 'desactivar' : 'reactivar';
@@ -576,7 +578,7 @@ export default function ClientDetailPage() {
                             <Power className="h-4 w-4" />
                             {client.isActive ? 'Marcar como inactivo' : `Reactivar ${one}`}
                         </button>
-                    </Section>
+                    </Section>}
                 </div>
             </div>
 
@@ -679,7 +681,7 @@ function ChatHistorySection({ messages, clientName, conversationId }: { messages
                     <h2 className="text-sm font-bold text-charcoal">Conversación de WhatsApp</h2>
                 </div>
                 <div className="flex items-center gap-3">
-                    <span className="text-xs text-gray-400">{messages.length} mensajes</span>
+                    {messages.length > 0 && <span className="text-xs text-gray-400">{messages.length} mensajes</span>}
                     {conversationId && (
                         <Link
                             href={`/dashboard/inbox?c=${encodeURIComponent(conversationId)}`}
@@ -693,7 +695,7 @@ function ChatHistorySection({ messages, clientName, conversationId }: { messages
             </div>
 
             {messages.length === 0 && (
-                <p className="text-sm text-gray-400 italic">Todavía no hay mensajes guardados en la ficha. Ábrela en conversaciones para ver el hilo completo.</p>
+                <p className="text-sm text-gray-400 italic">El hilo completo está en conversaciones.</p>
             )}
 
             {messages.length > 0 && (

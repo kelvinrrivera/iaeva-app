@@ -16,7 +16,8 @@ vi.mock('@/lib/auth-middleware', () => ({
 const findFirst = vi.fn();
 const transaction = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/lib/database', () => ({
-  db: { professional: { findFirst: (...a: unknown[]) => findFirst(...a) }, $transaction: (...a: unknown[]) => transaction(...a) },
+  // La cuenta u1 está enlazada a p1 en la agenda.
+  db: { professional: { findFirst: (...a: unknown[]) => findFirst(...a), findMany: async (q: { where: { userId?: string } }) => (q.where.userId === 'u1' ? [{ id: 'p1' }] : []) }, $transaction: (...a: unknown[]) => transaction(...a) },
 }));
 
 import { POST } from '@/app/api/availability/settings/route';

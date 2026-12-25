@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { fetchAllClients } from "@/lib/clients/fetch-all";
 import Link from "next/link";
+import { useIsManager } from "@/components/dashboard/RoleContext";
 import ClientAvatar from "@/components/ui/ClientAvatar";
 import {
     Users,
@@ -58,6 +59,7 @@ let toastId = 0;
 
 export default function ClientsPage() {
     const { terminology } = useTerminology();
+    const isManager = useIsManager(); // Importar, exportar y campañas.
     const plural = terminology.client.clients;
     const singular = terminology.client.client;
     const pluralLower = plural.toLowerCase();
@@ -179,7 +181,7 @@ export default function ClientsPage() {
                     <h1 className="text-2xl font-black text-charcoal">{plural}</h1>
                     <p className="text-gray-500 font-medium">Quién viene, cuándo vino por última vez y a quién conviene recuperar.</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {isManager && <div className="flex flex-wrap gap-2">
                     <Link
                         href="/dashboard/clients/importar"
                         className="flex items-center gap-2 border border-gray-200 bg-white text-charcoal px-6 py-2.5 rounded-xl font-bold hover:bg-gray-50 transition-colors"
@@ -193,7 +195,7 @@ export default function ClientsPage() {
                     >
                         <Users className="h-4 w-4" /> Exportar lista
                     </button>
-                </div>
+                </div>}
             </div>
 
             {/* Search */}
@@ -237,7 +239,7 @@ export default function ClientsPage() {
             </div>
 
             {/* Bulk campaign banner */}
-            {(activeTab === "at_risk" || activeTab === "lost") && reactivatableInTab.length > 0 && (
+            {isManager && (activeTab === "at_risk" || activeTab === "lost") && reactivatableInTab.length > 0 && (
                 <div className="flex items-center justify-between bg-gradient-to-r from-orange-50 to-amber-50 border border-amber-200 rounded-xl px-5 py-3">
                     <div>
                         <p className="text-sm font-bold text-amber-800">
@@ -273,7 +275,7 @@ export default function ClientsPage() {
                     <tbody className="divide-y divide-gray-100">
                         {displayed.map((client) => {
                             const meta = SEGMENT_META[client.segment];
-                            const canReactivate = client.segment === "at_risk" || client.segment === "lost";
+                            const canReactivate = isManager && (client.segment === "at_risk" || client.segment === "lost");
                             const isSendingThis = sending[client.id];
 
                             return (

@@ -6,7 +6,7 @@
  * lleguen al navegador.
  */
 
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { phoneLookupVariants } from '@/lib/phone';
 import { attachmentLabel } from '@/lib/whatsapp/inbound-attachment';
 import {
@@ -37,7 +37,7 @@ const MAX_PAGE_SIZE = 100;
  */
 export async function listConversations(
   prisma: PrismaClient,
-  ctx: { shopId: string; userId: string },
+  ctx: { shopId: string; userId: string; scope?: Prisma.WhatsAppConversationWhereInput | null },
   opts: { filter?: ConversationFilter; search?: string; limit?: number } = {},
 ): Promise<ConversationListItem[]> {
   const limit = Math.min(opts.limit ?? 50, 100);
@@ -88,6 +88,9 @@ export async function listConversations(
       { contactName: { contains: q, mode: 'insensitive' } },
     ];
   }
+
+  // Un profesional solo recibe las suyas (lib/auth/scope.ts).
+  if (ctx.scope) where.AND = [...((where.AND as unknown[]) ?? []), ctx.scope];
 
   const convs = await prisma.whatsAppConversation.findMany({
     where,

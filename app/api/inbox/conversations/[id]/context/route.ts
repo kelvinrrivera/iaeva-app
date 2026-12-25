@@ -14,6 +14,7 @@ import { prisma } from '@/lib/db';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { canAccessConversation, canAssign } from '@/lib/inbox/permissions';
+import { appointmentScope, ownProfessionalIds } from '@/lib/auth/scope';
 import { phoneLookupVariants } from '@/lib/phone';
 
 export async function GET(
@@ -24,7 +25,7 @@ export async function GET(
     const { id } = await params;
 
     const access = await canAccessConversation(
-      prisma, { id: user.id, shopId: user.shopId, role: user.role }, id,
+      prisma, user, id,
     );
     if (!access.allowed) {
       return NextResponse.json({ error: access.code, detail: access.detail }, { status: 403 });
@@ -42,7 +43,9 @@ export async function GET(
       select: { id: true, name: true, preferredLocale: true, email: true, createdAt: true },
     });
 
-    const apptWhere = { shopId: access.shopId, clientWhatsApp: { in: variants } };
+    // Un profesional ve el resumen de sus citas con el paciente, no el de sus compañeros.
+    const own = appointmentScope(await ownProfessionalIds(prisma, user));
+    const apptWhere = { shopId: access.shopId, ...own, clientWhatsApp: { in: variants } };
     const [visits, lastVisit, noShows] = await Promise.all([
       db.appointment.count({ where: { ...apptWhere, status: 'COMPLETED' } }),
       db.appointment.findFirst({
@@ -57,6 +60,7 @@ export async function GET(
       db.appointment.findFirst({
         where: {
           shopId: access.shopId,
+          ...own,
           clientWhatsApp: { in: variants },
           startTime: { gte: new Date() },
           status: { in: ['SCHEDULED', 'CONFIRMED'] },
@@ -99,7 +103,7 @@ export async function GET(
 
     return NextResponse.json({
       controlMode: conv.controlMode,
-      canReassign: canAssign({ id: user.id, shopId: user.shopId, role: user.role }),
+      canReassign: canAssign(user),
       team: equipo.map((m) => ({ id: m.userId, name: m.user?.name || m.user?.email || 'Sin nombre' })),
       followupTemplate: seguimiento ? { status: seguimiento.status, text: seguimiento.bodyText } : null,
       phoneNumber: conv.phoneNumber,

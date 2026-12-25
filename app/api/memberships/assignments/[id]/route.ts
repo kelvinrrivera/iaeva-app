@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { assertMembershipsEnabled } from '@/lib/memberships/guard';
+import { clientScope, ownProfessionalIds } from '@/lib/auth/scope';
 import { z } from 'zod';
 
 const patchSchema = z.object({
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const guard = await assertMembershipsEnabled(shopId);
         if (!guard.ok) return NextResponse.json({ error: guard.error, upgradeRequired: true }, { status: guard.status });
 
-        const existing = await db.clientMembership.findFirst({ where: { id, shopId } });
+        const existing = await db.clientMembership.findFirst({ where: { id, shopId, client: clientScope(await ownProfessionalIds(db, authUser)) } });
         if (!existing) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
 
         const body = await request.json();
@@ -51,7 +52,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         const guard = await assertMembershipsEnabled(shopId);
         if (!guard.ok) return NextResponse.json({ error: guard.error, upgradeRequired: true }, { status: guard.status });
 
-        const existing = await db.clientMembership.findFirst({ where: { id, shopId } });
+        const existing = await db.clientMembership.findFirst({ where: { id, shopId, client: clientScope(await ownProfessionalIds(db, authUser)) } });
         if (!existing) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
 
         // Soft cancel — preserves history of redeemed appointments

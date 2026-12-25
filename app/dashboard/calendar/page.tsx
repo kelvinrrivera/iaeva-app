@@ -6,6 +6,7 @@
  */
 import { useShopCurrency } from "@/hooks/useShopCurrency";
 import { useShopCountry } from "@/hooks/useShopCountry";
+import { useIsManager, useRole } from "@/components/dashboard/RoleContext";
 import { phoneExample } from "@/lib/phone";
 import { formatMinorUnits, toMinorUnits, fromMinorUnits } from "@/lib/localization/money";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -80,6 +81,9 @@ type Appointment = CalendarAppointment;
 function CalendarScreen() {
     // T24: la moneda viene de la clínica, no cableada.
     const currency = useShopCurrency();
+    const isManager = useIsManager();
+    const role = useRole();
+    const [unlinked, setUnlinked] = useState(false); // Profesional sin enlazar a la agenda.
     const { country: shopCountry, timezone: shopTz } = useShopCountry();
     const toast = useToast();
     const { terminology } = useTerminology();
@@ -175,12 +179,13 @@ function CalendarScreen() {
                 if (shopRes.ok) {
                     const shop = await shopRes.json();
                     setProfessionals((shop.professionals || []).map((p: any) => ({ id: p.id, name: p.name })));
+                    setUnlinked(role === "PROFESSIONAL" && !shop.professionals?.length);
                 }
             } catch {
                 /* la agenda sigue funcionando sin catálogo; el formulario lo avisará */
             }
         })();
-    }, []);
+    }, [role]);
 
     const colorByPro = useMemo(() => {
         const m = new Map<string, ReturnType<typeof colorForIndex>>();
@@ -473,7 +478,7 @@ function CalendarScreen() {
                                 {summary.count} {summary.count === 1 ? "cita" : "citas"}
                                 {summary.unconfirmed > 0 && <> · <span className="text-amber-700">{summary.unconfirmed} sin confirmar</span></>}
                                 {summary.toCharge > 0 && <> · <span className="text-primary">{summary.toCharge} por cobrar</span></>}
-                                {summary.expected > 0 && <> · {formatMinorUnits(summary.expected, currency)} previstos</>}
+                                {role !== "RECEPTIONIST" && summary.expected > 0 && <> · {formatMinorUnits(summary.expected, currency)} previstos</>}
                             </>
                         )}
                     </p>
@@ -556,6 +561,12 @@ function CalendarScreen() {
                     </div>
                 )}
 
+                {unlinked && (
+                    <p role="status" className="border-b border-amber-100 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+                        <strong>Tu cuenta no está enlazada a la agenda.</strong> Pide al administrador de la clínica que la enlace para ver tus citas.
+                    </p>
+                )}
+
                 {loadError && (
                     <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-red-50 text-sm text-red-800 border-b border-red-100">
                         No se pudieron cargar las citas.
@@ -601,7 +612,7 @@ function CalendarScreen() {
                     onEdit={() => openEdit(openApt)}
                     onCharge={() => openPaymentModal(openApt)}
                     onStatus={(s) => setStatus(openApt, s)}
-                    onDelete={() => handleDelete(openApt)}
+                    onDelete={isManager ? () => handleDelete(openApt) : undefined}
                 />
             )}
 

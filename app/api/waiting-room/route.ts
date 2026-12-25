@@ -7,6 +7,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/database";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { appointmentScope, ownProfessionalIds, professionalScope } from "@/lib/auth/scope";
 import { dayBoundsInTimeZone } from "@/lib/waiting-room";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,10 @@ export async function GET(request: NextRequest) {
     const now = new Date();
     const { start, end } = dayBoundsInTimeZone(now, timezone);
 
+    const ownIds = await ownProfessionalIds(db, user);
     const [appointments, professionals] = await Promise.all([
       db.appointment.findMany({
-        where: { shopId, startTime: { gte: start, lt: end }, status: { not: "CANCELLED" } },
+        where: { shopId, ...appointmentScope(ownIds), startTime: { gte: start, lt: end }, status: { not: "CANCELLED" } },
         select: {
           id: true, clientName: true, clientWhatsApp: true, startTime: true, endTime: true,
           status: true, arrivedAt: true, calledAt: true, paidAt: true, notes: true,
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
         take: 500,
       }),
       db.professional.findMany({
-        where: { shopId },
+        where: { shopId, ...professionalScope(ownIds) },
         select: { id: true, name: true },
         orderBy: { createdAt: "asc" },
       }),

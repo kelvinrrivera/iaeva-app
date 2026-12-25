@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { CLINIC_MANAGER_ROLES } from "@/lib/auth/route-roles";
+import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { db } from "@/lib/database";
 
 /**
@@ -10,7 +11,7 @@ import { db } from "@/lib/database";
  * - Estadísticas de uso
  */
 export async function GET(request: Request) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         try {
             const shopId = authUser.shopId;
 
@@ -126,5 +127,5 @@ export async function GET(request: Request) {
                 { status: 500 }
             );
         }
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }

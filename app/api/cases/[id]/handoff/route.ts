@@ -29,6 +29,8 @@ import {
   resolveHandoff,
   type HandoffResult,
 } from '@/lib/handoff/tasks';
+import { canAccessConversation } from '@/lib/inbox/permissions';
+import { clientScope, ownProfessionalIds } from '@/lib/auth/scope';
 import { buildBriefing, type BriefingRole } from '@/lib/handoff/briefing';
 
 /** Traduce el rol del tenant al alcance de visibilidad del resumen. */
@@ -48,6 +50,16 @@ function briefingRoleFor(role: Role | null | undefined): BriefingRole {
 
 /** Roles que pueden intervenir en un traspaso. Un CUSTOMER no gestiona la bandeja. */
 const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+
+/** Un profesional solo interviene en los casos de sus pacientes. */
+async function canSeeCase(user: AuthenticatedUser, c: { clientId: string | null; conversationId: string | null }): Promise<boolean> {
+  const ids = await ownProfessionalIds(prisma, user);
+  if (!ids) return true;
+  if (c.conversationId && (await canAccessConversation(prisma, user, c.conversationId)).allowed) return true;
+  return !!c.clientId && !!(await prisma.client.findFirst({
+    where: { id: c.clientId, shopId: user.shopId!, ...clientScope(ids) }, select: { id: true },
+  }));
+}
 
 function toResponse(result: HandoffResult): NextResponse {
   if (result.kind === 'conflict') {
@@ -93,7 +105,7 @@ export async function POST(
       where: { id: caseId, shopId: user.shopId },
       select: { id: true, clientId: true, conversationId: true },
     });
-    if (!owned) {
+    if (!owned || !(await canSeeCase(user, owned))) {
       // 404 y no 403: quien pregunta por un caso ajeno no debe aprender que existe.
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     }
@@ -160,6 +172,12 @@ export async function GET(
     if (!user.role || !STAFF_ROLES.includes(user.role)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
+
+    const owned = await prisma.administrativeCase.findFirst({
+      where: { id: caseId, shopId: user.shopId },
+      select: { clientId: true, conversationId: true },
+    });
+    if (!owned || !(await canSeeCase(user, owned))) return NextResponse.json({ tasks: [], briefing: null });
 
     const tasks = await prisma.handoffTask.findMany({
       where: { shopId: user.shopId, caseId },

@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { db } from "./database";
 import { verifiedSessionUser } from "./auth/session-user";
-import { VIEW_AS_COOKIE, effectiveRole } from "./auth/view-as";
+import { VIEW_AS_COOKIE, effectiveView } from "./auth/view-as";
 import { ACTIVE_SHOP_COOKIE, orderByActiveShop } from "./tenancy/active-shop-server";
 
 /**
@@ -75,7 +75,7 @@ export async function getProfileWithMembership() {
         ...profile,
         // `role` es con el que se trabaja; `realRole`, el de la membresía («Ver como»).
         memberships: orderByActiveShop(profile.memberships, active).map((m) => ({
-            ...m, realRole: m.role, role: effectiveRole(m.role, { userId: user.id, shopId: m.shopId }, view),
+            ...m, realRole: m.role, ...effectiveView(m.role, { userId: user.id, shopId: m.shopId }, view),
         })),
     };
 }

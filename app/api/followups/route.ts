@@ -20,7 +20,7 @@ import {
 } from '@/lib/followup/enroll';
 import { JOURNEY_VERSIONS, type FollowupJourney } from '@/lib/followup/types';
 
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
 
 function isJourney(value: unknown): value is FollowupJourney {
   return typeof value === 'string' && value in JOURNEY_VERSIONS;

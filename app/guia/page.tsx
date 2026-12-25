@@ -549,7 +549,7 @@ export default function GuiaPage() {
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
                 <li><strong>Invitar:</strong> envía invitación por email a cada profesional — recibirán un link para registrarse.</li>
-                <li><strong>Roles:</strong> Administrador (gestiona todo), Profesional (ve y gestiona solo sus citas), Líder de equipo (gestiona el equipo sin acceso a finanzas).</li>
+                <li><strong>Roles:</strong> Administrador (gestiona todo), Líder de equipo (gestiona la clínica sin acceso a finanzas), Profesional (ve solo sus citas, sus pacientes y sus conversaciones) y Recepción (agenda de toda la clínica, sala de espera, conversaciones y datos de contacto; sin notas de la ficha, finanzas ni ajustes). Recepción no ocupa plaza de profesional.</li>
                 <li><strong>Calendario individual:</strong> cada profesional tiene su propia agenda visible.</li>
                 <li><strong>Asignación al reservar:</strong> el paciente puede pedir un profesional por nombre o dejarlo en automático.</li>
               </ul>

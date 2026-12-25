@@ -6,6 +6,8 @@ import { notifyOwnerCancellation } from "@/lib/whatsapp/owner-notifier";
 import { recordOutcome } from "@/lib/outcomes/events";
 import { releaseSlot } from "@/lib/gapfill/engine";
 import { pmsSlotFree, pushAppointmentChange } from "@/lib/pms/push";
+import { ownProfessionalIds, ownsProfessional } from "@/lib/auth/scope";
+import { receptionAppointment } from "@/lib/auth/reception-access";
 import type { Role, Prisma } from "@prisma/client";
 import { applyWaitingRoomAction, WAITING_ROOM_ACTIONS, type WaitingRoomAction } from "@/lib/waiting-room";
 
@@ -41,7 +43,8 @@ export async function PATCH(
                 }
             });
 
-            if (!existingAppointment) {
+            // La cita de otro profesional responde igual que una que no existe.
+            if (!existingAppointment || !ownsProfessional(await ownProfessionalIds(db, authUser), existingAppointment.professionalId)) {
                 return NextResponse.json(
                     { error: "Appointment not found" },
                     { status: 404 }
@@ -322,7 +325,7 @@ export async function PATCH(
                 }
             }
 
-            return NextResponse.json(appointment);
+            return NextResponse.json(authUser.role === 'RECEPTIONIST' ? receptionAppointment(appointment) : appointment);
         } catch (error) {
             console.error("Update Appointment Error:", error);
             return NextResponse.json(
@@ -330,7 +333,7 @@ export async function PATCH(
                 { status: 500 }
             );
         }
-    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'] as Role[]);
+    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST'] as Role[]);
 }
 
 /**

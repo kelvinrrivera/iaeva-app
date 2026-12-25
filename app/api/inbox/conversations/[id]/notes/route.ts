@@ -23,7 +23,7 @@ export async function GET(
     const { id } = await params;
 
     const access = await canAccessNotes(
-      prisma, { id: user.id, shopId: user.shopId, role: user.role }, id,
+      prisma, user, id,
     );
     if (!access.allowed) {
       return NextResponse.json({ error: access.code, detail: access.detail }, { status: 403 });
@@ -43,7 +43,7 @@ export async function POST(
     const { id } = await params;
 
     const access = await canAccessNotes(
-      prisma, { id: user.id, shopId: user.shopId, role: user.role }, id,
+      prisma, user, id,
     );
     if (!access.allowed) {
       return NextResponse.json({ error: access.code, detail: access.detail }, { status: 403 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useIsManager } from "@/components/dashboard/RoleContext";
 import {
     Calendar as CalendarIcon,
     Clock,
@@ -27,6 +28,7 @@ interface TimeBlock {
 }
 
 export default function AvailabilityPage() {
+    const isManager = useIsManager();
     const [blocks, setBlocks] = useState<TimeBlock[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -198,14 +200,16 @@ export default function AvailabilityPage() {
             <div className="flex flex-col h-[60vh] items-center justify-center gap-4 text-center">
                 <AlertCircle className="h-10 w-10 text-gray-300" />
                 <div>
-                    <p className="text-base font-bold text-charcoal">Sin profesionales registrados</p>
+                    <p className="text-base font-bold text-charcoal">{isManager ? "Sin profesionales registrados" : "Tu cuenta no está enlazada a la agenda"}</p>
                     <p className="text-sm text-gray-400 mt-1">
-                        Agrega profesionales a tu equipo para gestionar disponibilidad.
+                        {isManager
+                            ? "Agrega profesionales a tu equipo para gestionar disponibilidad."
+                            : "Pide al administrador de la clínica que la enlace para ver tus citas y tu horario."}
                     </p>
                 </div>
-                <a href="/dashboard/team" className="text-sm font-bold text-primary underline">
+                {isManager && <a href="/dashboard/team" className="text-sm font-bold text-primary underline">
                     Ir a Equipo →
-                </a>
+                </a>}
             </div>
         );
     }

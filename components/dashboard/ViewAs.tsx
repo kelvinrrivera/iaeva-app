@@ -4,15 +4,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Check, ConciergeBell, Eye, Loader2, ShieldCheck, Smartphone, Stethoscope } from "lucide-react";
+import { Check, ConciergeBell, Eye, Loader2, ShieldCheck, Smartphone, Stethoscope, UsersRound } from "lucide-react";
 import type { ViewableRole } from "@/lib/auth/view-as";
 
 const PATIENT_PATH = "/dashboard/vista-paciente";
 
 const VIEWS = [
     { key: "admin", role: null, href: "/dashboard", icon: ShieldCheck, label: "Administrador", hint: "Tu vista, con todo." },
-    { key: "TEAM_LEADER", role: "TEAM_LEADER", href: "/dashboard", icon: ConciergeBell, label: "Recepción o responsable", hint: "Rol «Líder de equipo»: agenda, pacientes y analíticas." },
-    { key: "PROFESSIONAL", role: "PROFESSIONAL", href: "/dashboard/calendar", icon: Stethoscope, label: "Médico o profesional", hint: "Rol «Profesional»: agenda, conversaciones y horarios." },
+    { key: "TEAM_LEADER", role: "TEAM_LEADER", href: "/dashboard", icon: UsersRound, label: "Líder de equipo", hint: "Gestiona la clínica, sin finanzas ni ajustes." },
+    { key: "RECEPTIONIST", role: "RECEPTIONIST", href: "/dashboard/calendar", icon: ConciergeBell, label: "Recepción", hint: "Agenda de todos, sala de espera, conversaciones y contacto." },
+    { key: "PROFESSIONAL", role: "PROFESSIONAL", href: "/dashboard/calendar", icon: Stethoscope, label: "Médico o profesional", hint: "Solo sus citas, sus pacientes y sus conversaciones." },
     { key: "patient", role: null, href: PATIENT_PATH, icon: Smartphone, label: "Paciente", hint: "El chat del asistente y la página de reservas." },
 ] as const;
 
@@ -20,11 +21,11 @@ const VIEWS = [
 function useSwitchView() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(false);
-    const go = async (role: ViewableRole | null, href: string) => {
+    const go = async (role: ViewableRole | null, href: string, professionalId?: string) => {
         setBusy(true);
         setError(false);
         const res = await fetch("/api/auth/view-as", {
-            method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+            method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, professionalId }),
         }).catch(() => null);
         if (res?.ok) { window.location.assign(href); return; }
         setBusy(false);
@@ -86,7 +87,11 @@ export function ViewAsButton({ viewing }: { viewing: ViewableRole | null }) {
     );
 }
 
-export function ViewAsBanner({ viewing }: { viewing: ViewableRole }) {
+export function ViewAsBanner({ viewing, professionals, professionalId }: {
+    viewing: ViewableRole;
+    professionals: { id: string; name: string }[];
+    professionalId: string | null;
+}) {
     const { busy, error, go } = useSwitchView();
     const label = VIEWS.find((v) => v.key === viewing)!.label.toLowerCase();
     return (
@@ -96,6 +101,20 @@ export function ViewAsBanner({ viewing }: { viewing: ViewableRole }) {
                     <strong>Ves el panel como {label}.</strong> Los cambios que hagas se guardan de verdad.
                     {error && <span className="ml-1 font-bold">No se pudo salir de la vista. Inténtalo otra vez.</span>}
                 </p>
+                {professionals.length > 0 && (
+                    <label className="flex items-center gap-2 text-sm sm:ml-auto">
+                        Agenda de
+                        <select
+                            value={professionalId ?? ""}
+                            disabled={busy}
+                            onChange={(e) => void go("PROFESSIONAL", window.location.pathname, e.target.value)}
+                            className="max-w-[12rem] rounded-lg border-0 bg-white/15 py-1 pl-2 pr-7 text-sm font-semibold text-white [&>option]:text-charcoal"
+                        >
+                            {!professionalId && <option value="">Elige</option>}
+                            {professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
+                    </label>
+                )}
                 <button
                     type="button"
                     disabled={busy}

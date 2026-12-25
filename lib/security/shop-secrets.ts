@@ -61,6 +61,18 @@ export function toShopResponse<T extends object>(shop: T): Omit<T, (typeof SHOP_
 }
 
 /**
+ * Lo que necesitan de la clínica un profesional y recepción para trabajar: país, zona,
+ * moneda, servicios y nombres del equipo. Ni configuración, ni plan, ni datos de cobro.
+ */
+export function toStaffShopResponse(shop: Record<string, unknown> & { professionals?: { id: string; name: string }[] }) {
+  const { id, name, logoUrl, country, timezone, currency, locale, shopType, services, professionals } = shop;
+  return {
+    id, name, logoUrl, country, timezone, currency, locale, shopType, services,
+    professionals: (professionals ?? []).map((p) => ({ id: p.id, name: p.name })),
+  };
+}
+
+/**
  * Secretos heredados en claro encontrados al leer.
  *
  * Se registra el **campo y el tenant**, nunca el valor. Un contador a cero es la prueba de

@@ -12,6 +12,7 @@ const ROLE_LABEL: Record<string, string> = {
   ORG_ADMIN: 'Administrador',
   TEAM_LEADER: 'Responsable de equipo',
   PROFESSIONAL: 'Profesional',
+  RECEPTIONIST: 'Recepción',
 };
 
 /** Elegir clínica (E2E-H5): para quien trabaja en más de una. */

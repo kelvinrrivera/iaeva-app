@@ -4,7 +4,8 @@ import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-mi
 import type { Role } from "@prisma/client";
 import { resolveShopLocale } from "@/lib/localization/countries";
 import { normalizePhone, phoneExample } from "@/lib/phone";
-import { toShopResponse } from "@/lib/security/shop-secrets";
+import { ownProfessionalIds, professionalScope } from "@/lib/auth/scope";
+import { toShopResponse, toStaffShopResponse } from "@/lib/security/shop-secrets";
 
 /**
  * GET /api/shop
@@ -29,6 +30,8 @@ export async function GET(request: Request) {
                         orderBy: { createdAt: "asc" }
                     },
                     professionals: {
+                        // Un profesional solo se ve a sí mismo: es su agenda y su horario.
+                        where: professionalScope(await ownProfessionalIds(db, authUser)),
                         orderBy: { createdAt: "asc" }
                     },
                 }
@@ -41,7 +44,8 @@ export async function GET(request: Request) {
                 );
             }
 
-            return NextResponse.json(toShopResponse(shop));
+            const staff = authUser.role === 'PROFESSIONAL' || authUser.role === 'RECEPTIONIST';
+            return NextResponse.json(staff ? toStaffShopResponse(shop as never) : toShopResponse(shop));
         } catch (error) {
             console.error("Fetch Shop Error:", error);
             return NextResponse.json(

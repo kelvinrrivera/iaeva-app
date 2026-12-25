@@ -23,7 +23,7 @@ import { prisma } from '@/lib/db';
 import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { acceptOffer } from '@/lib/waitlist/offers';
 
-const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'];
+const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'RECEPTIONIST'];
 
 /** Códigos que el paciente puede ver. Ninguno revela actividad de otras personas. */
 const STATUS_BY_CODE: Record<string, number> = {

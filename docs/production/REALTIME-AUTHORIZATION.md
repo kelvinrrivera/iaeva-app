@@ -55,7 +55,7 @@ USING (
     WHERE m."userId" = auth.uid()::text
       AND m."shopId" = substring((SELECT realtime.topic()) from 'private-inbox:(.*)')
       AND m."status" = 'ACTIVE'
-      AND m."role" IN ('SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL')
+      AND m."role"::text IN ('SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST')
   )
 );
 ```

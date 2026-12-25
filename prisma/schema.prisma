@@ -24,6 +24,7 @@ enum Role {
   TEAM_LEADER // Manager of a specific team/branch
   PROFESSIONAL // Staff member (Professional)
   CUSTOMER // Registered client
+  RECEPTIONIST // Front desk: solo lo de lib/auth/reception-access.ts
 }
 
 // ==========================================

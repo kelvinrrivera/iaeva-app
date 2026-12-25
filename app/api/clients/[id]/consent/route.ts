@@ -10,19 +10,20 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
 import { withAuth, type AuthenticatedUser } from "@/lib/auth-middleware";
+import { clientScope, ownProfessionalIds } from "@/lib/auth/scope";
 import { canContact, recordConsent } from "@/lib/privacy/consent";
 
 /** Texto que el personal confirma haber explicado. Cambiarlo exige subir la versión. */
 export const MARKETING_NOTICE_VERSION = "staff-marketing-v1";
 
-async function ownClient(shopId: string, id: string) {
-    return db.client.findFirst({ where: { id, shopId }, select: { id: true } });
+async function ownClient(user: AuthenticatedUser, id: string) {
+    return db.client.findFirst({ where: { id, shopId: user.shopId!, ...clientScope(await ownProfessionalIds(db, user)) }, select: { id: true } });
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
     return withAuth(async (user: AuthenticatedUser) => {
         const { id } = await params;
-        if (!user.shopId || !(await ownClient(user.shopId, id))) {
+        if (!user.shopId || !(await ownClient(user, id))) {
             return NextResponse.json({ error: "Not found" }, { status: 404 });
         }
         const [decision, history] = await Promise.all([
@@ -41,7 +42,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
     return withAuth(async (user: AuthenticatedUser) => {
         const { id } = await params;
-        if (!user.shopId || !(await ownClient(user.shopId, id))) {
+        if (!user.shopId || !(await ownClient(user, id))) {
             return NextResponse.json({ error: "Not found" }, { status: 404 });
         }
         const body = await request.json().catch(() => ({}));

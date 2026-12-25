@@ -13,7 +13,7 @@ import type { Role } from '@prisma/client';
 
 export const VIEW_AS_COOKIE = 'iaeva_view_as';
 
-export const VIEWABLE_ROLES = ['TEAM_LEADER', 'PROFESSIONAL'] as const;
+export const VIEWABLE_ROLES = ['TEAM_LEADER', 'RECEPTIONIST', 'PROFESSIONAL'] as const;
 export type ViewableRole = (typeof VIEWABLE_ROLES)[number];
 
 export const isViewableRole = (v: unknown): v is ViewableRole => VIEWABLE_ROLES.includes(v as ViewableRole);
@@ -21,14 +21,22 @@ export const isViewableRole = (v: unknown): v is ViewableRole => VIEWABLE_ROLES.
 export const canViewAs = (realRole: string | null | undefined): boolean =>
   realRole === 'ORG_ADMIN' || realRole === 'SUPER_ADMIN';
 
-export const viewAsValue = (role: ViewableRole, userId: string, shopId: string) => `${role}.${userId}.${shopId}`;
+/** En la vista de profesional se añade de quién es la agenda: un administrador puede no tener una. */
+export const viewAsValue = (role: ViewableRole, userId: string, shopId: string, professionalId?: string | null) =>
+  `${role}.${userId}.${shopId}${role === 'PROFESSIONAL' && professionalId ? `.${professionalId}` : ''}`;
 
-/** Rol con el que se trabaja: el real, salvo que un administrador esté usando una vista. */
-export function effectiveRole<R extends Role | null>(
+/** Rol con el que se trabaja y, en la vista de profesional, qué profesional se está viendo. */
+export function effectiveView<R extends Role | null>(
   realRole: R,
   who: { userId: string; shopId: string | null },
   cookie: string | undefined,
-): R | ViewableRole {
-  if (!cookie || !who.shopId || !canViewAs(realRole)) return realRole;
-  return VIEWABLE_ROLES.find((r) => cookie === viewAsValue(r, who.userId, who.shopId!)) ?? realRole;
+): { role: R | ViewableRole; viewProfessionalId: string | null } {
+  if (cookie && who.shopId && canViewAs(realRole)) {
+    for (const r of VIEWABLE_ROLES) {
+      const base = viewAsValue(r, who.userId, who.shopId);
+      if (cookie === base) return { role: r, viewProfessionalId: null };
+      if (r === 'PROFESSIONAL' && cookie.startsWith(`${base}.`)) return { role: r, viewProfessionalId: cookie.slice(base.length + 1) };
+    }
+  }
+  return { role: realRole, viewProfessionalId: null };
 }

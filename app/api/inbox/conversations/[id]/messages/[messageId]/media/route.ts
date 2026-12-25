@@ -31,7 +31,7 @@ export async function GET(
 ) {
   return withAuth(async (user: AuthenticatedUser) => {
     const { id, messageId } = await params;
-    const access = await canAccessConversation(prisma, { id: user.id, shopId: user.shopId, role: user.role }, id);
+    const access = await canAccessConversation(prisma, user, id);
     if (!access.allowed) {
       return NextResponse.json({ error: access.code }, { status: access.code === 'NOT_FOUND' ? 404 : 403 });
     }

@@ -19,6 +19,8 @@ import MobileSidebar from "@/components/dashboard/MobileSidebar";
 import DashboardHeaderTitle from "@/components/dashboard/DashboardHeaderTitle";
 import { ViewAsBanner, ViewAsButton } from "@/components/dashboard/ViewAs";
 import { canViewAs, isViewableRole } from "@/lib/auth/view-as";
+import { RoleProvider } from "@/components/dashboard/RoleContext";
+import { db } from "@/lib/database";
 import { DashboardProviders } from "@/components/dashboard/DashboardProviders";
 
 function getShopIcon(shopType?: string) {
@@ -67,6 +69,11 @@ export default async function DashboardLayout({
         redirect('/onboarding');
     }
 
+    // Para elegir de quién es la agenda en la vista de profesional.
+    const viewPros = viewing === 'PROFESSIONAL'
+        ? await db.professional.findMany({ where: { shopId: shop.id }, select: { id: true, name: true }, orderBy: { name: 'asc' } })
+        : [];
+
     const shopType = shop?.shopType || "DENTAL_CLINIC";
     const plan = shop?.plan || "TEAM";
 
@@ -82,6 +89,7 @@ export default async function DashboardLayout({
     // Menú agrupado por la tarea que resuelve, no por cómo está construido.
     // El permiso fino lo aplica el servidor; este menú solo decide qué se ofrece.
     const ALL = ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"];
+    const DESK = [...ALL, "RECEPTIONIST"]; // El día a día: también recepción (lib/auth/reception-access.ts).
     const LEADS = ["SUPER_ADMIN", "ORG_ADMIN", "TEAM_LEADER"];
     const ADMINS = ["SUPER_ADMIN", "ORG_ADMIN"];
     type Item = { name: string; iconName: string; href: string; roles: string[]; minPlan: "SOLO" | "TEAM" | "BUSINESS" };
@@ -90,18 +98,18 @@ export default async function DashboardLayout({
             label: null,
             items: [
                 { name: "Resumen", iconName: "LayoutDashboard", href: "/dashboard", roles: LEADS, minPlan: "SOLO" },
-                { name: "Agenda", iconName: "Calendar", href: "/dashboard/calendar", roles: ALL, minPlan: "SOLO" },
+                { name: "Agenda", iconName: "Calendar", href: "/dashboard/calendar", roles: DESK, minPlan: "SOLO" },
                 // Llenado de huecos: las cancelaciones se ofrecen solas a la lista de espera y a quien pidió adelantar.
                 { name: "Llenado de huecos", iconName: "Repeat", href: "/dashboard/huecos", roles: LEADS, minPlan: "SOLO" },
-                { name: "Sala de espera", iconName: "ListOrdered", href: "/dashboard/sala-de-espera", roles: ALL, minPlan: "SOLO" },
+                { name: "Sala de espera", iconName: "ListOrdered", href: "/dashboard/sala-de-espera", roles: DESK, minPlan: "SOLO" },
                 // Bandeja (T47). También PROFESSIONAL: quien atiende necesita poder responder.
-                { name: "Conversaciones", iconName: "Inbox", href: "/dashboard/inbox", roles: ALL, minPlan: "SOLO" },
+                { name: "Conversaciones", iconName: "Inbox", href: "/dashboard/inbox", roles: DESK, minPlan: "SOLO" },
             ],
         },
         {
             label: terminology.client.clients,
             items: [
-                { name: `Ficha de ${terminology.client.clients.toLowerCase()}`, iconName: "Contact", href: "/dashboard/clients", roles: LEADS, minPlan: "SOLO" },
+                { name: `Ficha de ${terminology.client.clients.toLowerCase()}`, iconName: "Contact", href: "/dashboard/clients", roles: DESK, minPlan: "SOLO" },
                 { name: "Membresías", iconName: "Ticket", href: "/dashboard/memberships", roles: ADMINS, minPlan: "TEAM" },
             ],
         },
@@ -223,13 +231,13 @@ export default async function DashboardLayout({
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                             <span className="text-xs text-gray-500 hidden sm:block">
-                                {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : terminology.professional.professional}
+                                {role === "ORG_ADMIN" ? "Administrador" : role === "SUPER_ADMIN" ? "Superadministrador" : role === "TEAM_LEADER" ? "Responsable de equipo" : role === "RECEPTIONIST" ? "Recepción" : terminology.professional.professional}
                             </span>
                             {mayViewAs && <ViewAsButton viewing={viewing} />}
                         </div>
                     </header>
 
-                    {viewing && <ViewAsBanner viewing={viewing} />}
+                    {viewing && <ViewAsBanner viewing={viewing} professionals={viewPros} professionalId={membership.viewProfessionalId} />}
 
                     {/* Sin servicio: sin tarjeta, cancelada o impagada. El asistente está parado. */}
                     {shop && !hasServiceAccess(shop as any) && (
@@ -242,12 +250,12 @@ export default async function DashboardLayout({
                                         <><strong>Tu asistente está parado.</strong> Tu suscripción no está activa. Elige un plan para que vuelva a responder.</>
                                     )}
                                 </p>
-                                <Link
+                                {LEADS.includes(role) && <Link
                                     href="/dashboard/plans"
                                     className="inline-flex items-center px-4 py-1.5 bg-amber-600 text-white rounded-lg text-sm font-semibold hover:bg-amber-700 shrink-0"
                                 >
                                     {(shop as any).subscriptionStatus === 'pending_payment' ? 'Empezar la prueba' : 'Ver planes'}
-                                </Link>
+                                </Link>}
                             </div>
                         </div>
                     )}
@@ -259,12 +267,12 @@ export default async function DashboardLayout({
                                 <p className="text-sm text-red-900">
                                     <strong>Tu WhatsApp necesita reconectarse.</strong> Toma 2 minutos.
                                 </p>
-                                <Link
+                                {LEADS.includes(role) && <Link
                                     href="/dashboard/settings?tab=whatsapp"
                                     className="inline-flex items-center px-4 py-1.5 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700 shrink-0"
                                 >
                                     Reconectar ahora →
-                                </Link>
+                                </Link>}
                             </div>
                         </div>
                     )}
@@ -272,7 +280,7 @@ export default async function DashboardLayout({
                     {/* Content */}
                     <div id="main-content" className="flex-1 overflow-y-auto" tabIndex={-1}>
                         <div className="p-6 lg:p-8">
-                            {children}
+                            <RoleProvider role={role}>{children}</RoleProvider>
                         </div>
                     </div>
                 </main>

@@ -132,6 +132,33 @@ export async function professionalSeatAvailable(db: Db, shopId: string, plan: st
   return current < max;
 }
 
+/**
+ * Enlaza la cuenta con su profesional de la agenda, o lo crea. Sin ese enlace un profesional
+ * no ve ninguna cita (lib/auth/scope.ts).
+ */
+export async function ensureProfessional(
+  db: Db,
+  p: { shopId: string; userId: string; knownAs?: string | null; name?: string | null },
+): Promise<void> {
+  const linked = await db.professional.findFirst({ where: { shopId: p.shopId, userId: p.userId }, select: { id: true } });
+  if (linked) return;
+  // Puede estar ya en la agenda, con citas y horario, pero sin cuenta. Se compara con el
+  // nombre que escribió la clínica, no con el que se pone quien acepta la invitación. Si hay
+  // dos iguales no se adivina.
+  const wanted = personKey(p.knownAs);
+  const inAgenda = wanted
+    ? (await db.professional.findMany({ where: { shopId: p.shopId, userId: null }, select: { id: true, name: true } }))
+        .filter((x) => personKey(x.name) === wanted)
+    : [];
+  if (inAgenda.length === 1) {
+    await db.professional.update({ where: { id: inAgenda[0].id }, data: { userId: p.userId } });
+    return;
+  }
+  await db.professional.create({
+    data: { shopId: p.shopId, userId: p.userId, name: p.name?.trim() || p.knownAs?.trim() || 'Profesional' },
+  });
+}
+
 export type AcceptResult =
   | { ok: true; shopId: string; shopName: string; role: string }
   | { ok: false; httpStatus: number; error: string };
@@ -169,24 +196,7 @@ export async function acceptInvitation(
     if (claim.count === 0) return false;
     await tx.membership.create({ data: { userId: p.userId, shopId: inv.shopId, role: inv.role } });
     if (inv.role === 'PROFESSIONAL' || inv.role === 'TEAM_LEADER') {
-      const prof = await tx.professional.findFirst({ where: { shopId: inv.shopId, userId: p.userId }, select: { id: true } });
-      if (!prof) {
-        // Puede estar ya en la agenda, con citas y horario, pero sin cuenta. Se compara con el
-        // nombre que escribió la clínica al invitar, no con el que se pone quien acepta. Si hay
-        // dos iguales no se adivina.
-        const wanted = personKey(inv.name);
-        const inAgenda = wanted
-          ? (await tx.professional.findMany({ where: { shopId: inv.shopId, userId: null }, select: { id: true, name: true } }))
-              .filter((x) => personKey(x.name) === wanted)
-          : [];
-        if (inAgenda.length === 1) {
-          await tx.professional.update({ where: { id: inAgenda[0].id }, data: { userId: p.userId } });
-        } else {
-          await tx.professional.create({
-            data: { shopId: inv.shopId, userId: p.userId, name: p.userName?.trim() || inv.name?.trim() || 'Profesional' },
-          });
-        }
-      }
+      await ensureProfessional(tx, { shopId: inv.shopId, userId: p.userId, knownAs: inv.name, name: p.userName });
     }
     return true;
   });

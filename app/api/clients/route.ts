@@ -3,6 +3,8 @@ import { db } from "@/lib/database";
 import { withAuth, withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 import { validateCreateClient, validateClientQuery } from "@/lib/validations";
 import { normalizePhone, phoneLookupVariants, phoneExample } from "@/lib/phone";
+import { appointmentScope, clientScope, ownProfessionalIds } from "@/lib/auth/scope";
+import { receptionClient } from "@/lib/auth/reception-access";
 import type { Role } from "@prisma/client";
 import { reactivationCadence, segmentForDays } from "@/lib/clients/reactivation";
 
@@ -37,9 +39,12 @@ export async function GET(request: Request) {
                 );
             }
 
+            const ownIds = await ownProfessionalIds(db, authUser);
+
             // Build where clause
             const where: any = {
                 shopId, // 🔒 SECURITY: Filter by user's shop
+                ...clientScope(ownIds), // Un profesional, solo sus pacientes.
             };
 
             if (queryValidation.data.search) {
@@ -62,7 +67,7 @@ export async function GET(request: Request) {
                         appointments: {
                             // Última VISITA: una cita pasada que no se canceló ni se perdió.
                             // Sin este filtro, una cita futura salía como «hace -14 d» (E2E-M3).
-                            where: { shopId, startTime: { lte: new Date() }, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
+                            where: { shopId, ...appointmentScope(ownIds), startTime: { lte: new Date() }, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
                             orderBy: { startTime: "desc" },
                             take: 1,
                             include: { service: true }
@@ -190,7 +195,7 @@ export async function POST(request: Request) {
                 return NextResponse.json(
                     {
                         error: "Client already exists",
-                        client: existingClient
+                        client: authUser.role === 'RECEPTIONIST' ? receptionClient(existingClient) : existingClient
                     },
                     { status: 409 }
                 );
@@ -202,13 +207,14 @@ export async function POST(request: Request) {
                     name: clientData.name,
                     phoneNumber,
                     email: clientData.email,
-                    notes: clientData.notes,
+                    // Las notas de la ficha no son de recepción: no las lee ni las escribe.
+                    notes: authUser.role === 'RECEPTIONIST' ? undefined : clientData.notes,
                     preferredContact: clientData.preferredContact,
                     shopId, // 🔒 SECURITY: Assign to user's shop
                 }
             });
 
-            return NextResponse.json(client, { status: 201 });
+            return NextResponse.json(authUser.role === 'RECEPTIONIST' ? receptionClient(client) : client, { status: 201 });
         } catch (error) {
             console.error('Error creating client:', error);
             return NextResponse.json(
@@ -216,5 +222,5 @@ export async function POST(request: Request) {
                 { status: 500 }
             );
         }
-    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER'] as Role[]);
+    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER', 'RECEPTIONIST'] as Role[]);
 }

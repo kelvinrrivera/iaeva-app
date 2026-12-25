@@ -10,7 +10,7 @@ export const INVITATION_TTL_HOURS = 72;
 export const INVITATION_CHANNELS = ['link', 'whatsapp_manual', 'whatsapp_auto', 'email'] as const;
 export type InvitationChannel = (typeof INVITATION_CHANNELS)[number];
 
-export const INVITABLE_ROLES = ['PROFESSIONAL', 'TEAM_LEADER', 'ORG_ADMIN'] as const;
+export const INVITABLE_ROLES = ['PROFESSIONAL', 'RECEPTIONIST', 'TEAM_LEADER', 'ORG_ADMIN'] as const;
 export type InvitableRole = (typeof INVITABLE_ROLES)[number];
 
 export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'revoked';
@@ -29,6 +29,8 @@ export function roleLabel(role: string): string {
       return 'Administrador';
     case 'TEAM_LEADER':
       return 'Líder de equipo';
+    case 'RECEPTIONIST':
+      return 'Recepción';
     default:
       return 'Profesional';
   }
@@ -56,7 +58,7 @@ export function invitationStatus(
 export function invitationMessage(p: { name?: string | null; shopName: string; role: string; url: string }): string {
   const saludo = p.name?.trim() ? `Hola, ${p.name.trim().split(/\s+/)[0]}.` : 'Hola.';
   return (
-    `${saludo} Te invito a unirte al equipo de ${p.shopName} en IAEVA como ${roleLabel(p.role).toLowerCase()}. ` +
+    `${saludo} Te invito a unirte al equipo de ${p.shopName} en IAEVA ${p.role === 'RECEPTIONIST' ? 'en recepción' : `como ${roleLabel(p.role).toLowerCase()}`}. ` +
     `Abre este enlace para crear tu acceso: ${p.url} ` +
     `El enlace caduca en ${INVITATION_TTL_HOURS} horas.`
   );

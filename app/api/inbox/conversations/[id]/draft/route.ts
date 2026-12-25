@@ -42,7 +42,7 @@ const denied = (a: { code: string; detail: string }) =>
 export async function GET(request: NextRequest, { params }: Params) {
   return withAuth(async (user: AuthenticatedUser) => {
     const { id } = await params;
-    const access = await canAccessConversation(prisma, { id: user.id, shopId: user.shopId, role: user.role }, id);
+    const access = await canAccessConversation(prisma, user, id);
     if (!access.allowed) return denied(access);
     return NextResponse.json({ draft: await getOpenDraft(prisma, access.shopId, id) });
   }, request);
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   return withAuth(async (user: AuthenticatedUser) => {
     const { id } = await params;
-    const access = await canReplyToConversation(prisma, { id: user.id, shopId: user.shopId, role: user.role }, id);
+    const access = await canReplyToConversation(prisma, user, id);
     if (!access.allowed) return denied(access);
 
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));

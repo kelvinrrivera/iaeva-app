@@ -18,10 +18,11 @@
 
 import type { PrismaClient } from '@prisma/client';
 import type { Role } from '@prisma/client';
+import { canSeeConversation } from '@/lib/auth/scope';
 
 /** Quién puede abrir la bandeja. */
 export const INBOX_ROLES: readonly Role[] = [
-  'SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL',
+  'SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST',
 ];
 
 /**
@@ -31,11 +32,11 @@ export const INBOX_ROLES: readonly Role[] = [
  * saltarse la ventana de 24 h ni las cuotas, que se comprueban aparte y en servidor.
  */
 export const REPLY_ROLES: readonly Role[] = [
-  'SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL',
+  'SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST',
 ];
 
-/** Quién puede reasignar a otra persona. */
-export const ASSIGN_ROLES: readonly Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER'];
+/** Quién puede reasignar a otra persona. Recepción incluida: pasar un paciente a quien lo atiende es su trabajo. */
+export const ASSIGN_ROLES: readonly Role[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'TEAM_LEADER', 'RECEPTIONIST'];
 
 export type InboxDenial =
   | 'NO_TENANT'
@@ -50,8 +51,10 @@ export type InboxAccess =
 export interface InboxActor {
   id: string;
   /** `undefined` además de `null` porque así lo entrega `AuthenticatedUser`. */
-  shopId: string | null | undefined;
-  role: Role | null | undefined;
+  shopId?: string | null;
+  role?: Role | null;
+  /** «Ver como» profesional. */
+  viewProfessionalId?: string | null;
 }
 
 /**
@@ -80,10 +83,12 @@ export async function canAccessConversation(
   // Se relee filtrando por shopId. Ver la nota de cabecera.
   const conv = await prisma.whatsAppConversation.findFirst({
     where: { id: conversationId, shopId: actor.shopId },
-    select: { id: true, shopId: true },
+    select: { id: true, shopId: true, phoneNumber: true, humanTakerId: true },
   });
 
-  if (!conv) {
+  // Un profesional solo abre las de sus pacientes o las que tiene asignadas. La de otro
+  // responde lo mismo que una que no existe.
+  if (!conv || !(await canSeeConversation(prisma, actor, conv))) {
     return {
       allowed: false,
       code: 'NOT_FOUND',

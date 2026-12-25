@@ -33,7 +33,7 @@ export async function GET(
 
     const access = await canAccessConversation(
       prisma,
-      { id: user.id, shopId: user.shopId, role: user.role },
+      user,
       id,
     );
     if (!access.allowed) {
@@ -66,7 +66,7 @@ export async function POST(
 
     const access = await canAccessConversation(
       prisma,
-      { id: user.id, shopId: user.shopId, role: user.role },
+      user,
       id,
     );
     if (!access.allowed) {

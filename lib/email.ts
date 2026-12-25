@@ -31,7 +31,7 @@ export async function sendInvitationEmail(params: {
   const role = params.role;
 
   const roleLabel =
-    role === 'ORG_ADMIN' ? 'Administrador' : role === 'TEAM_LEADER' ? 'Líder de equipo' : 'Profesional';
+    role === 'ORG_ADMIN' ? 'Administrador' : role === 'TEAM_LEADER' ? 'Líder de equipo' : role === 'RECEPTIONIST' ? 'Recepción' : 'Profesional';
 
   const html = `
 <!DOCTYPE html>

@@ -45,6 +45,7 @@ export default function ProfileMenu({ profile, role, terminology, shop }: Profil
         : role === 'ORG_ADMIN' ? 'Admin'
         : role === 'SUPER_ADMIN' ? 'Super Admin'
         : role === 'TEAM_LEADER' ? 'Líder'
+        : role === 'RECEPTIONIST' ? 'Recepción'
         : role.replace('_', ' ');
 
     return (
@@ -94,14 +95,14 @@ export default function ProfileMenu({ profile, role, terminology, shop }: Profil
                             Mi Perfil
                         </Link>
 
-                        <Link
+                        {['ORG_ADMIN', 'SUPER_ADMIN'].includes(role) && <Link
                             href="/dashboard/settings"
                             onClick={() => setIsOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-gray-600 hover:text-primary hover:bg-gray-50 transition-colors"
                         >
                             <Settings className="h-3.5 w-3.5" />
                             Configuración
-                        </Link>
+                        </Link>}
 
                         {shop && (
                             <div className="flex items-start gap-2.5 px-3 py-2 bg-gray-50/60">

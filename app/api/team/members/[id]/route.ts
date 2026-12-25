@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/database";
+import { ensureProfessional, professionalSeatAvailable } from "@/lib/team/invitation-service";
 import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
 
 /**
@@ -10,12 +11,12 @@ import { withAuthAndRole, type AuthenticatedUser } from "@/lib/auth-middleware";
  * (E2E-C2). Una membresía de otra clínica responde 404, igual que una que no existe, para
  * no revelar qué ids son válidos.
  */
-const STAFF_ROLES = ["ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL"] as const;
+const STAFF_ROLES = ["ORG_ADMIN", "TEAM_LEADER", "PROFESSIONAL", "RECEPTIONIST"] as const;
 type StaffRole = (typeof STAFF_ROLES)[number];
 
 async function findInShop(id: string, shopId: string | null | undefined) {
     if (!shopId) return null;
-    return db.membership.findFirst({ where: { id, shopId }, select: { id: true, shopId: true, userId: true } });
+    return db.membership.findFirst({ where: { id, shopId }, select: { id: true, shopId: true, userId: true, role: true } });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -32,6 +33,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
             const member = await findInShop(id, authUser.shopId);
             if (!member) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+            if (role === "PROFESSIONAL" && member.role !== "PROFESSIONAL") {
+                const shop = await db.shop.findUnique({ where: { id: member.shopId }, select: { plan: true } });
+                if (!(await professionalSeatAvailable(db, member.shopId, shop?.plan ?? "SOLO"))) {
+                    return NextResponse.json({ error: "Tu plan no admite más profesionales. Amplíalo para añadir otro." }, { status: 403 });
+                }
+                const person = await db.user.findUnique({ where: { id: member.userId }, select: { name: true } });
+                await ensureProfessional(db, { shopId: member.shopId, userId: member.userId, knownAs: person?.name, name: person?.name });
+            }
 
             const updated = await db.membership.update({
                 where: { id: member.id },

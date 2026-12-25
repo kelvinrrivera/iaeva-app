@@ -10,6 +10,8 @@ import { toBookingErrorResponse } from "@/lib/booking/errors";
 import { createBooking } from "@/lib/booking/service";
 import { normalizePhone, phoneLookupVariants, phoneExample } from "@/lib/phone";
 import { notifyOwnerNewBooking } from "@/lib/whatsapp/owner-notifier";
+import { appointmentScope, ownProfessionalIds, ownsProfessional } from "@/lib/auth/scope";
+import { receptionAppointment } from "@/lib/auth/reception-access";
 import type { Role, Prisma } from "@prisma/client";
 
 /**
@@ -43,7 +45,9 @@ export async function GET(request: Request) {
             // Build where clause with shop filter
             const where: Prisma.AppointmentWhereInput = {
                 shopId, // 🔒 SECURITY: Always filter by user's shop
+                AND: [appointmentScope(await ownProfessionalIds(db, authUser))], // Un profesional, solo las suyas.
             };
+            const view = <T extends object>(a: T) => (authUser.role === 'RECEPTIONIST' ? receptionAppointment(a) : a);
 
             if (queryParams.date) {
                 const date = parseISO(queryParams.date);
@@ -94,10 +98,10 @@ export async function GET(request: Request) {
                 const now = new Date();
                 const upcoming = appointments.filter((a) => a.startTime > now && (a.status === 'SCHEDULED' || a.status === 'CONFIRMED'));
                 const risks = await loadRisks(db as never, shopId, upcoming, now).catch(() => new Map());
-                return NextResponse.json(appointments.map((a) => (risks.has(a.id) ? { ...a, risk: risks.get(a.id) } : a)));
+                return NextResponse.json(appointments.map((a) => (risks.has(a.id) ? { ...view(a), risk: risks.get(a.id) } : view(a))));
             }
 
-            return NextResponse.json(appointments);
+            return NextResponse.json(appointments.map(view));
         } catch (error) {
             console.error('Error fetching appointments:', error);
             return NextResponse.json(
@@ -159,7 +163,7 @@ export async function POST(request: Request) {
                 }
             });
 
-            if (!professional) {
+            if (!professional || !ownsProfessional(await ownProfessionalIds(db, authUser), professional.id)) {
                 return NextResponse.json(
                     { error: "Professional not found" },
                     { status: 404 }
@@ -259,7 +263,7 @@ export async function POST(request: Request) {
                 professionalName: appointment.professional.name,
             }).catch((err) => console.error("Owner new booking notify error:", err));
 
-            return NextResponse.json(appointment, { status: 201 });
+            return NextResponse.json(authUser.role === 'RECEPTIONIST' ? receptionAppointment(appointment) : appointment, { status: 201 });
         } catch (error) {
             // DEF-001. Esta ruta NO comprueba solapes antes de crear, así que la
             // restricción de exclusión en BD es aquí la única defensa. Cuando dispara, el
@@ -275,5 +279,5 @@ export async function POST(request: Request) {
                 { status: 500 }
             );
         }
-    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL'] as Role[]);
+    }, request as any, ['ORG_ADMIN', 'TEAM_LEADER', 'PROFESSIONAL', 'RECEPTIONIST'] as Role[]);
 }

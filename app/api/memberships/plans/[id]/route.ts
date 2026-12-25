@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/database';
-import { withAuth, type AuthenticatedUser } from '@/lib/auth-middleware';
+import { CLINIC_MANAGER_ROLES } from '@/lib/auth/route-roles';
+import { withAuthAndRole, type AuthenticatedUser } from '@/lib/auth-middleware';
 import { assertMembershipsEnabled } from '@/lib/memberships/guard';
 import { z } from 'zod';
 
@@ -15,7 +16,7 @@ const updateSchema = z.object({
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const { id } = await params;
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
@@ -38,11 +39,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         });
 
         return NextResponse.json({ plan });
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-    return withAuth(async (authUser: AuthenticatedUser) => {
+    return withAuthAndRole(async (authUser: AuthenticatedUser) => {
         const { id } = await params;
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
@@ -64,5 +65,5 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
         await db.membershipPlan.delete({ where: { id } });
         return NextResponse.json({ deleted: true });
-    }, request as any);
+    }, request as any, CLINIC_MANAGER_ROLES);
 }

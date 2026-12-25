@@ -93,7 +93,7 @@ export default function TeamPage() {
     }, []);
 
     const professionalCount = members.filter(
-        (m) => !["SUPER_ADMIN", "ORG_ADMIN"].includes(m.role)
+        (m) => m.role === "PROFESSIONAL" // Los demás roles no ocupan plaza (mismo criterio que el servidor).
     ).length;
     const atProfessionalLimit =
         maxProfessionals !== Infinity && professionalCount >= maxProfessionals;
@@ -102,11 +102,12 @@ export default function TeamPage() {
     const updateRole = async (memberId: string, newRoleVal: string) => {
         setUpdatingId(memberId);
         try {
-            await fetch(`/api/team/members/${memberId}`, {
+            const res = await fetch(`/api/team/members/${memberId}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ role: newRoleVal }),
             });
+            setAddError(res.ok ? null : (await res.json().catch(() => ({}))).error || "No se pudo cambiar el rol.");
             await fetchMembers();
         } catch (error) {
             console.error("Error updating role:", error);
@@ -145,6 +146,8 @@ export default function TeamPage() {
                 return { color: "bg-primary/10 text-primary", label: "Dueño" };
             case "TEAM_LEADER":
                 return { color: "bg-primary/5 text-primary", label: "Líder" };
+            case "RECEPTIONIST":
+                return { color: "bg-sky-50 text-sky-800", label: "Recepción" };
             default:
                 return { color: "bg-gray-100 text-gray-500", label: "Profesional" };
         }
@@ -167,10 +170,6 @@ export default function TeamPage() {
                                 setAddError("Para añadir más profesionales necesitas el plan Clínica o Centro.");
                                 return;
                             }
-                            if (!canAdd) {
-                                setAddError(`Tu plan ${planName} permite máximo ${maxProfessionals} profesional(es). Actualiza para añadir más.`);
-                                return;
-                            }
                             setAddError(null);
                             setShowAddModal(true);
                         }}
@@ -180,7 +179,7 @@ export default function TeamPage() {
                     </button>
                     {!canAdd && planName !== "SOLO" && (
                         <p className="text-xs text-gray-400 font-medium">
-                            Límite del plan {planName} ({maxProfessionals} prof.) —{" "}
+                            Límite del plan {planName} ({maxProfessionals} prof.); recepción no cuenta.{" "}
                             <a href="/dashboard/plans" className="text-primary underline">Actualizar</a>
                         </p>
                     )}
@@ -317,6 +316,7 @@ export default function TeamPage() {
                                                     <option value="ORG_ADMIN">Dueño</option>
                                                     <option value="TEAM_LEADER">Líder de equipo</option>
                                                     <option value="PROFESSIONAL">Profesional</option>
+                                                    <option value="RECEPTIONIST">Recepción</option>
                                                     {member.role === "SUPER_ADMIN" && <option value="SUPER_ADMIN">Admin Global</option>}
                                                 </select>
                                             </td>

@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { normalizePhone, phoneExample } from '@/lib/phone';
 import { INBOX_ROLES } from '@/lib/inbox/permissions';
 import { listNotes } from '@/lib/inbox/queries';
+import { appointmentScope, clientScope, ownProfessionalIds } from '@/lib/auth/scope';
+import { receptionClient } from '@/lib/auth/reception-access';
 
 const patchSchema = z.object({
     name: z.string().max(120).nullable().optional(),
@@ -26,6 +28,53 @@ const patchSchema = z.object({
 });
 
 /**
+ * Ficha para recepción: contacto y citas. Sin notas, chat, gasto, deuda ni bonos; no se
+ * consultan, para que no haya nada que ocultar después.
+ */
+async function receptionDetail(id: string, shopId: string) {
+    const client = await db.client.findFirst({ where: { id, shopId } });
+    if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+    const [appointments, conversation] = await Promise.all([
+        db.appointment.findMany({
+            where: { shopId, clientId: id },
+            orderBy: { startTime: 'desc' },
+            take: 200,
+            select: {
+                id: true, startTime: true, endTime: true, status: true,
+                service: { select: { id: true, name: true } },
+                professional: { select: { id: true, name: true } },
+            },
+        }),
+        db.whatsAppConversation.findUnique({
+            where: { phoneNumber_shopId: { phoneNumber: client.phoneNumber, shopId } },
+            select: { id: true },
+        }),
+    ]);
+    const count = (s: string) => appointments.filter((a) => a.status === s).length;
+    const next = appointments.filter((a) => (a.status === 'SCHEDULED' || a.status === 'CONFIRMED') && a.startTime > new Date()).at(-1);
+    return NextResponse.json({
+        client: receptionClient(client),
+        stats: {
+            totalAppointments: appointments.length,
+            completedCount: count('COMPLETED'),
+            cancelledCount: count('CANCELLED'),
+            noShowCount: count('NO_SHOW'),
+            totalSpent: 0,
+            avgDaysBetween: null,
+            lastVisitAt: appointments.find((a) => a.status === 'COMPLETED')?.startTime ?? null,
+            nextAppointmentAt: next?.startTime ?? null,
+            nextAppointmentService: next?.service?.name ?? null,
+        },
+        favoriteServices: [],
+        memberships: [],
+        appointments: appointments.map((a) => ({ ...a, paidAmountMinor: null, paymentMethod: null })),
+        chatHistory: [],
+        conversation,
+        conversationNotes: [],
+    });
+}
+
+/**
  * GET /api/clients/[id]
  * Returns the client with all aggregated data needed for the detail page:
  * memberships (active + history), appointments (history + stats),
@@ -37,14 +86,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
 
+        if (authUser.role === 'RECEPTIONIST') return receptionDetail(id, shopId);
+
+        const ownIds = await ownProfessionalIds(db, authUser);
         const client = await db.client.findFirst({
-            where: { id, shopId },
+            where: { id, shopId, ...clientScope(ownIds) },
             include: {
                 memberships: {
                     include: { plan: true },
                     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
                 },
                 appointments: {
+                    where: appointmentScope(ownIds),
                     include: {
                         service: { select: { id: true, name: true, priceMinor: true } },
                         professional: { select: { id: true, name: true } },
@@ -182,7 +235,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const shopId = authUser.shopId;
         if (!shopId) return NextResponse.json({ error: 'No shop' }, { status: 403 });
 
-        const existing = await db.client.findFirst({ where: { id, shopId } });
+        const existing = await db.client.findFirst({
+            where: { id, shopId, ...clientScope(await ownProfessionalIds(db, authUser)) },
+            select: { id: true },
+        });
         if (!existing) return NextResponse.json({ error: 'Client not found' }, { status: 404 });
 
         const body = await request.json();
@@ -192,6 +248,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         }
 
         const data = { ...parsed.data };
+        if (authUser.role === 'RECEPTIONIST' && (data.notes !== undefined || data.isActive !== undefined)) {
+            return NextResponse.json({ error: 'Recepción no puede cambiar las notas ni el estado de la ficha.' }, { status: 403 });
+        }
         if (data.phoneNumber !== undefined) {
             const shop = await db.shop.findUnique({ where: { id: shopId }, select: { country: true } });
             const phone = normalizePhone(data.phoneNumber, shop?.country);
@@ -206,7 +265,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
                 where: { id },
                 data,
             });
-            return NextResponse.json({ client });
+            return NextResponse.json({ client: authUser.role === 'RECEPTIONIST' ? receptionClient(client) : client });
         } catch (err: any) {
             // P2002 unique constraint (shopId+phoneNumber)
             if (err?.code === 'P2002') {
