@@ -28,8 +28,8 @@ export async function middleware(req: NextRequest) {
         },
     });
 
-    // 🔐 SUPABASE AUTH — refresh session for dashboard, API, and onboarding
-    if (isProtectedPage(pathname) || pathname.startsWith('/api/')) {
+    // 🔐 SUPABASE AUTH — refresh session for dashboard, API, onboarding, and pages that read it themselves
+    if (isProtectedPage(pathname) || readsSession(pathname) || pathname.startsWith('/api/')) {
         const supabase = createServerClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -72,6 +72,10 @@ export async function middleware(req: NextRequest) {
 
 const isProtectedPage = (p: string) =>
     p.startsWith('/dashboard') || p.startsWith('/onboarding') || p.startsWith('/seleccionar-clinica');
+
+// Comprueban la sesión por su cuenta, pero una página no puede guardar las cookies renovadas:
+// si no se renueva aquí, al caducar la sesión responden 500.
+const readsSession = (p: string) => p === '/' || p === '/admin' || p.startsWith('/admin/');
 
 function withSecurityHeaders(res: NextResponse, pathname: string): NextResponse {
     // 🔒 SECURITY HEADERS
