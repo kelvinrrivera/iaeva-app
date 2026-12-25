@@ -50,6 +50,15 @@ export function buildSystemPrompt(ctx: BuiltContext, scratch: ScratchState = {})
     );
   }
 
+  if (ctx.guidedDemo) {
+    lines.push(
+      '═══ DATOS PARA RESERVAR UNA DEMO ═══',
+      'Para reservar una demo hacen falta: nombre de la clínica o grupo, cuántas sucursales tiene, su web y el programa con el que gestiona hoy la clínica. Pídelos juntos, en un solo mensaje corto, ANTES de enseñar horarios, y guárdalos con save_clinic_details.',
+      'No preguntes el país: sale del teléfono. Si no tiene web o no usa ningún programa, también vale: guárdalo así. Si solo pregunta por IAEVA y no quiere una demo, no se los pidas.',
+      '',
+    );
+  }
+
   lines.push('═══ ADAPTACIÓN CULTURAL Y JERGA ═══');
   lines.push(`País del negocio: ${culturalConfig.countryName}`);
   lines.push(culturalConfig.localToneRules);

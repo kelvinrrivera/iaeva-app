@@ -10,6 +10,7 @@
 import type { PublicShop } from '@/lib/public-booking/shop';
 import type { BookOutcome, BookRequest, BookFailure } from '@/lib/public-booking/book';
 import { parseBookRequest } from '@/lib/public-booking/book';
+import { isGuidedDemo } from '@/lib/public-booking/online';
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
@@ -23,7 +24,7 @@ export interface McpDeps {
   allowPhone(phone: string): Promise<boolean>;
   book(req: BookRequest): Promise<BookOutcome>;
   /** Avisos tras reservar (confirmación al paciente, aviso a la clínica). No debe lanzar. */
-  afterBook(outcome: Extract<BookOutcome, { ok: true }>): Promise<void>;
+  afterBook(outcome: Extract<BookOutcome, { ok: true }> & { clinicName?: string }): Promise<void>;
   /** Envía al paciente, desde el WhatsApp de la clínica, el código de verificación. */
   sendCode(phone: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
   /** Comprueba el código que el paciente ha recibido (lo consume) y da un justificante. */
@@ -54,7 +55,18 @@ function toolResult(data: unknown, isError = false) {
 const toolError = (code: string, message: string, field?: string) =>
   toolResult({ error: code, message, ...(field ? { field } : {}) }, true);
 
+/** Datos de la clínica que exige reservar una demo de IAEVA. */
+const CLINIC_PROPERTIES = {
+  clinicName: { type: 'string', description: 'Nombre de la clínica o del grupo que pide la demo.' },
+  clinicLocations: { type: 'integer', minimum: 1, description: 'Número de sucursales.' },
+  clinicWebsite: { type: 'string', description: 'Web de la clínica o del grupo. Obligatoria salvo que clinicNoWebsite sea true.' },
+  clinicNoWebsite: { type: 'boolean', description: 'true si la clínica no tiene web.' },
+  clinicSystem: { type: 'string', description: 'Programa con el que gestionan hoy la clínica (o «Excel», «papel»).' },
+  clinicCountry: { type: 'string', description: 'Opcional: país en código de dos letras. Sin él, el del prefijo del teléfono.' },
+};
+
 export function toolDefinitions(shop: PublicShop) {
+  const demo = isGuidedDemo(shop.slug);
   return [
     {
       name: 'list_services',
@@ -110,8 +122,9 @@ export function toolDefinitions(shop: PublicShop) {
           verificationProof: { type: 'string', description: 'Opcional: el verificationProof que devolvió un intento anterior fallido. Sirve 30 minutos en lugar del código.' },
           professionalId: { type: 'string', description: 'Opcional. Sin él, el primer profesional libre.' },
           notes: { type: 'string', description: 'Opcional: motivo de la consulta u observaciones.' },
+          ...(demo ? CLINIC_PROPERTIES : {}),
         },
-        required: ['serviceId', 'date', 'time', 'name', 'phone'],
+        required: ['serviceId', 'date', 'time', 'name', 'phone', ...(demo ? ['clinicName', 'clinicLocations', 'clinicSystem'] : [])],
         additionalProperties: false,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -195,7 +208,13 @@ async function callTool(name: string, args: Record<string, unknown>, deps: McpDe
         name: args.name,
         phone: args.phone,
         notes: args.notes,
-      });
+        clinicName: args.clinicName,
+        clinicLocations: args.clinicLocations,
+        clinicWebsite: args.clinicWebsite,
+        clinicNoWebsite: args.clinicNoWebsite,
+        clinicSystem: args.clinicSystem,
+        clinicCountry: args.clinicCountry,
+      }, { demo: isGuidedDemo(shop.slug) });
       if ('ok' in parsed) {
         const f = parsed as BookFailure;
         return toolError(f.code, f.message, f.field);
@@ -220,7 +239,7 @@ async function callTool(name: string, args: Record<string, unknown>, deps: McpDe
           verificationProof: proof,
         }, true);
       }
-      await deps.afterBook(outcome);
+      await deps.afterBook({ ...outcome, clinicName: parsed.clinic?.clinicName });
       return toolResult({
         booked: true,
         start: outcome.start,

@@ -15,11 +15,13 @@ import {
   Sparkles,
   TrendingUp,
   Send,
+  Contact,
 } from 'lucide-react';
 
 const items = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard, exact: true },
   { href: '/admin/metricas', label: 'Métricas SaaS', icon: TrendingUp },
+  { href: '/admin/leads', label: 'Leads', icon: Contact },
   { href: '/admin/prospeccion', label: 'Prospección', icon: Send },
   { href: '/admin/shops', label: 'Negocios', icon: Store },
   { href: '/admin/founders', label: 'Fundadores', icon: Sparkles },

@@ -6,7 +6,7 @@
  *
  *   - El horario de la sede ese día (`ShopAvailability`) se interseca con el turno del
  *     profesional (`Availability`). Sin turno propio, el profesional hereda el de la sede.
- *   - Cada hueco ocupa duración + buffer del servicio, en pasos de 15 minutos.
+ *   - Cada hueco ocupa duración + buffer del servicio, en pasos de 15 minutos (la demo guiada, de 60).
  *   - No se ofrece lo que se solapa con citas no canceladas ni con bloqueos.
  *
  * La diferencia está en el coste: el optimizador hace cinco consultas por profesional y
@@ -19,9 +19,8 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { slotStepMinutes } from './online';
 import { weekdayOf, zonedTimeToInstant, zonedDate } from '@/lib/time/zoned';
-
-export const SLOT_STEP_MINUTES = 15;
 
 export interface Window { startTime: string; endTime: string }
 export interface Interval { start: Date; end: Date }
@@ -38,6 +37,8 @@ export interface DaySlotsInput {
   occupied: Interval[];
   now: Date;
   minNoticeMinutes: number;
+  /** Minutos entre horas de inicio. */
+  stepMinutes?: number;
 }
 
 function toMinutes(hhmm: string): number | null {
@@ -72,7 +73,8 @@ export function computeDaySlots(input: DaySlotsInput): string[] {
   const earliest = input.now.getTime() + Math.max(0, input.minNoticeMinutes) * 60_000;
   const out: string[] = [];
 
-  for (let min = open; min + total <= close; min += SLOT_STEP_MINUTES) {
+  const step = input.stepMinutes ?? slotStepMinutes(null);
+  for (let min = open; min + total <= close; min += step) {
     const start = zonedTimeToInstant(date, min, timeZone).getTime();
     if (start <= earliest) continue;
     const end = start + total * 60_000;
@@ -131,7 +133,7 @@ export async function loadRangeAvailability(
   const [service, shopHours, proHours, appointments, blocks] = await Promise.all([
     db.service.findFirst({
       where: { id: args.serviceId, shopId: args.shopId, isActive: true, isBookable: true },
-      select: { duration: true, bufferTime: true },
+      select: { duration: true, bufferTime: true, shop: { select: { bookingSlug: true } } },
     }),
     db.shopAvailability.findMany({ where: { shopId: args.shopId }, select: { dayOfWeek: true, startTime: true, endTime: true } }),
     db.availability.findMany({
@@ -194,6 +196,7 @@ export async function loadRangeAvailability(
         occupied: busy.get(proId) ?? [],
         now: args.now,
         minNoticeMinutes: args.minNoticeMinutes,
+        stepMinutes: slotStepMinutes(service.shop?.bookingSlug),
       });
       for (const t of times) {
         const list = byTime.get(t) ?? [];

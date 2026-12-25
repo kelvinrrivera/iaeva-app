@@ -25,6 +25,8 @@ import { markHumanTakeover } from '@/lib/whatsapp/bot-control';
 import { to12h, formatHHmm, formatYMD } from '@/lib/whatsapp/time-format';
 import { formatDateTime, resolveDateTimeLocale } from '@/lib/localization/datetime';
 import { isSlotOverlapError } from '@/lib/booking/errors';
+import { MAX_LOCATIONS, normalizeWebsite, parseCountry, parseLocations } from '@/lib/leads/demo-lead';
+import { missingForPhone, saveDemoLead } from '@/lib/leads/store';
 import { createBooking } from '@/lib/booking/service';
 import { setAdvanceOptIn } from '@/lib/gapfill/engine';
 import { cancelPatientAppointment, clearBookingScratch, propose, type ProposedAction } from './proposed-actions';
@@ -65,6 +67,8 @@ export interface ToolContext {
   proposed?: ProposedAction[];
   /** Ya pasó a una persona en este turno: no se deja una pregunta que nadie contestará. */
   escalated?: boolean;
+  /** WhatsApp de IAEVA: quien reserva una demo entra en /admin/leads y sus datos son obligatorios. */
+  guidedDemo?: boolean;
   /** Ya se le enseñaron las respuestas de la clínica sobre lo que preguntan. */
   faqsShown?: boolean;
   offerChecked?: boolean;
@@ -340,6 +344,42 @@ export async function notePatientQuestion(ctx: ToolContext, topic: string | null
 // ──────────────────────────────────────────────────────────────────────────
 // Tool definitions
 // ──────────────────────────────────────────────────────────────────────────
+
+/** Solo en el WhatsApp de IAEVA: apunta la clínica de quien pide una demo. */
+function saveClinicDetailsTool(ctx: ToolContext) {
+  return tool({
+    description:
+      'Guarda los datos de la clínica de quien quiere una demo. Llámala en cuanto te dé cualquiera de ellos, solo con lo que haya dicho: no inventes ninguno. Devuelve los que faltan.',
+    inputSchema: z.object({
+      clinicName: z.string().optional().describe('Nombre de la clínica o del grupo.'),
+      locations: z.number().int().optional().describe('Número de sucursales. Una sola clínica = 1.'),
+      website: z.string().optional().describe('Web de la clínica o del grupo, tal como la escribió.'),
+      noWebsite: z.boolean().optional().describe('true solo si dijo que no tiene web.'),
+      currentSystem: z.string().optional().describe('Programa con el que gestiona hoy la clínica. También vale «Excel», «papel» o «ninguno».'),
+      country: z.string().optional().describe('País de la clínica en código de dos letras (DO, MX, ES…), solo si lo dijo. Si no, se saca del teléfono.'),
+    }),
+    execute: async (input) => {
+      const text = (v: string | undefined) => v?.trim().slice(0, 160) || undefined;
+      const website = input.website ? normalizeWebsite(input.website) : undefined;
+      if (website === null) return { ok: false, error: 'invalid_website', message: 'Eso no parece una dirección web. Pídesela otra vez, por ejemplo clinicasol.com.' };
+      const locations = input.locations === undefined ? undefined : parseLocations(input.locations);
+      if (locations === null) return { ok: false, error: 'invalid_locations', message: `El número de sucursales va de 1 a ${MAX_LOCATIONS}.` };
+      await saveDemoLead(db, {
+        phone: ctx.phoneNumber,
+        source: 'whatsapp',
+        details: {
+          clinicName: text(input.clinicName),
+          locations,
+          website: website ?? (input.noWebsite ? null : undefined),
+          noWebsite: website ? false : input.noWebsite || undefined,
+          currentSystem: text(input.currentSystem),
+          country: parseCountry(input.country) ?? undefined,
+        },
+      });
+      return { ok: true, missing: await missingForPhone(db, ctx.phoneNumber) };
+    },
+  });
+}
 
 export function buildTools(ctx: ToolContext) {
   const baseTools = {
@@ -637,6 +677,18 @@ export function buildTools(ctx: ToolContext) {
               error: 'service_not_confirmed_by_client',
               message: 'El cliente NO confirmó este servicio. NO crees la cita.',
             };
+          }
+
+          if (ctx.guidedDemo) {
+            const missing = await missingForPhone(db, ctx.phoneNumber);
+            if (missing.length) {
+              return {
+                ok: false,
+                error: 'clinic_details_required',
+                missing,
+                message: 'La demo NO está reservada. Pide en un solo mensaje los datos que faltan, guárdalos con save_clinic_details y vuelve a llamar a create_appointment con los mismos datos.',
+              };
+            }
           }
 
           const service = await db.service.findFirst({
@@ -1270,6 +1322,9 @@ if (ctx.serviceJustNamed) {
         };
       },
     }),
+
+    // El tipo la da por presente; solo existe en el WhatsApp de IAEVA.
+    ...((ctx.guidedDemo ? { save_clinic_details: saveClinicDetailsTool(ctx) } : {}) as { save_clinic_details: ReturnType<typeof saveClinicDetailsTool> }),
   };
 
   // Wrap every tool's execute() with observability logging. This way each

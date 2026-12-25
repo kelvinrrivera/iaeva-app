@@ -3,6 +3,7 @@ import { db } from '@/lib/database';
 import { checkRateLimit, extractIP, hashIdentifier, rateLimitResponse } from '@/lib/rate-limit';
 import { loadPublicShop } from '@/lib/public-booking/shop';
 import { bookPublicAppointment, parseBookRequest } from '@/lib/public-booking/book';
+import { isGuidedDemo } from '@/lib/public-booking/online';
 import { notifyPublicBooking } from '@/lib/public-booking/notify';
 import { bookingOtpSecret, verifyBookingProof } from '@/lib/public-booking/otp';
 import { normalizePhone } from '@/lib/phone';
@@ -42,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return NextResponse.json({ error: 'slot_unavailable', message: 'Esa hora se acaba de ocupar. Elige otra.' }, { status: 409 });
   }
 
-  const parsed = parseBookRequest(body);
+  const parsed = parseBookRequest(body, { demo: isGuidedDemo(shop.slug) });
   if ('ok' in parsed) {
     return NextResponse.json({ error: parsed.code, message: parsed.message, field: parsed.field }, { status: parsed.status });
   }
@@ -68,7 +69,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
   // Confirmación al paciente y aviso a la clínica. Esperados (una función serverless puede
   // terminar antes), pero sin tumbar la reserva si fallan.
-  await notifyPublicBooking(db, shop, { ...outcome, visitorTimeZone: parsed.visitorTimeZone }).catch((e) => console.error('[public-booking] notify', e));
+  await notifyPublicBooking(db, shop, { ...outcome, visitorTimeZone: parsed.visitorTimeZone, clinicName: parsed.clinic?.clinicName }).catch((e) => console.error('[public-booking] notify', e));
 
   return NextResponse.json({
     appointment: {

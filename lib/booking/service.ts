@@ -22,6 +22,8 @@
  *  4. **Idempotencia.** Repetir la misma `idempotencyKey` devuelve la cita ya creada.
  */
 
+import { saveDemoLead } from '@/lib/leads/store';
+import { isGuidedDemo } from '@/lib/public-booking/online';
 import type { PrismaClient } from '@prisma/client';
 import { isSlotOverlapError, isTransientConcurrencyError } from './errors';
 import { toZonedIso, weekdayOf } from '@/lib/time/zoned';
@@ -147,7 +149,7 @@ async function attemptBooking(
   const [professional, service] = await Promise.all([
     prisma.professional.findFirst({
       where: { id: command.professionalId, shopId },
-      select: { id: true },
+      select: { id: true, shop: { select: { bookingSlug: true } } },
     }),
     prisma.service.findFirst({
       where: { id: command.serviceId, shopId },
@@ -259,6 +261,14 @@ async function attemptBooking(
       });
     } catch {
       // La cita ya existe; se pierde la métrica, no el trabajo.
+    }
+
+    // Demo guiada de IAEVA: quien reserva, por la vía que sea, entra en /admin/leads.
+    if (isGuidedDemo(professional.shop?.bookingSlug)) {
+      await saveDemoLead(prisma, {
+        phone: command.clientPhone, contactName: command.clientName, source: command.source,
+        booking: { appointmentId: appointment.id, startsAt: appointment.startTime },
+      }).catch((e) => console.error('[leads] demo sin apuntar', e));
     }
 
     return {

@@ -19,7 +19,9 @@
 import type { PrismaClient } from '@prisma/client';
 import { createBooking } from '@/lib/booking/service';
 import { recordConsent } from '@/lib/privacy/consent';
-import { normalizePhone, phoneExample, phoneLookupVariants } from '@/lib/phone';
+import { clinicSummary, parseClinicDetails, type ClinicDetails } from '@/lib/leads/demo-lead';
+import { saveDemoLead } from '@/lib/leads/store';
+import { normalizePhone, phoneCountry, phoneExample, phoneLookupVariants } from '@/lib/phone';
 import { zonedTimeToInstant, toZonedIso } from '@/lib/time/zoned';
 import { loadRangeAvailability } from './availability';
 import type { PublicShop } from './shop';
@@ -47,6 +49,8 @@ export interface BookRequest {
   idempotencyKey?: string;
   /** Zona horaria del navegador. Solo se usa en la demo guiada, que es por videollamada. */
   visitorTimeZone?: string | null;
+  /** Datos de la clínica. Obligatorios en la demo guiada; en una clínica no existen. */
+  clinic?: ClinicDetails;
 }
 
 export type BookOutcome =
@@ -76,7 +80,7 @@ function str(v: unknown, max: number): string | null {
 }
 
 /** Valida el cuerpo. Devuelve el pedido limpio o el primer error, con su campo. */
-export function parseBookRequest(body: unknown): BookRequest | BookFailure {
+export function parseBookRequest(body: unknown, opts: { demo?: boolean } = {}): BookRequest | BookFailure {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'invalid_body', 'Petición no válida.');
   const b = body as Record<string, unknown>;
 
@@ -99,13 +103,21 @@ export function parseBookRequest(body: unknown): BookRequest | BookFailure {
   const phone = str(b.phone, 40);
   if (!phone) return fail(422, 'validation_error', 'Escribe tu número de WhatsApp.', 'phone');
 
+  let clinic: ClinicDetails | undefined;
+  if (opts.demo) {
+    // La agenda de las demos es la de España: un número sin prefijo se lee como español.
+    const details = parseClinicDetails(b, phoneCountry(phone, 'ES'));
+    if ('field' in details) return fail(422, 'validation_error', details.message, details.field);
+    clinic = details;
+  }
+
   const notes = b.notes === undefined || b.notes === null || b.notes === '' ? undefined : str(b.notes, 1000) ?? undefined;
   const idempotencyKey = str(b.idempotencyKey, 100) ?? undefined;
 
   const advanceOptIn = b.advanceOptIn === true;
   const recallOptIn = b.recallOptIn === true;
 
-  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, recallOptIn, idempotencyKey, visitorTimeZone: safeTimeZone(b.visitorTimeZone) };
+  return { serviceId, professionalId, date, time, name, phone, notes, advanceOptIn, recallOptIn, idempotencyKey, visitorTimeZone: safeTimeZone(b.visitorTimeZone), ...(clinic ? { clinic } : {}) };
 }
 
 export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, req: BookRequest, now = new Date()): Promise<BookOutcome> {
@@ -186,6 +198,7 @@ export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, 
       notes: [
         'Reserva online.',
         isGuidedDemo(shop.slug) && req.visitorTimeZone ? `Zona horaria: ${req.visitorTimeZone}.` : '',
+        req.clinic ? clinicSummary(req.clinic) : '',
         req.notes ?? '',
       ].filter(Boolean).join(' '),
       source: 'web',
@@ -193,6 +206,13 @@ export async function bookPublicAppointment(db: PrismaClient, shop: PublicShop, 
       advanceOptIn: req.advanceOptIn === true,
     });
     if (result.ok) {
+      if (req.clinic) {
+        // La cita ya existe y lleva estos datos en las notas: un fallo aquí no la tumba.
+        await saveDemoLead(db, {
+          phone: clientPhone, contactName: req.name, details: req.clinic, message: req.notes, source: 'web',
+          booking: { appointmentId: result.appointmentId, startsAt: result.startsAt },
+        }).catch((e) => console.error('[leads] datos de la demo no guardados', e));
+      }
       const pro = shop.professionals.find((p) => p.id === professionalId)!;
       // Permiso de revisión periódica: solo si el servicio la tiene y la persona marcó la casilla.
       if (req.recallOptIn && service.recallDays) {

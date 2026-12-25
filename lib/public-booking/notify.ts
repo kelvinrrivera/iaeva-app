@@ -22,6 +22,8 @@ interface Booked {
   phone: string;
   name: string;
   visitorTimeZone?: string | null;
+  /** Clínica de quien reserva una demo. */
+  clinicName?: string;
 }
 
 export function confirmationParts(shop: Pick<PublicShop, 'locale' | 'timeZone' | 'hour12'>, startIso: string) {
@@ -55,7 +57,7 @@ export async function notifyPublicBooking(_db: PrismaClient, shop: PublicShop, b
       shopId: shop.id,
       appointmentId: booked.appointmentId,
       // En la demo hay que mandarle el enlace de la videollamada: el aviso lleva su número.
-      clientName: demo ? `${sanitizeUserText(booked.name, 80)} (+${booked.phone.replace(/\D/g, '')})` : booked.name,
+      clientName: demo ? `${[booked.name, booked.clinicName].map((t) => sanitizeUserText(t ?? '', 80)).filter(Boolean).join(', ')} (+${booked.phone.replace(/\D/g, '')})` : booked.name,
       serviceName: booked.serviceName,
       date: new Date(booked.start),
       professionalName: booked.professionalName,

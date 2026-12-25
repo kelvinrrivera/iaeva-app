@@ -55,6 +55,31 @@ interface Booked {
   name: string;
 }
 
+interface LeadTools {
+  phoneCountry: (raw: string, fallback: string) => string | null;
+  parseClinicDetails: typeof import('@/lib/leads/demo-lead').parseClinicDetails;
+  countries: { code: string; name: string }[];
+}
+async function loadLeadTools(): Promise<LeadTools> {
+  const [{ phoneCountry }, { parseClinicDetails, countryName }, { getCountries }] = await Promise.all([
+    import('@/lib/phone'), import('@/lib/leads/demo-lead'), import('libphonenumber-js/max'),
+  ]);
+  const countries = getCountries().map((code) => ({ code: code as string, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return { phoneCountry, parseClinicDetails, countries };
+}
+
+interface ClinicForm { name: string; locations: string; website: string; noWebsite: boolean; system: string; country: string }
+const EMPTY_CLINIC: ClinicForm = { name: '', locations: '', website: '', noWebsite: false, system: '', country: '' };
+/** Con los nombres que espera el servidor. `website` a secas es la trampa para bots. */
+const clinicBody = (c: ClinicForm) => ({
+  clinicName: c.name.trim(), clinicLocations: c.locations.trim(), clinicWebsite: c.website.trim(), clinicNoWebsite: c.noWebsite,
+  clinicSystem: c.system.trim(), clinicCountry: c.country || undefined,
+});
+const FIELD_ID: Record<string, string> = {
+  name: 'bk-name', phone: 'bk-phone', code: 'bk-code', clinicName: 'bk-clinic', clinicLocations: 'bk-locations',
+  clinicWebsite: 'bk-web', clinicSystem: 'bk-system', clinicCountry: 'bk-country',
+};
+
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '·';
 
@@ -101,6 +126,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [clinic, setClinic] = useState<ClinicForm>(EMPTY_CLINIC);
   const [advanceOptIn, setAdvanceOptIn] = useState(false);
   const [recallOptIn, setRecallOptIn] = useState(false);
   const [trap, setTrap] = useState('');
@@ -127,6 +153,25 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     if (!zone) return;
     setVisitor({ zone, hour12: new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions().hour12 ?? false });
   }, [demo]);
+  // El directorio de prefijos pesa: solo se descarga en la demo y al llegar a los datos.
+  const leadTools = useRef<LeadTools | null>(null);
+  const countryTouched = useRef(false);
+  const [countries, setCountries] = useState<{ code: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!demo || step !== 'details' || leadTools.current) return;
+    let live = true;
+    void loadLeadTools().then((tools) => {
+      if (!live) return;
+      leadTools.current = tools;
+      setCountries(tools.countries);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [demo, step]);
+  useEffect(() => {
+    if (!demo || countryTouched.current || !leadTools.current) return;
+    const found = leadTools.current.phoneCountry(phone, 'ES');
+    if (found) setClinic((c) => (c.country === found ? c : { ...c, country: found }));
+  }, [demo, phone, countries]);
   const local = (t: string) => (visitor && date ? timeInZone(date, t, shop.timeZone, visitor.zone) : null);
   const useLocal = !!visitor && (days[date ?? ''] ?? (time ? [time] : [])).every((t) => local(t) !== null);
   const show = (t: string) => (useLocal && local(t)) || t;
@@ -295,12 +340,26 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     return null;
   }
 
+  /** Error de un campo, con el foco en él: el formulario de la demo no cabe en una pantalla. */
+  function showError(err: { field: string; message: string }) {
+    setFormError(err);
+    document.getElementById(FIELD_ID[err.field] ?? '')?.focus();
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!service || !date || !time || submitting) return;
     setFormError(null);
-    if (name.trim().length < 2) return setFormError({ field: 'name', message: 'Escribe tu nombre y apellido.' });
-    if (phone.replace(/\D/g, '').length < 7) return setFormError({ field: 'phone', message: 'Escribe tu número de WhatsApp.' });
+    if (name.trim().length < 2) return showError({ field: 'name', message: 'Escribe tu nombre y apellido.' });
+    if (demo) {
+      // Las mismas reglas que el servidor, antes de gastar un código de WhatsApp.
+      const tools = leadTools.current ?? await loadLeadTools().catch(() => null);
+      const checked = tools?.parseClinicDetails(clinicBody(clinic), tools.phoneCountry(phone, 'ES'));
+      // Sin teléfono no hay país que deducir: ese aviso sale primero, en su campo.
+      if (checked && 'field' in checked && checked.field !== 'clinicCountry') return showError(checked);
+      if (phone.replace(/\D/g, '').length >= 7 && checked && 'field' in checked) return showError(checked);
+    }
+    if (phone.replace(/\D/g, '').length < 7) return showError({ field: 'phone', message: 'Escribe tu número de WhatsApp.' });
 
     setSubmitting(true);
     try {
@@ -334,6 +393,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
           website: trap, idempotencyKey: idemKey.current,
           verificationProof: proof,
           visitorTimeZone: useLocal ? visitor!.zone : undefined,
+          ...(demo ? clinicBody(clinic) : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -361,7 +421,9 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
         setFormError({ message: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.' });
         return;
       }
-      setFormError({ field: data.field, message: data.message ?? 'No se pudo reservar. Inténtalo de nuevo.' });
+      const failed = { field: data.field, message: data.message ?? 'No se pudo reservar. Inténtalo de nuevo.' };
+      if (failed.field) showError(failed);
+      else setFormError(failed);
     } catch {
       setFormError({ message: 'Sin conexión. Revisa tu internet y vuelve a probar.' });
     } finally {
@@ -381,6 +443,14 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
     setServiceId(shop.services.length === 1 ? shop.services[0].id : null);
     setStep(shop.services.length === 1 ? (professionalId ? 'when' : 'professional') : 'service');
   }
+
+  const notesField = (
+    <div className="bk-field">
+      <label htmlFor="bk-notes">{demo ? '¿Qué te gustaría ver?' : 'Motivo o comentario'} <span className="bk-optional">(opcional)</span></label>
+      <textarea id="bk-notes" className="bk-input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
+      {!demo && <p className="bk-hint">No incluyas datos médicos sensibles: la clínica los pedirá en consulta.</p>}
+    </div>
+  );
 
   const style = { '--bk-accent': accent, '--bk-on-accent': onAccent(accent) } as React.CSSProperties;
   const proLabel = booked?.professionalName ?? (professionalId === ANY ? 'Primer profesional libre' : professional?.name ?? null);
@@ -584,6 +654,8 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                     />
                     {formError?.field === 'name' && <p className="bk-error" id="bk-name-err">{formError.message}</p>}
                   </div>
+                  {demo && <ClinicFields value={clinic} onChange={setClinic} error={formError} />}
+                  {demo && notesField}
                   <div className="bk-field">
                     <label htmlFor="bk-phone">WhatsApp</label>
                     <input
@@ -596,6 +668,22 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                       ? <p className="bk-error" id="bk-phone-hint">{formError.message}</p>
                       : <p className="bk-hint" id="bk-phone-hint">Te enviaremos un código por WhatsApp para confirmar que es tu número. {demo ? 'Si no es de España, ponle el prefijo (+52, +57, +1…).' : 'Si no es de aquí, ponle el prefijo (+34, +1…).'}</p>}
                   </div>
+                  {demo && (
+                    <div className="bk-field">
+                      <label htmlFor="bk-country">País de la clínica</label>
+                      <select
+                        id="bk-country" className="bk-input" autoComplete="country" value={clinic.country}
+                        onChange={(e) => { countryTouched.current = true; setClinic((c) => ({ ...c, country: e.target.value })); }}
+                        aria-invalid={formError?.field === 'clinicCountry'} aria-describedby="bk-country-hint"
+                      >
+                        <option value="">Elige el país</option>
+                        {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                      </select>
+                      {formError?.field === 'clinicCountry'
+                        ? <p className="bk-error" id="bk-country-hint">{formError.message}</p>
+                        : <p className="bk-hint" id="bk-country-hint">Sale del prefijo de tu número. Cámbialo si la clínica está en otro país.</p>}
+                    </div>
+                  )}
                   {codeSent && (
                     <div className="bk-field">
                       <label htmlFor="bk-code">Código de WhatsApp</label>
@@ -625,11 +713,7 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
                       </p>
                     </div>
                   )}
-                  <div className="bk-field">
-                    <label htmlFor="bk-notes">{demo ? '¿Qué clínica tienes y qué te gustaría ver?' : 'Motivo o comentario'} <span className="bk-optional">(opcional)</span></label>
-                    <textarea id="bk-notes" className="bk-input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
-                    {!demo && <p className="bk-hint">No incluyas datos médicos sensibles: la clínica los pedirá en consulta.</p>}
-                  </div>
+                  {!demo && notesField}
                   {!demo && (
                   <label className="bk-check">
                     <input type="checkbox" checked={advanceOptIn} onChange={(e) => setAdvanceOptIn(e.target.checked)} />
@@ -677,6 +761,41 @@ export default function BookingFlow({ shop, today, embed, popup = false, phoneEx
         <p className="bk-powered">Reservas con <a href="https://iaeva.com" target="_blank" rel="noopener">IAEVA</a></p>
       </div>
     </div>
+  );
+}
+
+// ── Datos de la clínica (solo en la demo de IAEVA) ──────────────────────────
+
+function ClinicFields({ value, onChange, error }: {
+  value: ClinicForm; onChange: (c: ClinicForm) => void; error: { field?: string; message: string } | null;
+}) {
+  const field = (key: 'name' | 'locations' | 'website' | 'system', apiField: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => {
+    const bad = error?.field === apiField;
+    const id = FIELD_ID[apiField];
+    return (
+      <div className="bk-field">
+        <label htmlFor={id}>{label}</label>
+        <input
+          id={id} className="bk-input" value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}
+          aria-required="true" aria-invalid={bad} aria-describedby={bad ? `${id}-err` : undefined} {...props}
+        />
+        {bad && <p className="bk-error" id={`${id}-err`}>{error!.message}</p>}
+      </div>
+    );
+  };
+  return (
+    <>
+      {field('name', 'clinicName', 'Clínica o grupo', { autoComplete: 'organization', maxLength: 160 })}
+      {field('locations', 'clinicLocations', '¿Cuántas sucursales tienes?', { inputMode: 'numeric', maxLength: 4, placeholder: '1' })}
+      <div>
+        {field('website', 'clinicWebsite', 'Web de la clínica o del grupo', { inputMode: 'url', autoComplete: 'url', autoCapitalize: 'none', maxLength: 300, placeholder: 'clinicasol.com', disabled: value.noWebsite })}
+        <label className="bk-inline-check">
+          <input type="checkbox" checked={value.noWebsite} onChange={(e) => onChange({ ...value, noWebsite: e.target.checked, website: e.target.checked ? '' : value.website })} />
+          Todavía no tengo web
+        </label>
+      </div>
+      {field('system', 'clinicSystem', '¿Qué sistema de gestión usas hoy?', { maxLength: 160, placeholder: 'Nombre del programa, Excel, papel…' })}
+    </>
   );
 }
 

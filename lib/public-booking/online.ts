@@ -9,6 +9,12 @@ export const IAEVA_DEMO_SLUG = 'demo-iaeva';
 
 export const isGuidedDemo = (slug: string | null | undefined): boolean => slug === IAEVA_DEMO_SLUG;
 
+/**
+ * Cada cuántos minutos se ofrece una hora de inicio. Las clínicas, cada 15; la demo, en
+ * punto: dura una hora y con tramos de 15 una sola reserva a las 13:15 gastaba dos.
+ */
+export const slotStepMinutes = (slug: string | null | undefined): number => (isGuidedDemo(slug) ? 60 : 15);
+
 /** Zona IANA válida, o `null`. Llega del navegador, así que se comprueba. */
 export function safeTimeZone(tz: unknown): string | null {
   if (typeof tz !== 'string' || !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(tz) || tz.length > 60) return null;

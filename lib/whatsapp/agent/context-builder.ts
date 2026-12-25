@@ -12,6 +12,7 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { db } from '@/lib/database';
+import { isGuidedDemo } from '@/lib/public-booking/online';
 import { formatDateTime12h } from '@/lib/whatsapp/time-format';
 
 export interface BuiltContext {
@@ -25,6 +26,8 @@ export interface BuiltContext {
   personality: string;
   jerga: string;
   modelId: string | null;
+  /** Es el WhatsApp de IAEVA, donde se piden demos. */
+  guidedDemo?: boolean;
 
   // Date/time (server-side truth)
   nowIso: string;
@@ -105,6 +108,7 @@ export async function buildAgentContext(input: {
           chatbotPersonality: true,
           chatbotJerga: true,
           chatbotModelId: true,
+          bookingSlug: true,
         },
       }),
       db.service.findMany({
@@ -295,6 +299,7 @@ export async function buildAgentContext(input: {
     personality: shop?.chatbotPersonality ?? '',
     jerga: shop?.chatbotJerga ?? '',
     modelId: shop?.chatbotModelId ?? null,
+    guidedDemo: isGuidedDemo(shop?.bookingSlug),
     nowIso: now.toISOString(),
     nowLabel,
     todayDate,

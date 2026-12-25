@@ -241,6 +241,7 @@ export async function runAgent(input: AgentInput): Promise<AgentResponse> {
     scratch: structuredClone(scratch),
     pendingInteractive: null,
     saidTime: saidTime(message),
+    guidedDemo: ctx.guidedDemo,
     proposed: input.supervised ? [] : undefined,
   });
   let toolCtx = newToolContext();

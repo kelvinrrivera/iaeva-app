@@ -170,6 +170,9 @@
 textarea.bk-input { height: auto; min-height: 88px; padding: 12px 14px; resize: vertical; }
 .bk-input:focus { outline: none; border-color: var(--bk-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bk-accent) 18%, transparent); }
 .bk-input[aria-invalid="true"] { border-color: var(--bk-error); }
+.bk-input:disabled { background: #F3F5F8; color: var(--bk-muted); }
+.bk-inline-check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13.5px; cursor: pointer; }
+.bk-inline-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--bk-accent); }
 .bk-hint { font-size: 12.5px; color: var(--bk-muted); margin: 6px 0 0; }
 .bk-error { font-size: 13px; color: var(--bk-error); margin: 6px 0 0; }
 .bk-alert { border: 1px solid #F3C7C3; background: #FEF3F2; color: var(--bk-error); border-radius: 9px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }

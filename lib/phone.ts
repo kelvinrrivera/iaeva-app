@@ -112,6 +112,14 @@ export function phoneLookupVariants(normalized: string, raw?: string | null): st
   return [...v];
 }
 
+/** País del número por su prefijo («+1 809…» → DO), o `null`. `fallback` es el de un número sin prefijo. */
+export function phoneCountry(raw: string | null | undefined, fallback: string | null | undefined): string | null {
+  const wa = normalizePhone(raw, fallback);
+  if (!wa) return null;
+  if (/^521\d{10}$/.test(wa)) return 'MX';
+  return parsePhoneNumberFromString(`+${wa}`)?.country ?? null;
+}
+
 /** Para mostrar: «+34 612 34 56 78». Si no se reconoce, se devuelve tal cual. */
 export function formatPhoneDisplay(stored: string | null | undefined): string {
   if (!stored) return '';

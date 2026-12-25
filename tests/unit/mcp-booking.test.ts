@@ -180,3 +180,27 @@ describe('conector MCP — verificación por WhatsApp', () => {
     expect(d.book).not.toHaveBeenCalled();
   });
 });
+
+describe('demo guiada de IAEVA', () => {
+  const demoShop = { ...shop, slug: 'demo-iaeva' };
+  const rpc = (d: McpDeps, method: string, params?: unknown) => handleMcpMessage({ jsonrpc: '2.0', id: 1, method, params }, d);
+  const args = { serviceId: 'svc1', date: '2026-12-17', time: '13:00', name: 'Ana Pérez', phone: '+18095550100', verificationCode: '123456' };
+  const clinic = { clinicName: 'Clínica Sol', clinicLocations: 2, clinicNoWebsite: true, clinicSystem: 'Excel' };
+
+  it('pide los datos de la clínica y no reserva sin ellos', async () => {
+    const d = deps({ shop: demoShop });
+    const tools = ((await rpc(d, 'tools/list'))!.result as any).tools;
+    expect(tools.find((t: any) => t.name === 'book_appointment').inputSchema.required).toContain('clinicSystem');
+    const no = await rpc(d, 'tools/call', { name: 'book_appointment', arguments: args });
+    expect((no!.result as any).structuredContent).toMatchObject({ field: 'clinicName' });
+    expect(d.book).not.toHaveBeenCalled();
+    await rpc(d, 'tools/call', { name: 'book_appointment', arguments: { ...args, ...clinic } });
+    expect(vi.mocked(d.book).mock.calls[0][0].clinic).toMatchObject({ clinicName: 'Clínica Sol', country: 'DO', noWebsite: true });
+    expect(d.afterBook).toHaveBeenCalledWith(expect.objectContaining({ clinicName: 'Clínica Sol' }));
+  });
+
+  it('en una clínica normal la herramienta no cambia', async () => {
+    const tools = ((await rpc(deps(), 'tools/list'))!.result as any).tools;
+    expect(tools.find((t: any) => t.name === 'book_appointment').inputSchema.properties).not.toHaveProperty('clinicName');
+  });
+});

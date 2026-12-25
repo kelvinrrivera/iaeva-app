@@ -933,6 +933,7 @@ model Appointment {
   service             Service              @relation(fields: [serviceId], references: [id])
   professional        Professional         @relation(fields: [professionalId], references: [id])
   shop                Shop                 @relation(fields: [shopId], references: [id])
+  demoLeads           DemoLead[]
   location            Location?            @relation(fields: [locationId], references: [id])
   appointmentServices AppointmentService[]
 
@@ -1941,4 +1942,51 @@ model ProspectEvent {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Lead de la demo guiada de IAEVA (/admin/leads). Uno por teléfono. No es de ninguna
+/// clínica: es de IAEVA, y solo lo ve la consola del propietario.
+model DemoLead {
+  id            String  @id @default(cuid())
+  /// Dígitos con prefijo, como el wa_id.
+  phone         String  @unique
+  contactName   String?
+  country       String?
+  clinicName    String?
+  locations     Int?
+  website       String?
+  /// Dijo que no tiene web: distinto de no saberlo.
+  noWebsite     Boolean @default(false)
+  currentSystem String?
+  /// Lo que quiere ver en la demo.
+  message       String?
+  /// Por dónde entró: web | whatsapp | dashboard | api.
+  source        String?
+
+  stage      String    @default("CONTACT") // CONTACT | BOOKED | DONE | TRIAL | WON | LOST
+  lostReason String?
+  nextStep   String?
+  nextStepAt DateTime? @db.Date
+
+  /// Su última demo.
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  events    DemoLeadEvent[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([stage, updatedAt])
+  @@index([appointmentId])
+}
+
+model DemoLeadEvent {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      DemoLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type      String // BOOKED | STAGE | NEXT_STEP | NOTE
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
 }
